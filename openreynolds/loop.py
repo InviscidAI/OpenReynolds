@@ -939,12 +939,17 @@ class Loop:
         if self.approver is None:
             return (f"This {name} call did not run: the session is in ask-before-compute "
                     "mode and nobody is here to answer.")
-        title, detail = _question(name, tool_input, self.ctx.home,
-                                  self.ctx.backend.workspace_shape())
-        if before:
-            detail = f"{before}\n{detail}"
+        # Waiting from before the question is built: on a hosted workspace that
+        # means asking the service for its size, which can take seconds.
         self._busy("waiting")
         try:
+            # Not asked in a Felix study: its solves run on a cloud GPU, so the
+            # workspace's vCPU and RAM would describe a machine the job barely uses.
+            felix = getattr(self.ctx, "solver", None) == solvers.FELIX
+            shape = {} if felix else self.ctx.backend.workspace_shape()
+            title, detail = _question(name, tool_input, self.ctx.home, shape)
+            if before:
+                detail = f"{before}\n{detail}"
             decision = self.approver.ask("job", title, detail)
         finally:
             self._unbusy()
@@ -1296,7 +1301,7 @@ def _summarize(tool_input: Any, width: int = 100) -> str:
 def _question(name: str, tool_input: dict[str, Any], home: str,
               shape: dict[str, float] | None) -> tuple[str, str]:
     """The title and detail a gated call is put to the person with: where it would run
-    (`Backend.workspace_shape`) and what."""
+    (`Backend.workspace_shape`), the stage the agent says it belongs to, and what."""
     if name == "job_start":
         cmd = str(tool_input.get("cmd") or "")
         label = tool_input.get("name") or (cmd.splitlines()[0][:60] if cmd else "")
@@ -1305,7 +1310,10 @@ def _question(name: str, tool_input: dict[str, Any], home: str,
         else:
             size = f" ({shape['cpu']:g} vCPU, {shape['mem_gb']:g} GB)" if shape else ""
             where = f"Runs on your Reynolds cloud workspace{size}, not this computer."
-        return f"Start a job: {label}", f"{where}\ncmd: {cmd}\ncwd: {tool_input.get('cwd') or home}"
+        stage = str(tool_input.get("stage") or "").strip()
+        stage_line = f"stage: {stage}\n" if stage else ""
+        return (f"Start a job: {label}",
+                f"{where}\n{stage_line}cmd: {cmd}\ncwd: {tool_input.get('cwd') or home}")
     # Only `job_start` is gated (`modes.COMPUTE_TOOLS`); this is the fallback for a
     # tool that is gated later without a question of its own being written for it.
     return f"Run {name}", _summarize(tool_input, width=400)

@@ -332,6 +332,18 @@ looking at `job_start` alone must get the whole fact -- and one wording repeated
 cheaper to keep true than two that drift."""
 
 
+JOB_STAGE: dict[str, Any] = {
+    "type": "string",
+    "description": (
+        "The part of the study this job belongs to, such as `mesh` or `solve`. "
+        "Shown to the person when a job waits for their yes. Optional."
+    ),
+}
+"""`stage` on both `job_start` schemas. The agent's label and nothing more: the harness
+does not work a stage out from the command (#217), it only shows the person the one it
+was given, so an approval can later be scoped to it."""
+
+
 TOOLS: list[dict[str, Any]] = [
     {
         "name": "bash",
@@ -551,6 +563,7 @@ TOOLS: list[dict[str, Any]] = [
                         "launch is refused instead."
                     ),
                 },
+                "stage": JOB_STAGE,
             },
             "required": ["cmd"],
         },
@@ -739,6 +752,7 @@ FELIX_JOB_START: dict[str, Any] = {
                     "the job and the matching line is reported back. Optional."
                 ),
             },
+            "stage": JOB_STAGE,
         },
         "required": ["cmd"],
     },

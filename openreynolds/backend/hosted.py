@@ -1224,7 +1224,10 @@ class HostedBackend(KernelHost, Backend):
 
     def workspace_shape(self) -> dict[str, float]:
         """`resources` on the instance's row. Tried once and briefly: a question is
-        waiting to be put to the person, and it can go without the numbers."""
+        waiting to be put to the person, and it can go without the numbers.
+
+        httpx applies the 5s to each hop. The one redirect known here is the edge's,
+        a single hop (`_MAX_REDIRECTS`), so the worst case is about 10s."""
         try:
             row = _json(self._client.request(
                 "GET", self._instance_path(""), timeout=5.0, max_attempts=1,

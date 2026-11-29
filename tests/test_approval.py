@@ -9,7 +9,7 @@ import json
 import pytest
 
 from conftest import RecordingView, ScriptedReader, install_model, message, text_block, tool_block
-from openreynolds import cli, commands
+from openreynolds import cli, commands, solvers
 from openreynolds.approval import LEAVING, NOBODY, Approver, Decision
 from openreynolds.backend.pending import PendingBackend
 from openreynolds.browse import Browser
@@ -300,3 +300,78 @@ def test_the_job_question_says_where_the_job_runs(ctx, store, backend, shape, li
 def test_a_workspace_still_starting_is_in_the_cloud_with_no_size_yet():
     """Answered at once: the question must not wait for the machine."""
     assert PendingBackend("inst-1").workspace_shape() == {}
+
+
+@pytest.mark.parametrize("tool_input,stage", [
+    ({"cmd": "blockMesh", "stage": "mesh"}, ["stage: mesh"]),
+    ({"cmd": "blockMesh", "stage": " mesh\n"}, ["stage: mesh"]),
+    ({"cmd": "blockMesh", "stage": "  "}, []),
+    ({"cmd": "blockMesh"}, []),
+])
+def test_the_job_question_names_the_stage_the_agent_gave_it(ctx, store, backend,
+                                                            tool_input, stage):
+    """#217: approving a meshing stage one job at a time. The stage is the agent's
+    label, so the person can scope an approval to it; a job given none has none, and
+    nothing here works one out from the command."""
+    view = AskingView()
+    loop = Loop(Config(llm_api_key="k", model="claude-opus-5", mode="partial"), ctx, store, view)
+    ctx.mode = "partial"
+    loop.approver = Approver(view, ScriptedReader(["/yes"]))
+
+    assert loop._consult("job_start", tool_input) is None
+
+    lines = view.questions[0][3].splitlines()
+    assert [line for line in lines if line.startswith("stage:")] == stage
+
+
+def test_every_job_start_offers_a_stage_and_none_requires_it():
+    from openreynolds.tools import FELIX_TOOLS, TOOLS
+
+    for tools in (TOOLS, FELIX_TOOLS):
+        schema = next(t for t in tools if t["name"] == "job_start")["input_schema"]
+        assert schema["properties"]["stage"]["type"] == "string"
+        assert "stage" not in schema["required"]
+
+
+def test_the_session_reads_as_waiting_while_the_workspace_size_is_asked_for(
+        ctx, store, backend):
+    """The size is a network call on a hosted workspace; before this the view showed
+    nothing at all for those seconds, ahead of the question."""
+    class Progress:
+        def __init__(self):
+            self.kind = None
+
+        def begin(self, kind, label="", **facts):
+            self.kind = kind
+
+        def idle(self):
+            self.kind = None
+
+    view = AskingView()
+    loop = Loop(Config(llm_api_key="k", model="claude-opus-5", mode="partial"), ctx, store, view)
+    ctx.mode = "partial"
+    loop.approver = Approver(view, ScriptedReader(["/yes"]))
+    loop.progress = Progress()
+    seen = []
+    backend.workspace_shape = lambda: seen.append(loop.progress.kind) or {}
+
+    assert loop._consult("job_start", {"cmd": "blockMesh"}) is None
+
+    assert seen == ["waiting"]
+    assert loop.progress.kind is None
+
+
+def test_a_felix_job_question_gives_no_workspace_size(ctx, store, backend):
+    """A Felix solve runs on a cloud GPU; the workspace's vCPU and RAM are not where
+    its compute goes, so they are not put to the person as if they were."""
+    view = AskingView()
+    loop = Loop(Config(llm_api_key="k", model="claude-opus-5", mode="partial"), ctx, store, view)
+    ctx.mode = "partial"
+    ctx.solver = solvers.FELIX
+    loop.approver = Approver(view, ScriptedReader(["/yes"]))
+    backend.workspace_shape = lambda: pytest.fail("asked for the workspace size")
+
+    assert loop._consult("job_start", {"cmd": "felix run case --gpu A100"}) is None
+
+    assert view.questions[0][3].splitlines()[0] == (
+        "Runs on your Reynolds cloud workspace, not this computer.")
