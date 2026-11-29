@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from openreynolds.backend.base import ExecResult, JobStatus
+from openreynolds.backend.base import BackendError, ExecResult, JobStatus
 from openreynolds.backend.base import WORKSPACE_ROOT
 from openreynolds.tools import TOOLS, ToolContext, dispatch
 

@@ -32,6 +32,8 @@ system can enforce it and a sentence in this brief is the whole of the mechanism
 
 from __future__ import annotations
 
+from collections.abc import Sequence
+
 from ..backend.base import WORKSPACE_ROOT
 
 TOOLBOX = f"{WORKSPACE_ROOT}/.toolbox"
