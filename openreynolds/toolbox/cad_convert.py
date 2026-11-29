@@ -145,6 +145,48 @@ def _format_name(path: Path) -> str:
     return "BREP" if suffix in BREP_SUFFIXES else suffix.lstrip(".").upper()
 
 
+_HOLLERITH = re.compile(r"\s*(\d+)H")
+
+
+def _iges_global_parameters(text: str) -> list[str]:
+    """The IGES Global section's parameters, in order, with each string's text alone.
+
+    Splitting on "," and stripping "0123456789H" off the unit name read two kinds of
+    well-formed file wrongly. A Global section that states its delimiters -- `1H,,1H;,`,
+    which is how most CAD systems start it -- has a comma *inside* parameter 1, so
+    every later parameter moved up one place and "parameter 15" was the units flag. And
+    `str.strip` takes a set of characters, not a prefix: `4HINCH` came back as `INC`.
+    Either way a file that declares its unit plainly was refused as declaring none.
+
+    A string parameter is a Hollerith constant, `nH` followed by exactly n characters,
+    so it is read by its count, and parameters 1 and 2 say which characters separate
+    the parameters and end the section (a comma and a semicolon when left empty).
+    """
+    params: list[str] = []
+    delimiter, end, i = ",", ";", 0
+    while i < len(text):
+        match = _HOLLERITH.match(text, i)
+        if match:
+            start = match.end()
+            value, i = text[start:start + int(match.group(1))], start + int(match.group(1))
+        else:
+            j = i
+            while j < len(text) and text[j] not in (delimiter, end):
+                j += 1
+            value, i = text[i:j].strip(), j
+        params.append(value)
+        if len(params) == 1 and len(value) == 1:
+            delimiter = value
+        elif len(params) == 2 and len(value) == 1:
+            end = value
+        while i < len(text) and text[i] == " ":
+            i += 1
+        if i >= len(text) or text[i] == end:
+            break
+        i += 1
+    return params
+
+
 def declared_unit(path: Path) -> dict:
     """What the file declares its length unit to be, and where that was read.
 
@@ -189,14 +231,14 @@ def declared_unit(path: Path) -> dict:
         globals_text = "".join(
             line[:72] for line in head.splitlines() if len(line) > 72 and line[72] == "G"
         )
-        fields = globals_text.split(",")
+        fields = _iges_global_parameters(globals_text)
         if len(fields) > 14:
-            name = fields[14].strip().strip("0123456789H").strip().lower()
+            name = fields[14].strip().lower()
             metres = METRES_PER_UNIT.get(name)
             if metres:
                 return {
                     "unit": name, "metres": metres,
-                    "evidence": f"IGES Global parameter 15 = {fields[14].strip()!r}",
+                    "evidence": f"IGES Global parameter 15 = {fields[14]!r}",
                 }
         return {
             "unit": None, "metres": None,
