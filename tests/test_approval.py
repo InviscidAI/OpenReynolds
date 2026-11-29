@@ -11,6 +11,7 @@ import pytest
 from conftest import RecordingView, ScriptedReader, install_model, message, text_block, tool_block
 from openreynolds import cli, commands
 from openreynolds.approval import LEAVING, NOBODY, Approver, Decision
+from openreynolds.backend.pending import PendingBackend
 from openreynolds.browse import Browser
 from openreynolds.config import Config
 from openreynolds.jsonview import JsonView
@@ -275,3 +276,27 @@ def test_a_side_question_with_side_questions_off_still_leaves_it_open():
     decision, _, _ = ask(["/btw how much?", "/no"], local=said.append)
     assert [c.kind for c in said] == [commands.ASIDE]
     assert not decision.approved and decision.note == ""
+
+
+@pytest.mark.parametrize("shape,line", [
+    (None, "Runs on this computer."),
+    ({}, "Runs on your Reynolds cloud workspace, not this computer."),
+    ({"cpu": 8.0, "mem_gb": 32.0},
+     "Runs on your Reynolds cloud workspace (8 vCPU, 32 GB), not this computer."),
+])
+def test_the_job_question_says_where_the_job_runs(ctx, store, backend, shape, line):
+    """A person approving mesh retries believed they were running on their own laptop."""
+    view = AskingView()
+    loop = Loop(Config(llm_api_key="k", model="claude-opus-5", mode="partial"), ctx, store, view)
+    ctx.mode = "partial"
+    loop.approver = Approver(view, ScriptedReader(["/yes"]))
+    backend.workspace_shape = lambda: shape
+
+    assert loop._consult("job_start", {"cmd": "blockMesh"}) is None
+
+    assert view.questions[0][3].splitlines()[0] == line
+
+
+def test_a_workspace_still_starting_is_in_the_cloud_with_no_size_yet():
+    """Answered at once: the question must not wait for the machine."""
+    assert PendingBackend("inst-1").workspace_shape() == {}

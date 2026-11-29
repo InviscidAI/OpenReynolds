@@ -939,7 +939,8 @@ class Loop:
         if self.approver is None:
             return (f"This {name} call did not run: the session is in ask-before-compute "
                     "mode and nobody is here to answer.")
-        title, detail = _question(name, tool_input, self.ctx.home)
+        title, detail = _question(name, tool_input, self.ctx.home,
+                                  self.ctx.backend.workspace_shape())
         if before:
             detail = f"{before}\n{detail}"
         self._busy("waiting")
@@ -1292,12 +1293,19 @@ def _summarize(tool_input: Any, width: int = 100) -> str:
     return text if len(text) <= width else text[: width - 3] + "..."
 
 
-def _question(name: str, tool_input: dict[str, Any], home: str) -> tuple[str, str]:
-    """The title and detail a gated call is put to the person with: what would run."""
+def _question(name: str, tool_input: dict[str, Any], home: str,
+              shape: dict[str, float] | None) -> tuple[str, str]:
+    """The title and detail a gated call is put to the person with: where it would run
+    (`Backend.workspace_shape`) and what."""
     if name == "job_start":
         cmd = str(tool_input.get("cmd") or "")
         label = tool_input.get("name") or (cmd.splitlines()[0][:60] if cmd else "")
-        return f"Start a job: {label}", f"cmd: {cmd}\ncwd: {tool_input.get('cwd') or home}"
+        if shape is None:
+            where = "Runs on this computer."
+        else:
+            size = f" ({shape['cpu']:g} vCPU, {shape['mem_gb']:g} GB)" if shape else ""
+            where = f"Runs on your Reynolds cloud workspace{size}, not this computer."
+        return f"Start a job: {label}", f"{where}\ncmd: {cmd}\ncwd: {tool_input.get('cwd') or home}"
     # Only `job_start` is gated (`modes.COMPUTE_TOOLS`); this is the fallback for a
     # tool that is gated later without a question of its own being written for it.
     return f"Run {name}", _summarize(tool_input, width=400)
