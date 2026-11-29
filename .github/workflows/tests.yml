@@ -66,6 +66,26 @@ jobs:
           print(f"toolbox ships: {len(expected)} files present")
           PY
 
+  # A name used but never defined (ruff F821). The suite only catches one on a line a
+  # test reaches: `sph.CFL` in `openreynolds/live/sph_cases.py` sat on four untested
+  # lines until #292, and a test that raised an unimported `BackendError` passed by
+  # tripping the harness's catch-all instead of the error it was written for. Only F821
+  # is selected, so this is not a style gate. ruff is pinned so a release cannot change
+  # what it enforces; bump it deliberately.
+  undefined-names:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+
+      - name: No undefined names
+        run: |
+          pip install ruff==0.17.6
+          ruff check --select F821 --output-format github .
+
   # Every grader under `benchmarks/` that reads only files a solver already wrote, run
   # against real finished cases: the trimmed Felix runs in `tests/data/felix/` and the
   # 2026-09-12 OpenFOAM moving-mesh runs in `tests/data/moving_mesh/`. The suite above
