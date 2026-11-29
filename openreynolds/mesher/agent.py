@@ -19,6 +19,7 @@ Three things it does own, because they are what the model cannot check about its
 from __future__ import annotations
 
 import json
+import posixpath
 import re
 import shlex
 import time
@@ -419,7 +420,10 @@ class Mesher:
         in the one place that is the harness's fault rather than the model's.
         """
         for name in reversed(_PNG.findall(cmd)):
-            path = name if name.startswith("/") else f"{case_dir}/{name.lstrip('./')}"
+            # Resolved, not stripped: `lstrip('./')` takes any run of dots and slashes,
+            # so `../renders/look.png` was looked for inside the case and `.look.png`
+            # lost its leading dot. A path the command named is the path it wrote.
+            path = posixpath.normpath(posixpath.join(case_dir, name))
             try:
                 info = self.backend.stat(path)
             except Exception:  # noqa: BLE001 - not there is the common case
