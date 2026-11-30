@@ -1,0 +1,26 @@
+{
+ "slug": "nikuradse-rough-pipe",
+ "title": "Sand-roughened pipes, r/k from 15 to 507",
+ "family": "Laminar flow, wakes and pipes",
+ "kind": "experiment",
+ "paper": {
+  "authors": "Nikuradse, J.",
+  "year": 1933,
+  "title": "Laws of Flow in Rough Pipes",
+  "journal": "VDI-Forschungsheft 361; translated as NACA Technical Memorandum 1292 (1950)"
+ },
+ "reference": {
+  "url": "https://digital.library.unt.edu/ark:/67531/metadc63009/m2/1/high_res_d/19930093938.pdf",
+  "how": "Translation read (University of North Texas copy). log Re and log(100 lambda) transcribed from Tables 2 to 7, taking about ten rows for each relative roughness with v* k / nu of 30 or more, chosen before any run.",
+  "primary_read": true,
+  "retrieved": "2026-12-01"
+ },
+ "conditions": {
+  "Re (diameter)": "1.9e4 to 1.0e6",
+  "r/k": "15, 30.6, 60, 126, 252, 507",
+  "Roughness": "graded sand glued to the pipe wall; solved as equivalent sand roughness k with constant 0.5"
+ },
+ "solver": "simpleFoam",
+ "model": "k-omega SST with rough wall functions, fully developed pipe",
+ "what": "Resistance factor of sand-roughened pipes against Reynolds number."
+}

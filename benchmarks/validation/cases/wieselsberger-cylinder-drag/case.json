@@ -1,0 +1,26 @@
+{
+ "slug": "wieselsberger-cylinder-drag",
+ "title": "Drag of a circular cylinder, Re 4 to 162",
+ "family": "Laminar flow, wakes and pipes",
+ "kind": "experiment",
+ "paper": {
+  "authors": "Wieselsberger, C.",
+  "year": 1922,
+  "title": "New Data on the Laws of Fluid Resistance",
+  "journal": "NACA Technical Note 84 (translation of Physikalische Zeitschrift 22, 1921)"
+ },
+ "reference": {
+  "url": "https://ntrs.nasa.gov/citations/19930080855",
+  "how": "Report read (NTRS scan, copy held by the Internet Archive). The twelve points of Fig. 1 below R = 165, log-log, digitised from a 200 dpi render after correcting the scan's tilt against the printed gridlines: about 2% in R and 1% in c. The report states no uncertainty.",
+  "primary_read": true,
+  "retrieved": "2026-12-01"
+ },
+ "conditions": {
+  "Re (diameter)": "4.1 to 162",
+  "Cylinders": "0.05 and 0.1 mm wires hung as pendulums in a free air stream",
+  "Solved": "unbounded (far boundary at 100 diameters), steady below Re 47 and shedding above"
+ },
+ "solver": "simpleFoam and pimpleFoam",
+ "model": "laminar, two-dimensional",
+ "what": "Drag coefficient of a circular cylinder against Reynolds number."
+}

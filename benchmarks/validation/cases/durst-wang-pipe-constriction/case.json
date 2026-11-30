@@ -1,0 +1,28 @@
+{
+ "slug": "durst-wang-pipe-constriction",
+ "title": "Turbulent flow through a ring in a pipe",
+ "family": "Internal, transitional and free-shear flow",
+ "kind": "experiment",
+ "paper": {
+  "authors": "Durst, F. and Wang, A. B.",
+  "year": 1989,
+  "title": "Experimental and numerical investigation of the axisymmetric turbulent pipe flow over a wall-mounted thin obstacle",
+  "journal": "Proc. 7th Int. Symp. on Turbulent Shear Flows, Stanford University"
+ },
+ "reference": {
+  "url": "http://cfd.mace.manchester.ac.uk/ercoftac/doku.php?id=cases:case058",
+  "how": "Laser-Doppler profiles of axial velocity for both rings as distributed by the ERCOFTAC Classic Collection, case 058 (files ha_u.dat and hb_u.dat, copied as tabulated). Reattachment is interpolated from the outermost measured row, r/R = 0.996, between the stations where the velocity changes sign. The bulk velocity of the run is the integral of the measured profile at x/H = -16.",
+  "primary_read": false,
+  "retrieved": "2026-12-01"
+ },
+ "conditions": {
+  "Re (ring bore, maximum velocity)": "22,000",
+  "Pipe diameter": "50 mm",
+  "Ring bore": "25 mm",
+  "Ring length": "25 mm and 1 mm",
+  "Upstream pipe": "60 diameters, as in the experiment"
+ },
+ "solver": "simpleFoam",
+ "model": "k-omega SST, resolved to the wall",
+ "what": "Velocity profiles and reattachment behind two rings in a pipe."
+}

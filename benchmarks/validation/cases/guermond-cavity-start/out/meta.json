@@ -1,0 +1,7 @@
+{
+ "cells": 373248,
+ "dt": 0.003472222222222222,
+ "max_courant": 0.3345644812,
+ "mesh_ok": true,
+ "solver_version": "OpenFOAM v2512"
+}

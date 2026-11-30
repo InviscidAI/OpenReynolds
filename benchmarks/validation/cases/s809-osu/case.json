@@ -1,0 +1,28 @@
+{
+  "slug": "s809-osu",
+  "title": "S809 wind-turbine airfoil, Re 1 million, Ohio State tunnel",
+  "family": "Aerodynamics, wind and porous media",
+  "kind": "experiment",
+  "paper": {
+    "authors": "Reuss Ramsay, R., Hoffmann, M. J. and Gregorek, G. M.",
+    "year": 1995,
+    "title": "Effects of Grit Roughness and Pitch Oscillations on the S809 Airfoil",
+    "journal": "NREL/TP-442-7817"
+  },
+  "reference": {
+    "url": "https://www.osti.gov/servlets/purl/205563",
+    "how": "The report itself, Table B2 (S809, clean, Re = 1 million, steady), transcribed by eye from the page image. The section is the design S809 of Table 2 in Somers, NREL/SR-440-6918 (https://www.osti.gov/servlets/purl/437668); the tested model had the same shape with the trailing edge thickened to 1.27 mm on a 457 mm chord, which is not modelled.",
+    "primary_read": true,
+    "retrieved": "2026-12-01"
+  },
+  "conditions": {
+    "Re (chord)": "1,000,000",
+    "Tunnel turbulence": "not stated in the report; 0.1 percent assumed",
+    "Transition": "free",
+    "Angles of attack": "-4.1 to 8.2 degrees, the measured angles",
+    "Mesh": "structured C-grid; checkMesh flags only the aspect ratio of thin wall and wake cells"
+  },
+  "solver": "simpleFoam",
+  "model": "k-omega SST with the gamma-Re-theta transition equations (kOmegaSSTLM)",
+  "what": "Lift, drag and moment of a 21 percent thick laminar-flow wind-turbine section."
+}

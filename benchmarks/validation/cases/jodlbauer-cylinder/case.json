@@ -1,0 +1,23 @@
+{
+  "slug": "jodlbauer-cylinder",
+  "title": "Natural convection around a horizontal cylinder",
+  "family": "Heat transfer and buoyancy",
+  "kind": "experiment",
+  "paper": {
+    "authors": "Jodlbauer, K. (data as plotted by Hermann, R.)",
+    "year": 1933,
+    "title": "Das Temperatur- und Geschwindigkeitsfeld um ein geheiztes Rohr bei freier Konvektion",
+    "journal": "Forschung auf dem Gebiete des Ingenieurwesens 4; data from NACA Technical Memorandum 1366 (Hermann 1936, translated 1954)",
+    "doi": ""
+  },
+  "reference": {
+    "url": "https://archive.org/details/NASA_NTRS_Archive_19930093864",
+    "how": "Measured points in NACA TM 1366 figures 13 (velocity) and 14 (temperature) for the 9 cm cylinder, digitised from the page image: reading error about 0.02 in eta, 0.005 in temperature, 0.004 in velocity. The similarity variables use the report's table IV and its viscosity at the wall temperature. Hidden points were left out. The report records Jodlbauer's own doubt about the thermocouple's disturbance of the field.",
+    "primary_read": false,
+    "retrieved": "2026-12-01"
+  },
+  "conditions": {"Diameter": "9 cm", "Wall": "99.2 C", "Room": "18.1 C", "Grashof number": "3.76e6 on diameter, wall viscosity", "Azimuths": "0 to 150 degrees from the lowest point"},
+  "solver": "buoyantPimpleFoam marched to steady state, variable properties (Sutherland)",
+  "model": "laminar, two-dimensional, symmetric about the vertical",
+  "what": "Temperature and velocity profiles normal to a heated horizontal cylinder in air."
+}

@@ -1,0 +1,23 @@
+{
+  "slug": "boelter-pipe-thermal-entrance",
+  "title": "Thermal entrance of a pipe, turbulent air",
+  "family": "Heat transfer and buoyancy",
+  "kind": "experiment",
+  "paper": {
+    "authors": "Boelter, L. M. K., Young, G. and Iversen, H. W.",
+    "year": 1948,
+    "title": "An Investigation of Aircraft Heaters XXVII: Distribution of Heat-Transfer Rate in the Entrance Section of a Circular Tube",
+    "journal": "NACA Technical Note 1451",
+    "doi": ""
+  },
+  "reference": {
+    "url": "https://archive.org/details/NASA_NTRS_Archive_19930082084",
+    "how": "Figure 19 (long calming section) digitised from the page image at 400 dpi, three of its five air rates, reading error about 0.1 Btu/(hr ft2 F). The report estimates 5 percent maximum experimental error and 3 percent reproducibility, disregards the last two sections (left out here) and attributes irregular points at x/D of 1.03, 4.41 and 5.25 to leakage (kept here).",
+    "primary_read": true,
+    "retrieved": "2026-12-01"
+  },
+  "conditions": {"Re (bore, entering air)": "48,800, 36,400 and 27,200", "Bore": "1.785 in", "Wall": "saturated steam at 1 atm, 212 F", "Entering air": "300 K, inferred from the report's flow rates and Reynolds numbers", "Calming section": "20 in unheated, sharp-edged, modelled with a flush lip"},
+  "solver": "rhoSimpleFoam, variable properties (Sutherland)",
+  "model": "k-omega SST, turbulent Prandtl number 0.85",
+  "what": "Local heat-transfer coefficient along a steam-heated tube, reduced section by section as in the experiment."
+}

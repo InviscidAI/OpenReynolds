@@ -1,0 +1,28 @@
+{
+  "slug": "runup-conical-island",
+  "title": "Solitary wave runup on a conical island",
+  "family": "Free surface and multiphase",
+  "kind": "experiment",
+  "paper": {
+    "authors": "Briggs, M. J., Synolakis, C. E., Harkins, G. S. and Green, D. R.",
+    "year": 1995,
+    "title": "Laboratory experiments of tsunami runup on a circular island",
+    "journal": "Pure and Applied Geophysics 144, 569-593",
+    "doi": "10.1007/BF00874384"
+  },
+  "reference": {
+    "url": "https://github.com/rjleveque/nthmp-benchmark-problems/tree/master/BP06-FrankG-Solitary_wave_on_a_conical_island",
+    "how": "NTHMP benchmark problem 6: runup tables run2a.txt and run2c.txt, gauge records ts2a.txt and ts2cnew1.txt, geometry, measured wave heights and gauge positions from Description.pdf, all read. The paper itself was not opened.",
+    "primary_read": false,
+    "retrieved": "2026-12-01"
+  },
+  "conditions": {
+    "Depth": "0.32 m",
+    "Island": "truncated cone, 1:4, 7.2 m diameter at the toe, 2.2 m at the crest",
+    "H/d": "0.045 (case A), 0.181 (case C), measured",
+    "Surface tension": "none in the solve (contact angle not reported)"
+  },
+  "solver": "interIsoFoam",
+  "model": "laminar, three-dimensional half model, geometric VOF",
+  "what": "Runup at 24 stations around a conical island and surface records at four gauges, for two solitary waves."
+}

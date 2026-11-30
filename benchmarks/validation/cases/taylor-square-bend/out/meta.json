@@ -1,0 +1,14 @@
+{
+ "cells": 838800,
+ "iterations": 244,
+ "mass_imbalance": 2.2693999990330838e-07,
+ "mesh_ok": true,
+ "residuals": {
+  "Ux": 9.515101629e-09,
+  "Uy": 6.498068884e-08,
+  "Uz": 9.251782327e-08,
+  "p": 7.802734021e-08
+ },
+ "solver_version": "OpenFOAM v2512",
+ "upstream_length": 11.211835150467943
+}

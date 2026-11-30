@@ -1,0 +1,38 @@
+{
+ "cells": 44800,
+ "freestream": {
+  "T": 80.0,
+  "U": 1274.8450078970384,
+  "p": 563.1803304176267,
+  "rho": 0.02452448747681705
+ },
+ "mesh": "Mesh OK",
+ "residuals": {
+  "first": 0.9999999987,
+  "iterations": 6000,
+  "last": 3.094386552e-05,
+  "peak": 0.9999999987
+ },
+ "residuals_all": [
+  {
+   "first": 0.9999999998,
+   "iterations": 6000,
+   "last": 5.136980292e-05,
+   "peak": 0.9999999998
+  },
+  {
+   "first": 0.9999999998,
+   "iterations": 6000,
+   "last": 3.821221739e-05,
+   "peak": 0.9999999998
+  },
+  {
+   "first": 0.9999999987,
+   "iterations": 6000,
+   "last": 3.094386552e-05,
+   "peak": 0.9999999987
+  }
+ ],
+ "solver_version": "HiSA 1.13 on OpenFOAM v2512",
+ "yplus_max": 0.6795532501
+}

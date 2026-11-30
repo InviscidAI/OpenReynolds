@@ -1,0 +1,28 @@
+{
+  "slug": "bachalo-johnson-bump",
+  "title": "Transonic axisymmetric bump",
+  "family": "Compressible flow",
+  "kind": "experiment",
+  "paper": {
+    "authors": "Bachalo, W. D. and Johnson, D. A.",
+    "year": 1986,
+    "title": "Transonic, Turbulent Boundary-Layer Separation Generated on an Axisymmetric Flow Model",
+    "journal": "AIAA Journal 24(3), 437-443",
+    "doi": "10.2514/3.9286"
+  },
+  "reference": {
+    "url": "https://tmbwg.github.io/turbmodels/axibump_val.html",
+    "how": "The measurements as distributed by NASA's Turbulence Modeling Resource (cp.exp.dat, exp.uprofile.dat); separation at x/c = 0.70 and reattachment at 1.1 are the values the same page quotes for the experiment.",
+    "primary_read": false,
+    "retrieved": "2026-12-01"
+  },
+  "conditions": {
+    "Mach": "0.875",
+    "Re (chord)": "2.763 million",
+    "Bump": "203.2 mm long, 19.05 mm high, on a 152.4 mm cylinder",
+    "Outer boundary": "free stream, as in the benchmark; the tunnel had slotted walls"
+  },
+  "solver": "HiSA (implicit density-based, AUSM+up)",
+  "model": "k-omega SST",
+  "what": "Wall pressure, shock position, separation and velocity profiles over a bump with shock-induced separation."
+}

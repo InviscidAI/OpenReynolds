@@ -1,0 +1,27 @@
+{
+  "slug": "solitary-composite-beach",
+  "title": "Solitary waves on a composite beach and wall",
+  "family": "Free surface and multiphase",
+  "kind": "experiment",
+  "paper": {
+    "authors": "Yeh, H., Liu, P. L.-F. and Synolakis, C. E. (eds.); experiment by the US Army Coastal and Hydraulics Laboratory",
+    "year": 1996,
+    "title": "Long-Wave Runup Models (benchmark problem 3: runup of solitary waves on a vertical wall)",
+    "journal": "World Scientific"
+  },
+  "reference": {
+    "url": "https://github.com/rjleveque/nthmp-benchmark-problems/tree/master/BP05-ElenaT-Solitary_wave_on_composite_beach_laboratory",
+    "how": "NTHMP benchmark problem 5: the USACE gauge records ts3a.txt and ts3b.txt, the maximum runups run3abc.txt, and the flume sketch and gauge table in the description and readme, all read. The proceedings volume itself was not opened.",
+    "primary_read": false,
+    "retrieved": "2026-12-01"
+  },
+  "conditions": {
+    "Depth": "0.218 m",
+    "Beach": "1:53 over 4.36 m, 1:150 over 2.93 m, 1:13 over 0.90 m, then a vertical wall at 23.23 m",
+    "H/d": "0.039 (case A), 0.264 (case B), measured",
+    "Surface tension": "none in the solve"
+  },
+  "solver": "interIsoFoam",
+  "model": "laminar, two-dimensional, geometric VOF",
+  "what": "Surface records at six gauges up a three-slope beach and the runup on the wall behind it."
+}

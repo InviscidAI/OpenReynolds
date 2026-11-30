@@ -1,0 +1,28 @@
+{
+  "slug": "driver-cs0",
+  "title": "Axisymmetric boundary layer separating under an adverse pressure gradient",
+  "family": "Turbulent boundary layers and separation",
+  "kind": "experiment",
+  "paper": {
+    "authors": "Driver, D. M.",
+    "year": 1991,
+    "title": "Reynolds Shear Stress Measurements in a Separated Boundary Layer Flow",
+    "journal": "AIAA Paper 91-1787",
+    "doi": "10.2514/6.1991-1787"
+  },
+  "reference": {
+    "url": "https://tmbwg.github.io/turbmodels/driver_val.html",
+    "how": "cp.exp.dat, cf.exp.dat and exp.uprofile.dat from NASA's Turbulence Modeling Resource, case C.S0. Cp is referenced at x = -0.457 m, as the file states; velocities and friction are on the speed at that station, which the file's profile there confirms is 1.00 outside the layer. The outer boundary is the streamline the experimenter supplied, as built into NASA's 713x193 grid, and the upstream length is NASA's, which sets the boundary layer thickness.",
+    "primary_read": false,
+    "retrieved": "2026-12-01"
+  },
+  "conditions": {
+    "Re (per metre)": "2,000,000",
+    "Cylinder diameter": "0.140 m",
+    "Mach (experiment)": "0.088, solved incompressible",
+    "Outer boundary": "slip wall along the measured streamline"
+  },
+  "solver": "simpleFoam",
+  "model": "k-omega SST",
+  "what": "Wall pressure, wall friction and velocity profiles through a small separation bubble."
+}

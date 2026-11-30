@@ -1,0 +1,27 @@
+{
+ "slug": "enayet-pipe-bend",
+ "title": "Laminar flow round a 90 degree pipe bend, Re 1093",
+ "family": "Laminar flow, wakes and pipes",
+ "kind": "experiment",
+ "paper": {
+  "authors": "Enayet, M. M., Gibson, M. M., Taylor, A. M. K. P. and Yianneskis, M.",
+  "year": 1982,
+  "title": "Laser Doppler Measurements of Laminar and Turbulent Flow in a Pipe Bend",
+  "journal": "NASA Contractor Report 3551"
+ },
+ "reference": {
+  "url": "https://ntrs.nasa.gov/citations/19820015543",
+  "how": "Report read (NTRS scan, copy held by the Internet Archive). Velocities transcribed from the Appendix 2 tables (Re 1093) at 0.58 diameters before the bend, at 30 and 60 degrees (eight beam paths each) and one diameter after it (symmetry plane), from the page images. Stated errors in U: up to 2.5% systematic, 1.5% random. One printed value, a misprint, is left out.",
+  "primary_read": true,
+  "retrieved": "2026-12-01"
+ },
+ "conditions": {
+  "Re (diameter, bulk)": "1093",
+  "Bend": "90 degrees, 48 mm bore, mean radius 2.8 diameters",
+  "Inflow": "entry length set so that the straight pipe gives the centreline velocity measured 0.58 diameters before the bend (1.488)",
+  "Outflow": "10 diameters of straight pipe"
+ },
+ "solver": "simpleFoam",
+ "model": "laminar, steady",
+ "what": "Streamwise velocity inside and after a 90 degree pipe bend."
+}

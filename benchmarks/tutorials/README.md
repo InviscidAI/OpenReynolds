@@ -462,5 +462,6 @@ Rayleigh number where steady laminar is correct, and nothing in tier 1 or tier 2
 turbulence model being graded either. The nearest thing is the DARPA SUBOFF hull in
 [`../README.md`](../README.md), which is a case study rather than a case here, and whose
 lesson is that a y+ in the buffer layer moved a form factor by 29% while the published
-round-robin sees at most 4.5%. A turbulent case with a reference and a measured
-agreement is the largest single gap in this index.
+round-robin sees at most 4.5%. The turbulent cases with a measured
+reference are in [`../validation/`](../validation/), which replicates published
+experiments; none of them is a tutorial here.

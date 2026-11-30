@@ -1,0 +1,28 @@
+{
+  "slug": "sajben-diffuser-strong",
+  "title": "Transonic diffuser, strong shock",
+  "family": "Compressible flow",
+  "kind": "experiment",
+  "paper": {
+    "authors": "Bogar, T. J., Sajben, M. and Kroutil, J. C.",
+    "year": 1983,
+    "title": "Characteristic Frequencies of Transonic Diffuser Flow Oscillations",
+    "journal": "AIAA Journal 21(9), 1232-1240",
+    "doi": "10.2514/3.8234"
+  },
+  "reference": {
+    "url": "https://www.grc.nasa.gov/www/wind/valid/transdif/transdif02/transdif02.html",
+    "how": "The measured wall pressures and laser velocimeter profiles as tabulated by the NPARC validation archive (sajspres.data, sajsvel.data), with the geometry from the same archive (lower.pts, upper.pts). The total temperature of 300 K is the one printed in the data file; it reproduces the measured core velocity from the measured static pressure.",
+    "primary_read": false,
+    "retrieved": "2026-12-01"
+  },
+  "conditions": {
+    "Exit static over inflow total pressure": "0.72",
+    "Inflow total pressure": "135 kPa",
+    "Inflow total temperature": "300 K",
+    "Throat height": "44 mm"
+  },
+  "solver": "HiSA (implicit density-based, AUSM+up)",
+  "model": "k-omega SST",
+  "what": "Wall pressure, shock position and velocity profiles in a converging-diverging channel with a normal shock."
+}

@@ -452,7 +452,8 @@ def hydrostatic(depth: float = 0.1, dx: float | None = None, end: float = 1.0,
 
 
 def sloshing(length: float = 1.0, depth: float = 0.5, amplitude: float | None = None,
-             dx: float | None = None, periods: float = 3.0, **kwargs: Any) -> dict[str, Any]:
+             dx: float | None = None, periods: float = 3.0, end: float | None = None,
+             **kwargs: Any) -> dict[str, Any]:
     """A first-mode standing wave in a closed tank, released from its velocity field.
 
     The answer is the linear dispersion relation for a standing wave in water of finite
@@ -495,7 +496,7 @@ def sloshing(length: float = 1.0, depth: float = 0.5, amplitude: float | None = 
     initial = np.zeros_like(pos)
     initial[: fluid.shape[0], 0] = vx
     initial[: fluid.shape[0], 1] = vy
-    result = run(pos, moving, dx, end=periods * result_period,
+    result = run(pos, moving, dx, end=periods * result_period if end is None else end,
                  c0=10.0 * math.sqrt(G * depth), initial_velocity=initial,
                  surface=depth, **kwargs)
     result["case"] = "sloshing"

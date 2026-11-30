@@ -1,0 +1,28 @@
+{
+  "slug": "submerged-bar-beji",
+  "title": "Regular waves over a submerged bar",
+  "family": "Free surface and multiphase",
+  "kind": "experiment",
+  "paper": {
+    "authors": "Beji, S. and Battjes, J. A.",
+    "year": 1993,
+    "title": "Experimental investigation of wave propagation over a bar",
+    "journal": "Coastal Engineering 19, 151-162",
+    "doi": "10.1016/0378-3839(93)90022-Z"
+  },
+  "reference": {
+    "url": "https://data.mendeley.com/datasets/7x2y76mkjs/1",
+    "how": "The first author's published raw record of test SLN (non-breaking long waves), eight gauges at 10 Hz for 5 minutes, with his description of the bathymetry and gauge positions, which was read. Here the record is folded on its own measured period (2.5259 s; nominal 2.5 s) and its first four harmonics taken; both are arithmetic on the raw file. The journal paper itself was not opened.",
+    "primary_read": false,
+    "retrieved": "2026-12-01"
+  },
+  "conditions": {
+    "Still depth": "0.40 m, 0.10 m over the bar crest",
+    "Bar": "1:20 upslope from 6 m, crest 12 to 14 m, 1:10 downslope to 17 m",
+    "Incident wave": "amplitude 1.10 cm, period 2.526 s at gauge 1",
+    "Surface tension": "none in the solve"
+  },
+  "solver": "interIsoFoam with waveModels generation and absorption",
+  "model": "laminar, two-dimensional, geometric VOF",
+  "what": "Harmonic generation and release as regular waves pass over a submerged bar: eight surface records."
+}

@@ -1,0 +1,18 @@
+# Eriksson, Karlsson and Persson, plane wall jet, ERCOFTAC Classic Collection case055, file table1.dat (x/b = 0). y over the slot height b = 9.6 mm, U over Umax = 1.04 m/s; repeated heights averaged.
+y_b,u
+0.01875,0.12000
+0.03021,0.21481
+0.04271,0.40058
+0.05208,0.43750
+0.06354,0.57962
+0.08438,0.73808
+0.10417,0.88894
+0.12292,0.94952
+0.14583,0.98269
+0.17396,0.99423
+0.20521,0.99712
+0.20729,0.99712
+0.25313,0.99808
+0.29063,0.99808
+0.33646,0.99808
+0.37500,1.00000

@@ -1,0 +1,29 @@
+{
+  "slug": "nakayama-supercritical",
+  "title": "Supercritical airfoil at 4 degrees, low speed",
+  "family": "Aerodynamics, wind and porous media",
+  "kind": "experiment",
+  "paper": {
+    "authors": "Nakayama, A.",
+    "year": 1985,
+    "title": "Characteristics of the flow around conventional and supercritical airfoils",
+    "journal": "Journal of Fluid Mechanics 160, 155-179",
+    "doi": "10.1017/S0022112085003433"
+  },
+  "reference": {
+    "url": "http://cfd.mace.manchester.ac.uk/ercoftac/doku.php?id=cases:case011",
+    "how": "The experiment's tabulated data as distributed in the ERCOFTAC Classic Collection, case 011, model B (DSMA671): surface pressure (model_b_sfd.dat), friction velocity and integral thicknesses (model_b_std.dat) and hot-wire profiles (model_b_hwd.dat). The section is model_b_cor.dat; the collection warns of bad points in it, and three were dealt with: the upper points at x/c = 0.002 and 0.005 were dropped and the lost sign of the lower ordinate at x/c = 0.843 restored. Pressure uncertainty +/- 0.03 in Cp as quoted there.",
+    "primary_read": false,
+    "retrieved": "2026-12-01"
+  },
+  "conditions": {
+    "Re (chord)": "1,200,000",
+    "Angle of attack": "4 degrees, as set, solved in free air",
+    "Freestream turbulence": "0.02 percent",
+    "Boundary layers": "tripped at x/c = 0.16 upper and 0.05 lower; solved turbulent throughout",
+    "Mesh": "structured C-grid; checkMesh flags only the aspect ratio of thin wall and wake cells"
+  },
+  "solver": "simpleFoam",
+  "model": "k-omega SST",
+  "what": "Surface pressure, friction, boundary-layer growth and velocity profiles on a 14 percent supercritical section with strong adverse pressure gradient."
+}

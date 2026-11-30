@@ -1,0 +1,26 @@
+# NPARC archive, Mach 4.5 flat plate (https://www.grc.nasa.gov/www/wind/valid/fpmach45/FP4p5_ExpCf.dat), Coles 1953
+# Sand Trip: Reynolds number on distance from the leading edge, local skin friction on free-stream dynamic pressure; repeated padding rows removed
+Rex,cf
+456000,0.00105
+569000,0.000967
+719000,0.0009
+902000,0.000914
+1.11e+06,0.00177
+1.12e+06,0.00105
+1.38e+06,0.00224
+1.42e+06,0.00135
+1.73e+06,0.00213
+1.79e+06,0.00183
+1.8e+06,0.00183
+1.97e+06,0.00199
+2.18e+06,0.00195
+2.46e+06,0.00182
+2.73e+06,0.00178
+3.12e+06,0.00165
+3.41e+06,0.00164
+3.92e+06,0.00154
+4.28e+06,0.00153
+4.29e+06,0.00153
+4.88e+06,0.00143
+6.12e+06,0.00135
+7.84e+06,0.00128

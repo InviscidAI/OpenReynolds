@@ -1,0 +1,1 @@
+run.sh: line 2:   234 Killed                  ( cd ../g$1 && mkdir -p out && python3 build.py $2 $3 $4 > log.build 2>&1 || { tail -60 log.build; touch failed; } )

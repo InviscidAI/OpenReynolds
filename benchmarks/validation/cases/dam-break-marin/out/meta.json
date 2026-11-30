@@ -1,0 +1,37 @@
+{
+ "cells": 328943,
+ "grids": [
+  {
+   "cells": 54395,
+   "continuity_cumulative": 0.000986926382,
+   "cpu_s": 833.34,
+   "dx": 0.03,
+   "mesh_ok": true,
+   "steps": 2359,
+   "water_fraction_first": 0.2104461302,
+   "water_fraction_last": 0.2104459844
+  },
+  {
+   "cells": 128039,
+   "continuity_cumulative": 0.001038443553,
+   "cpu_s": 1529.07,
+   "dx": 0.022,
+   "mesh_ok": true,
+   "steps": 3162,
+   "water_fraction_first": 0.2104461302,
+   "water_fraction_last": 0.2096298551
+  },
+  {
+   "cells": 328943,
+   "continuity_cumulative": 0.0007406833226,
+   "cpu_s": 3207.44,
+   "dx": 0.016,
+   "mesh_ok": true,
+   "steps": 4634,
+   "water_fraction_first": 0.2104461302,
+   "water_fraction_last": 0.2091884589
+  }
+ ],
+ "mesh_ok": true,
+ "solver_version": "OpenFOAM v2512"
+}

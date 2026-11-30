@@ -1,0 +1,27 @@
+{
+ "slug": "taylor-s-duct",
+ "title": "Laminar flow through a square S-duct, Re 790",
+ "family": "Laminar flow, wakes and pipes",
+ "kind": "experiment",
+ "paper": {
+  "authors": "Taylor, A. M. K. P., Whitelaw, J. H. and Yianneskis, M.",
+  "year": 1982,
+  "title": "Developing Flow in S-Shaped Ducts: I. Square Cross-Section Duct",
+  "journal": "NASA Contractor Report 3550"
+ },
+ "reference": {
+  "url": "https://ntrs.nasa.gov/citations/19820016574",
+  "how": "Report read (NTRS scan, copy held by the Internet Archive). Laser-Doppler streamwise velocities transcribed from Table 1 at all five stations, sixty points each, from the page images. Stated systematic error about 1%, 2 to 3% near the walls; random 0.005 of the bulk velocity.",
+  "primary_read": true,
+  "retrieved": "2026-12-01"
+ },
+ "conditions": {
+  "Re (hydraulic diameter, bulk)": "790",
+  "Duct": "two 22.5 degree bends of opposite sense, 40 mm square, mean radius 7 widths",
+  "Inflow": "entry length set so that the straight duct gives the centre velocity measured at the first station (1.605)",
+  "Outflow": "12 diameters of straight duct"
+ },
+ "solver": "simpleFoam",
+ "model": "laminar, steady",
+ "what": "Streamwise velocity at five stations through an S-shaped square duct."
+}

@@ -1,0 +1,5 @@
+# NACA TR-430, table on p. 9: measured drag (force tests) and friction drag integrated from the boundary layer; coefficients on volume to the two-thirds (115 cu ft), q0 in lb/sq ft. Re from V = sqrt(2 q0/0.002378) and nu = 1.63e-4 sq ft/s, the value that gives the stated 814,000 at station 0
+q0,Re,c_drag,c_friction
+12.5,1.234e7,0.0198,0.0219
+19.0,1.522e7,0.0193,0.0214
+25.6,1.766e7,0.0190,0.0207

@@ -1,0 +1,567 @@
+{
+ "case": {
+  "slug": "nikuradse-rough-pipe",
+  "title": "Sand-roughened pipes, r/k from 15 to 507",
+  "family": "Laminar flow, wakes and pipes",
+  "kind": "experiment",
+  "paper": {
+   "authors": "Nikuradse, J.",
+   "year": 1933,
+   "title": "Laws of Flow in Rough Pipes",
+   "journal": "VDI-Forschungsheft 361; translated as NACA Technical Memorandum 1292 (1950)"
+  },
+  "reference": {
+   "url": "https://digital.library.unt.edu/ark:/67531/metadc63009/m2/1/high_res_d/19930093938.pdf",
+   "how": "Translation read (University of North Texas copy). log Re and log(100 lambda) transcribed from Tables 2 to 7, taking about ten rows for each relative roughness with v* k / nu of 30 or more, chosen before any run.",
+   "primary_read": true,
+   "retrieved": "2026-12-01"
+  },
+  "conditions": {
+   "Re (diameter)": "1.9e4 to 1.0e6",
+   "r/k": "15, 30.6, 60, 126, 252, 507",
+   "Roughness": "graded sand glued to the pipe wall; solved as equivalent sand roughness k with constant 0.5"
+  },
+  "solver": "simpleFoam",
+  "model": "k-omega SST with rough wall functions, fully developed pipe",
+  "what": "Resistance factor of sand-roughened pipes against Reynolds number."
+ },
+ "run": {
+  "wall_s": 749,
+  "cores": 8,
+  "where": "modal",
+  "image": "ghcr.io/inviscidai/reynolds-workspace:2512",
+  "rc": 0
+ },
+ "meta": {
+  "cells": 161,
+  "mesh_ok": true,
+  "solver_version": "OpenFOAM v2512"
+ },
+ "metrics": [
+  {
+   "name": "Resistance factor relative to each measured value, all six roughnesses",
+   "kind": "profile",
+   "points": 53,
+   "dropped": 0,
+   "rms": 0.12224597522294511,
+   "rms_pct": 12.22,
+   "scale": 1.0,
+   "scale_name": "measured resistance factor",
+   "note": "Three grids: r/k 507: 0.02038, 0.02039, 0.02039; r/k 252: 0.02561, 0.02562, 0.02559; r/k 126: 0.03153, 0.03150, 0.03136; r/k 60: 0.04045, 0.04022, 0.04010; r/k 30.6: 0.05208, 0.05190, 0.05181; r/k 15: 0.07102, 0.07090, 0.07085",
+   "headline": true
+  },
+  {
+   "name": "Resistance factor, r/k = 507",
+   "kind": "profile",
+   "points": 6,
+   "dropped": 0,
+   "rms": 0.037489277853026776,
+   "rms_pct": 3.75,
+   "scale": 1.0,
+   "scale_name": "measured resistance factor"
+  },
+  {
+   "name": "Resistance factor, r/k = 252",
+   "kind": "profile",
+   "points": 10,
+   "dropped": 0,
+   "rms": 0.08230260469728448,
+   "rms_pct": 8.23,
+   "scale": 1.0,
+   "scale_name": "measured resistance factor"
+  },
+  {
+   "name": "Resistance factor, r/k = 126",
+   "kind": "profile",
+   "points": 10,
+   "dropped": 0,
+   "rms": 0.09873347758879537,
+   "rms_pct": 9.87,
+   "scale": 1.0,
+   "scale_name": "measured resistance factor"
+  },
+  {
+   "name": "Resistance factor, r/k = 60",
+   "kind": "profile",
+   "points": 9,
+   "dropped": 0,
+   "rms": 0.12658441217939312,
+   "rms_pct": 12.66,
+   "scale": 1.0,
+   "scale_name": "measured resistance factor"
+  },
+  {
+   "name": "Resistance factor, r/k = 30.6",
+   "kind": "profile",
+   "points": 8,
+   "dropped": 0,
+   "rms": 0.14057777346018976,
+   "rms_pct": 14.06,
+   "scale": 1.0,
+   "scale_name": "measured resistance factor"
+  },
+  {
+   "name": "Resistance factor, r/k = 15",
+   "kind": "profile",
+   "points": 10,
+   "dropped": 0,
+   "rms": 0.1777846718377767,
+   "rms_pct": 17.78,
+   "scale": 1.0,
+   "scale_name": "measured resistance factor"
+  }
+ ],
+ "panels": [
+  {
+   "title": "Sand-roughened pipes",
+   "x": "Re",
+   "y": "lambda",
+   "exp": [
+    {
+     "label": "r/k = 507",
+     "x": [
+      619440.0,
+      680770.0,
+      870960.0,
+      922570.0,
+      899500.0,
+      970510.0
+     ],
+     "y": [
+      0.019011,
+      0.019187,
+      0.01932,
+      0.019409,
+      0.019409,
+      0.01932
+     ]
+    },
+    {
+     "label": "r/k = 252",
+     "x": [
+      311890.0,
+      380190.0,
+      503500.0,
+      612350.0,
+      559760.0,
+      699840.0,
+      760330.0,
+      839460.0,
+      926830.0,
+      979490.0
+     ],
+     "y": [
+      0.022408,
+      0.022709,
+      0.023099,
+      0.023233,
+      0.022951,
+      0.023259,
+      0.023378,
+      0.023588,
+      0.023469,
+      0.023529
+     ]
+    },
+    {
+     "label": "r/k = 126",
+     "x": [
+      132130.0,
+      145880.0,
+      187930.0,
+      232270.0,
+      299230.0,
+      363080.0,
+      510500.0,
+      677640.0,
+      860990.0,
+      970510.0
+     ],
+     "y": [
+      0.026546,
+      0.026915,
+      0.027416,
+      0.027797,
+      0.028314,
+      0.028184,
+      0.027861,
+      0.028184,
+      0.028184,
+      0.02799
+     ]
+    },
+    {
+     "label": "r/k = 60",
+     "x": [
+      70632.0,
+      89950.0,
+      108140.0,
+      205120.0,
+      314050.0,
+      437520.0,
+      615180.0,
+      732820.0,
+      916220.0
+     ],
+     "y": [
+      0.033574,
+      0.034198,
+      0.034914,
+      0.035563,
+      0.034914,
+      0.034914,
+      0.035563,
+      0.035892,
+      0.035892
+     ]
+    },
+    {
+     "label": "r/k = 30.6",
+     "x": [
+      36308.0,
+      54954.0,
+      79433.0,
+      125890.0,
+      267920.0,
+      451860.0,
+      645650.0,
+      1000000.0
+     ],
+     "y": [
+      0.043351,
+      0.045082,
+      0.04529,
+      0.044875,
+      0.045604,
+      0.044875,
+      0.045604,
+      0.045604
+     ]
+    },
+    {
+     "label": "r/k = 15",
+     "x": [
+      18621.0,
+      26607.0,
+      42658.0,
+      64714.0,
+      110150.0,
+      204170.0,
+      327340.0,
+      489780.0,
+      909910.0,
+      1018600.0
+     ],
+     "y": [
+      0.057544,
+      0.060534,
+      0.059841,
+      0.060395,
+      0.060256,
+      0.059979,
+      0.060395,
+      0.060814,
+      0.059979,
+      0.060256
+     ]
+    }
+   ],
+   "sim": [
+    {
+     "label": "ours, 507",
+     "x": [
+      619440.0,
+      680770.0,
+      870960.0,
+      899500.0,
+      922570.0,
+      970510.0
+     ],
+     "y": [
+      0.01902,
+      0.019357,
+      0.020113,
+      0.020199,
+      0.020264,
+      0.02039
+     ]
+    },
+    {
+     "label": "ours, 252",
+     "x": [
+      311890.0,
+      380190.0,
+      503500.0,
+      559760.0,
+      612350.0,
+      699840.0,
+      760330.0,
+      839460.0,
+      926830.0,
+      979490.0
+     ],
+     "y": [
+      0.023164,
+      0.02398,
+      0.024878,
+      0.025129,
+      0.025301,
+      0.025482,
+      0.025548,
+      0.025575,
+      0.025584,
+      0.025587
+     ]
+    },
+    {
+     "label": "ours, 126",
+     "x": [
+      132130.0,
+      145880.0,
+      187930.0,
+      232270.0,
+      299230.0,
+      363080.0,
+      510500.0,
+      677640.0,
+      860990.0,
+      970510.0
+     ],
+     "y": [
+      0.027636,
+      0.028248,
+      0.029589,
+      0.030448,
+      0.031116,
+      0.031327,
+      0.031357,
+      0.031364,
+      0.031364,
+      0.031363
+     ]
+    },
+    {
+     "label": "ours, 60",
+     "x": [
+      70632.0,
+      89950.0,
+      108140.0,
+      205120.0,
+      314050.0,
+      437520.0,
+      615180.0,
+      732820.0,
+      916220.0
+     ],
+     "y": [
+      0.036756,
+      0.038365,
+      0.03927,
+      0.040121,
+      0.040127,
+      0.04012,
+      0.04011,
+      0.040105,
+      0.040099
+     ]
+    },
+    {
+     "label": "ours, 30.6",
+     "x": [
+      36308.0,
+      54954.0,
+      79433.0,
+      125890.0,
+      267920.0,
+      451860.0,
+      645650.0,
+      1000000.0
+     ],
+     "y": [
+      0.048375,
+      0.0513,
+      0.05189,
+      0.051899,
+      0.051858,
+      0.051831,
+      0.051818,
+      0.051806
+     ]
+    },
+    {
+     "label": "ours, 15",
+     "x": [
+      18621.0,
+      26607.0,
+      42658.0,
+      64714.0,
+      110150.0,
+      204170.0,
+      327340.0,
+      489780.0,
+      909910.0,
+      1018600.0
+     ],
+     "y": [
+      0.068189,
+      0.07089,
+      0.071094,
+      0.071048,
+      0.070977,
+      0.070915,
+      0.070884,
+      0.070866,
+      0.070848,
+      0.070846
+     ]
+    }
+   ],
+   "logx": true,
+   "logy": true
+  },
+  {
+   "title": "Ours over measured",
+   "x": "r/k",
+   "y": "ratio",
+   "exp": [
+    {
+     "label": "measured",
+     "x": [
+      507.0,
+      507.0,
+      507.0,
+      507.0,
+      507.0,
+      507.0,
+      252.0,
+      252.0,
+      252.0,
+      252.0,
+      252.0,
+      252.0,
+      252.0,
+      252.0,
+      252.0,
+      252.0,
+      126.0,
+      126.0,
+      126.0,
+      126.0,
+      126.0,
+      126.0,
+      126.0,
+      126.0,
+      126.0,
+      126.0,
+      60.0,
+      60.0,
+      60.0,
+      60.0,
+      60.0,
+      60.0,
+      60.0,
+      60.0,
+      60.0,
+      30.6,
+      30.6,
+      30.6,
+      30.6,
+      30.6,
+      30.6,
+      30.6,
+      30.6,
+      15.0,
+      15.0,
+      15.0,
+      15.0,
+      15.0,
+      15.0,
+      15.0,
+      15.0,
+      15.0,
+      15.0
+     ],
+     "y": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ]
+    }
+   ],
+   "sim": [
+    {
+     "label": "mean of ours",
+     "x": [
+      507.0,
+      252.0,
+      126.0,
+      60.0,
+      30.6,
+      15.0
+     ],
+     "y": [
+      1.0318,
+      1.0801,
+      1.0947,
+      1.1256,
+      1.1401,
+      1.1777
+     ]
+    }
+   ],
+   "logx": true
+  }
+ ],
+ "summary": "The resistance factor of Nikuradse's sand-roughened pipes is within 12.22% RMS over 53 measured points and six roughnesses, k-omega SST with the rough wall function at its default constant; the mean gap grows from 3% at r/k = 507 to 18% at r/k = 15.",
+ "difference": "Established as far as the sign and size: the solver's rough wall function with its default constant of 0.5 puts u+ = ln(9.8/0.5)/0.41 = 7.3 one grain height from the wall when fully rough, where the paper's own tables have about 8.5 (its last-but-one column), so every pipe reads too resistive and the roughest most. The constant was left at its default. The grids agree to better than 1%, so discretisation is not the cause."
+}

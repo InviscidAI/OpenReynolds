@@ -1,0 +1,223 @@
+{
+ "case": {
+  "slug": "taneda-cylinder-wake",
+  "title": "Standing vortices behind a circular cylinder, Re 7 to 41",
+  "family": "Laminar flow, wakes and pipes",
+  "kind": "experiment",
+  "paper": {
+   "authors": "Taneda, S.",
+   "year": 1955,
+   "title": "Studies on Wake Vortices (II): Experimental Investigation of the Wake behind Cylinders and Plates at Low Reynolds Numbers",
+   "journal": "Reports of Research Institute for Applied Mechanics, Kyushu University 4(14), 29-40"
+  },
+  "reference": {
+   "url": "https://catalog.lib.kyushu-u.ac.jp/opac_download_md/7160850/0416_p099.pdf",
+   "how": "The 1955 measurements are replotted by the same author as Fig. 3 of his 1956 sphere paper (Reports RIAM 4(16), 99-105, read here); its points were digitised from a 400 dpi render of the page, about 0.1 in R and 0.01 in s/d. The 1955 paper itself was not opened.",
+   "primary_read": false,
+   "retrieved": "2026-12-01"
+  },
+  "conditions": {
+   "Re (diameter)": "7 to 41",
+   "Flow": "cylinder towed in still water, solved unbounded (far boundary at 100 diameters), steady"
+  },
+  "solver": "simpleFoam",
+  "model": "laminar, two-dimensional",
+  "what": "Length of the twin vortices behind a cylinder against Reynolds number."
+ },
+ "run": {
+  "wall_s": 824,
+  "cores": 8,
+  "where": "modal",
+  "image": "ghcr.io/inviscidai/reynolds-workspace:2512",
+  "rc": 0
+ },
+ "meta": {
+  "cells": 34200,
+  "far_radius_d": 100,
+  "mesh_ok": true,
+  "residuals": {
+   "c35": {
+    "Ux": 7.252256813e-08,
+    "Uy": 9.725768635e-08,
+    "p": 4.500645566e-08
+   },
+   "f10": {
+    "Ux": 6.75698735e-08,
+    "Uy": 9.969463113e-08,
+    "p": 1.403777617e-08
+   },
+   "f11.5": {
+    "Ux": 6.82787256e-08,
+    "Uy": 9.95128435e-08,
+    "p": 1.40957884e-08
+   },
+   "f13": {
+    "Ux": 6.90500603e-08,
+    "Uy": 9.945198168e-08,
+    "p": 1.429878189e-08
+   },
+   "f15": {
+    "Ux": 6.917211749e-08,
+    "Uy": 9.982429793e-08,
+    "p": 1.447360624e-08
+   },
+   "f17": {
+    "Ux": 6.99726655e-08,
+    "Uy": 9.958239541e-08,
+    "p": 1.493799817e-08
+   },
+   "f21": {
+    "Ux": 7.189677125e-08,
+    "Uy": 9.990212244e-08,
+    "p": 1.544429256e-08
+   },
+   "f25": {
+    "Ux": 3.482453324e-08,
+    "Uy": 5.128358949e-08,
+    "p": 2.126622698e-07
+   },
+   "f29": {
+    "Ux": 7.446784078e-08,
+    "Uy": 9.969318601e-08,
+    "p": 1.76957994e-08
+   },
+   "f35": {
+    "Ux": 7.583634913e-08,
+    "Uy": 9.94686328e-08,
+    "p": 1.968925206e-08
+   },
+   "f41": {
+    "Ux": 4.271117533e-08,
+    "Uy": 5.113231458e-08,
+    "p": 1.795733854e-07
+   },
+   "f7": {
+    "Ux": 6.61540895e-08,
+    "Uy": 9.998732401e-08,
+    "p": 1.436895802e-08
+   },
+   "f8": {
+    "Ux": 6.650542885e-08,
+    "Uy": 9.974176896e-08,
+    "p": 1.411469392e-08
+   },
+   "f9": {
+    "Ux": 6.702931664e-08,
+    "Uy": 9.971575956e-08,
+    "p": 1.404665103e-08
+   },
+   "m35": {
+    "Ux": 7.329885461e-08,
+    "Uy": 9.791158609e-08,
+    "p": 2.878960645e-08
+   }
+  },
+  "solver_version": "OpenFOAM v2512"
+ },
+ "metrics": [
+  {
+   "name": "Standing vortex length s/d, Re 7 to 41",
+   "kind": "profile",
+   "points": 16,
+   "dropped": 0,
+   "rms": 0.053963356739774725,
+   "rms_pct": 2.44,
+   "scale": 2.2107,
+   "scale_name": "longest measured pair, s/d",
+   "note": "Three grids at Re 35: 7,200 cells 1.8791, 15,600 cells 1.8977, 34,200 cells 1.9059",
+   "headline": true
+  },
+  {
+   "name": "Vortex length at Re 35.2",
+   "ours": 1.92003157,
+   "ref": 1.8542,
+   "unit": "d",
+   "error_pct": 3.55
+  }
+ ],
+ "panels": [
+  {
+   "title": "Standing vortex length",
+   "x": "Re",
+   "y": "s/d",
+   "exp": [
+    {
+     "label": "Taneda 1955 (replotted 1956)",
+     "x": [
+      7.0513,
+      7.3077,
+      7.9915,
+      8.7607,
+      9.0598,
+      9.9573,
+      11.197,
+      12.863,
+      15.085,
+      17.051,
+      21.624,
+      25.214,
+      28.59,
+      35.214,
+      39.53,
+      40.855
+     ],
+     "y": [
+      0.09339,
+      0.12542,
+      0.14655,
+      0.21585,
+      0.2425,
+      0.29568,
+      0.37014,
+      0.46583,
+      0.59879,
+      0.74792,
+      1.0245,
+      1.2372,
+      1.4393,
+      1.8542,
+      2.1148,
+      2.2107
+     ]
+    }
+   ],
+   "sim": [
+    {
+     "label": "ours, laminar",
+     "x": [
+      7.0,
+      8.0,
+      9.0,
+      10.0,
+      11.5,
+      13.0,
+      15.0,
+      17.0,
+      21.0,
+      25.0,
+      29.0,
+      35.0,
+      41.0
+     ],
+     "y": [
+      0.043743,
+      0.10812,
+      0.1727,
+      0.23839,
+      0.33766,
+      0.43759,
+      0.57152,
+      0.70539,
+      0.97301,
+      1.2402,
+      1.5068,
+      1.9059,
+      2.3034
+     ]
+    }
+   ]
+  }
+ ],
+ "summary": "The standing vortices behind the cylinder are within 2.44% RMS of the longest measured pair over 16 points, on 34,200 cells.",
+ "difference": "Grid changes are far below the difference. The points come from the author's small replot (0.01 in s/d reading error); the remainder is not established."
+}

@@ -1,0 +1,28 @@
+{
+  "slug": "nakayama-wake",
+  "title": "Near wake of a 10% thick airfoil",
+  "family": "Turbulent boundary layers and separation",
+  "kind": "experiment",
+  "paper": {
+    "authors": "Nakayama, A.",
+    "year": 1985,
+    "title": "Characteristics of the Flow around Conventional and Supercritical Airfoils",
+    "journal": "Journal of Fluid Mechanics 160, 155-179",
+    "doi": "10.1017/S0022112085003433"
+  },
+  "reference": {
+    "url": "https://tmbwg.github.io/turbmodels/airfoilwake_val.html",
+    "how": "nak_wake_profiles.dat from NASA's Turbulence Modeling Resource. y is in inches with a 24 inch chord and is divided by the chord; u is on the freestream speed. Every station in the file is compared, including x/c = 3.00. The grid is NASA's second-finest 500 chord grid for this airfoil, with the trailing edge closed as the page describes.",
+    "primary_read": false,
+    "retrieved": "2026-12-01"
+  },
+  "conditions": {
+    "Re (chord)": "1,200,000",
+    "Angle of attack": "0 degrees",
+    "Mach (experiment)": "0.088, solved incompressible",
+    "Transition": "tripped at 16% (upper) and 5% (lower) chord in the experiment, fully turbulent here"
+  },
+  "solver": "simpleFoam",
+  "model": "k-omega SST",
+  "what": "Mean velocity profiles at seven stations in the wake."
+}

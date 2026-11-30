@@ -1,0 +1,28 @@
+{
+  "slug": "coles-mach-4-5-plate",
+  "title": "Flat plate at Mach 4.5",
+  "family": "Compressible flow",
+  "kind": "experiment",
+  "paper": {
+    "authors": "Coles, D.",
+    "year": 1953,
+    "title": "Measurements in the Boundary Layer on a Smooth Flat Plate in Supersonic Flow, parts I to III",
+    "journal": "JPL Reports 20-69, 20-70, 20-71"
+  },
+  "reference": {
+    "url": "https://www.grc.nasa.gov/www/wind/valid/fpmach45/fpmach45.html",
+    "how": "The measured local skin friction as tabulated by the NPARC validation archive (FP4p5_ExpCf.dat), for the three tripped series (fence, air jet, sand).",
+    "primary_read": false,
+    "retrieved": "2026-12-01"
+  },
+  "conditions": {
+    "Mach": "4.512",
+    "Free-stream pressure": "672 Pa",
+    "Free-stream temperature": "60.5 K",
+    "Wall": "adiabatic",
+    "Compared range": "Re_x above 4 million"
+  },
+  "solver": "HiSA (implicit density-based, AUSM+up)",
+  "model": "k-omega SST",
+  "what": "Local skin friction of a turbulent boundary layer on an adiabatic plate."
+}

@@ -1,0 +1,28 @@
+{
+ "slug": "taneda-sphere-wake",
+ "title": "Vortex ring behind a sphere, Re 26 to 190",
+ "family": "Laminar flow, wakes and pipes",
+ "kind": "experiment",
+ "paper": {
+  "authors": "Taneda, S.",
+  "year": 1956,
+  "title": "Studies on Wake Vortices (III): Experimental Investigation of the Wake behind a Sphere at Low Reynolds Numbers",
+  "journal": "Reports of Research Institute for Applied Mechanics, Kyushu University 4(16), 99-105",
+  "doi": "10.5109/7160850"
+ },
+ "reference": {
+  "url": "https://catalog.lib.kyushu-u.ac.jp/opac_download_md/7160850/0416_p099.pdf",
+  "how": "Paper read (Kyushu University repository, copy held by the Internet Archive). The points of Fig. 2, vortex ring length against log R, digitised from a 400 dpi render of the page; about 0.8% in R and 0.005 in s/d. Points hidden under others are not included.",
+  "primary_read": true,
+  "retrieved": "2026-12-01"
+ },
+ "conditions": {
+  "Re (diameter)": "26 to 190",
+  "Sphere": "9.5 to 19.8 mm ball bearings towed in still water",
+  "Blockage": "below 1/190, solved unbounded",
+  "Flow": "axisymmetric and steady assumed; the paper reports a slow pulsation above Re 130"
+ },
+ "solver": "simpleFoam",
+ "model": "laminar, axisymmetric",
+ "what": "Length of the standing vortex ring behind a sphere against Reynolds number."
+}

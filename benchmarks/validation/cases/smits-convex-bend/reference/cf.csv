@@ -1,0 +1,9 @@
+# NASA TMR, Bradshaw/d1/Smits_curvature_expdata_reworked2012.dat. cf on local Ue as published, and on Uref = 31.9 m/s as converted in the file
+s_m,cf_ue,cf_uref
+-0.193,0.002809,0.00343
+0.02499936,0.001611,0.002
+0.1779997,0.001951001,0.00238
+0.3300006,0.002187,0.00268
+0.4829995,0.002343001,0.0029
+0.9400002,0.002487,0.00313
+1.245,0.002503,0.00323

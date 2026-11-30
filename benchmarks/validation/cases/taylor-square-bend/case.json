@@ -1,0 +1,28 @@
+{
+ "slug": "taylor-square-bend",
+ "title": "Laminar flow round a 90 degree square bend, Re 790",
+ "family": "Laminar flow, wakes and pipes",
+ "kind": "experiment",
+ "paper": {
+  "authors": "Taylor, A. M. K. P., Whitelaw, J. H. and Yianneskis, M.",
+  "year": 1981,
+  "title": "Measurements of Laminar and Turbulent Flow in a Curved Duct with Thin Inlet Boundary Layers",
+  "journal": "NASA Contractor Report 3367"
+ },
+ "reference": {
+  "url": "https://ntrs.nasa.gov/citations/19810007898",
+  "how": "Report read (NTRS scan, copy held by the Internet Archive). Laser-Doppler velocities transcribed from Table I at half a diameter before the bend and at 30, 60 and 77.5 degrees, fifty points each, and checked against the page images. Stated errors: up to 2% systematic and 1 to 3% random in U/V near walls, below 1% elsewhere.",
+  "primary_read": true,
+  "retrieved": "2026-12-01"
+ },
+ "conditions": {
+  "Re (hydraulic diameter, bulk)": "790",
+  "Dean number": "368",
+  "Bend": "90 degrees, 40 mm square, mean radius 2.3 widths",
+  "Inflow": "entry length set so that the straight duct gives the centreline velocity measured half a diameter before the bend (1.641)",
+  "Outflow": "12 diameters of straight duct"
+ },
+ "solver": "simpleFoam",
+ "model": "laminar, steady",
+ "what": "Streamwise and cross-stream velocity inside a strongly curved square duct."
+}

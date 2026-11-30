@@ -1,0 +1,26 @@
+# Guermond et al. 2002, Fig. 11 (z = 0), measured crosses, digitised by template matching on the page's 1200 dpi bitmap. t in lid-passage units B/U.
+# y = 1/2 - y_paper (lid at +1/2), u = velocity in the lid's direction over lid speed (twice the plotted -u_x/2). Reading error 0.002 in y, 0.004 in u; the paper states no uncertainty.
+# Crosses lying on a curve or where the two profiles cross could not be told apart and are left out.
+y,u
+-0.4719,-0.020631
+-0.4418,-0.026294
+-0.38079,-0.025485
+-0.30895,-0.034385
+-0.26881,-0.040858
+-0.24995,-0.03034
+-0.21704,-0.033576
+-0.19255,-0.035194
+-0.17128,-0.045712
+-0.14238,-0.03843
+-0.11228,-0.057848
+0.14941,-0.059466
+0.16466,-0.053803
+0.22326,-0.015777
+0.30433,0.028722
+0.36253,0.041667
+0.39183,0.061084
+0.42474,0.09021
+0.43598,0.14361
+0.44602,0.18811
+0.46849,0.43811
+0.48455,0.67678

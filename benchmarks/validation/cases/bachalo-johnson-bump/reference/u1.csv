@@ -1,0 +1,13 @@
+# NASA Turbulence Modeling Resource, https://tmbwg.github.io/turbmodels/axibump_val.html, exp.uprofile.dat
+# x/c = 0.688: height above the model surface (exp.alldata.875.dat: "referenced to model surface") over chord, u over free-stream speed
+y_c,u
+0.0625,1.272
+0.05,1.252
+0.0375,1.206
+0.025,1.144
+0.0125,1.096
+0.00999016,1.069
+0.00625,0.997
+0.00374016,0.728
+0.00250984,0.738
+0.00123031,0.58

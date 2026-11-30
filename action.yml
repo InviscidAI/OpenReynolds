@@ -68,7 +68,7 @@ inputs:
     default: quick
   args:
     description: >
-      Any further flags, as one string -- `--model`, `--solver`, `--mode`, `--notes`,
+      Any further flags, as one string -- `--model`, `--solver`, `--mode`,
       `--local`. One input rather than one per flag, because every flag the CLI grows
       would otherwise have to be added here too.
     required: false

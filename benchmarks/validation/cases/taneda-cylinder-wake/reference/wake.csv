@@ -1,0 +1,19 @@
+# Taneda's cylinder measurements (1955), as replotted in Fig. 3 of Taneda 1956, digitised from the page image. R = U d / nu, s = twin vortex length from the rear of the cylinder.
+# Reading error about 2 pixels: 0.1 in R, 0.01 in s/d.
+Re,s_d
+7.0513,0.09339
+7.3077,0.12542
+7.9915,0.14655
+8.7607,0.21585
+9.0598,0.2425
+9.9573,0.29568
+11.197,0.37014
+12.863,0.46583
+15.085,0.59879
+17.051,0.74792
+21.624,1.0245
+25.214,1.2372
+28.59,1.4393
+35.214,1.8542
+39.53,2.1148
+40.855,2.2107

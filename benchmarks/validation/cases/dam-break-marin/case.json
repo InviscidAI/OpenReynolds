@@ -1,0 +1,23 @@
+{
+  "slug": "dam-break-marin",
+  "title": "Three-dimensional dam break on a box (MARIN)",
+  "family": "Free surface and multiphase",
+  "kind": "experiment",
+  "paper": {
+    "authors": "Kleefsman, K. M. T., Fekken, G., Veldman, A. E. P., Iwanowski, B. and Buchner, B.",
+    "year": 2005,
+    "title": "A Volume-of-Fluid based simulation method for wave impact problems",
+    "journal": "Journal of Computational Physics 206, 363-393",
+    "doi": "10.1016/j.jcp.2004.12.007"
+  },
+  "reference": {
+    "url": "https://www.spheric-sph.org/tests/test-02",
+    "how": "SPHERIC benchmark 2: the MARIN records in test_case_2_exp_data.xls, thinned, and the geometry of test_case_2_v1p1.pdf (figures 6 and 7), both read. The spreadsheet's H1 is taken to be the gauge nearest the dam because the front reaches it first; the figure numbers the gauges from the other end. The journal paper itself was not opened.",
+    "primary_read": false,
+    "retrieved": "2026-12-01"
+  },
+  "conditions": {"Tank": "3.22 x 1 x 1 m, open", "Reservoir": "1.228 m long, 0.55 m deep", "Box": "0.161 x 0.403 x 0.161 m, centred 0.744 m from the far wall", "Fluid": "water and air at 20 C"},
+  "solver": "interIsoFoam",
+  "model": "laminar, half tank with a symmetry plane, geometric VOF",
+  "what": "Water levels at four stations and pressures on a box struck by a dam-break front."
+}

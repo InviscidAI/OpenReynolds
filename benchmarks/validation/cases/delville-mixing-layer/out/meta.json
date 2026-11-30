@@ -1,0 +1,29 @@
+{
+ "cells": 168704,
+ "checkmesh_flags": [
+  "High aspect ratio cells found, Max aspect ratio: 1121.789137"
+ ],
+ "inlet_speeds": [
+  0.9930692423379421,
+  0.5357862204079067
+ ],
+ "iterations": 5000,
+ "mass_error": 1.076343107e-10,
+ "mesh_ok": false,
+ "plate_delta99_theta_ue_fast_slow": [
+  8.589806405645541,
+  1.168431786159252,
+  1.0015519745194916,
+  4.992021281435849,
+  0.9689279334509618,
+  0.541633471214029
+ ],
+ "residuals": {
+  "Ux": 7.785053989e-07,
+  "Uy": 2.823402582e-06,
+  "k": 3.46944549e-06,
+  "omega": 8.696406274e-08,
+  "p": 0.0001506335766
+ },
+ "solver_version": "OpenFOAM v2512"
+}

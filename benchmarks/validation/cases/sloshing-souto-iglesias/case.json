@@ -1,0 +1,23 @@
+{
+  "slug": "sloshing-souto-iglesias",
+  "title": "Sloshing impact on the side wall of a rolling tank",
+  "family": "Free surface and multiphase",
+  "kind": "experiment",
+  "paper": {
+    "authors": "Souto-Iglesias, A., Botia-Vera, E., Martin, A. and Perez-Arribas, F.",
+    "year": 2011,
+    "title": "A set of canonical problems in sloshing. Part 0: Experimental setup and data processing",
+    "journal": "Ocean Engineering 38, 1823-1830",
+    "doi": "10.1016/j.oceaneng.2011.09.008"
+  },
+  "reference": {
+    "url": "https://www.spheric-sph.org/tests/test-10",
+    "how": "SPHERIC benchmark 10 archive by the experimenters (Souto-Iglesias and Botia-Vera): test sheet read, roll angle and pressure records lateral_oil_1x.txt and lateral_water_1x.txt, and the first four impact peaks of 102 repeat runs of each. The journal paper itself was not opened.",
+    "primary_read": false,
+    "retrieved": "2026-12-01"
+  },
+  "conditions": {"Tank": "900 x 508 mm, 62 mm wide, rolling about the centre of its floor, 4 degrees", "Fill": "93 mm (18%)", "Oil": "rho 990, nu 5e-5, sigma 0.033; period 0.80 T1 = 1.5353 s", "Water": "rho 998, nu 8.96e-7, sigma 0.0728; period 0.85 T1 = 1.6295 s", "Motion": "the measured roll angle of the published run"},
+  "solver": "interIsoFoam in the tank frame (rotating gravity, Euler, centrifugal and Coriolis sources)",
+  "model": "laminar, geometric VOF; oil in 3D (half width) and 2D, water in 2D",
+  "what": "Pressure at the still-water line of the side wall through the first four impacts, in oil and in water."
+}

@@ -1,0 +1,27 @@
+{
+ "slug": "ruck-makiola-inclined-step",
+ "title": "Flow over inclined backward-facing steps",
+ "family": "Internal, transitional and free-shear flow",
+ "kind": "experiment",
+ "paper": {
+  "authors": "Ruck, B. and Makiola, B.",
+  "year": 1993,
+  "title": "Flow separation over the step with inclined walls",
+  "journal": "Near-Wall Turbulent Flows (eds. So, Speziale, Launder), Elsevier"
+ },
+ "reference": {
+  "url": "http://cfd.mace.manchester.ac.uk/ercoftac/doku.php?id=cases:case053",
+  "how": "Laser-Doppler velocity profiles and reattachment lengths of Makiola's thesis data as distributed by the ERCOFTAC Classic Collection, case 053: files r64, v64, u64, l64 and b64-all.dat (expansion ratio 2, Re 64,000), copied as tabulated. The bulk velocity of each run is the integral of the measured profile at x/H = -2.",
+  "primary_read": false,
+  "retrieved": "2026-12-01"
+ },
+ "conditions": {
+  "Re (maximum velocity, inlet height)": "64,000",
+  "Expansion ratio": "2",
+  "Wall angles": "10, 15, 20, 25 and 45 degrees",
+  "Inflow": "100 step heights of channel, as in the experiment"
+ },
+ "solver": "simpleFoam",
+ "model": "k-omega SST, resolved to the wall",
+ "what": "Reattachment length against the wall angle, and velocity profiles."
+}

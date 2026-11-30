@@ -1,0 +1,23 @@
+{
+  "slug": "ladson-naca0012",
+  "title": "NACA 0012 lift and drag, Re 6 million, tripped",
+  "family": "Turbulent boundary layers and separation",
+  "kind": "experiment",
+  "paper": {
+    "authors": "Ladson, C. L.",
+    "year": 1988,
+    "title": "Effects of Independent Variation of Mach and Reynolds Numbers on the Low-Speed Aerodynamic Characteristics of the NACA 0012 Airfoil Section",
+    "journal": "NASA TM 4074",
+    "doi": ""
+  },
+  "reference": {
+    "url": "https://tmbwg.github.io/turbmodels/naca0012_val.html",
+    "how": "CLCD_Ladson_expdata.dat from NASA's Turbulence Modeling Resource: force balance lift and wake-survey drag at Re 6 million and M 0.15 with transition tripped by 80, 120 and 180 grit. All three grits are used. Coefficients on freestream dynamic pressure and chord. The reference at 10 degrees is the mean of the three grits, each interpolated linearly in angle. Only points between 0 degrees and the last angle run (16 degrees) are compared; stall, which the experiment has near 17 to 18 degrees, is outside the range. The grid is NASA's 897x257 C-grid with a 500 chord far field, with the spacing across the wake opened downstream of the trailing edge (see afoil.py), because NASA's wall-thin cells on the wake cut did not converge with this solver.",
+    "primary_read": false,
+    "retrieved": "2026-12-01"
+  },
+  "conditions": {"Re (chord)": "6,000,000", "Mach (experiment)": "0.15, solved incompressible", "Angles": "0, 4, 8, 10, 12, 14, 15, 16 degrees", "Transition": "tripped in the experiment, fully turbulent here"},
+  "solver": "simpleFoam",
+  "model": "k-omega SST",
+  "what": "Lift and drag of a symmetric airfoil up to just before stall."
+}

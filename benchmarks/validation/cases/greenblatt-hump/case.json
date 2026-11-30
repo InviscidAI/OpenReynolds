@@ -1,0 +1,23 @@
+{
+  "slug": "greenblatt-hump",
+  "title": "NASA wall-mounted hump, no flow control",
+  "family": "Turbulent boundary layers and separation",
+  "kind": "experiment",
+  "paper": {
+    "authors": "Greenblatt, D., Paschal, K. B., Yao, C.-S., Harris, J., Schaeffler, N. W. and Washburn, A. E.",
+    "year": 2006,
+    "title": "Experimental Investigation of Separation Control Part 1: Baseline and Steady Suction",
+    "journal": "AIAA Journal 44(12), 2820-2830",
+    "doi": "10.2514/1.13817"
+  },
+  "reference": {
+    "url": "https://tmbwg.github.io/turbmodels/nasahump_val.html",
+    "how": "Tabulated measurements served by NASA's Turbulence Modeling Resource: noflow_cp.exp.dat, noflow_cf.exp.dat (with its uncertainty column), noflow_u_inflow.exp.dat and noflow_vel_and_turb.exp.dat (2D PIV). The measured reattachment, x/c = 1.11 +/- 0.003, and the pressure reference at x/c = -2.14 are stated on the CFDVAL2004 Case 3 data page of the same site. The grid, with the contoured top wall that accounts for endplate blockage, is NASA's no-plenum 817x217 grid.",
+    "primary_read": false,
+    "retrieved": "2026-12-01"
+  },
+  "conditions": {"Re (chord)": "936,000", "Mach (experiment)": "0.1, solved incompressible", "Upstream boundary layer": "about 35 mm (0.08 c) at x/c = -2.14", "Top wall": "slip, contoured as in NASA's grid"},
+  "solver": "simpleFoam",
+  "model": "k-omega SST",
+  "what": "Separation and reattachment, wall pressure, wall friction and velocity profiles over a smooth hump."
+}

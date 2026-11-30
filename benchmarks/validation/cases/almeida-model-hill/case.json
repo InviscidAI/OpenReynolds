@@ -1,0 +1,26 @@
+{
+ "slug": "almeida-model-hill",
+ "title": "Turbulent channel flow over a single hill",
+ "family": "Internal, transitional and free-shear flow",
+ "kind": "experiment",
+ "paper": {
+  "authors": "Almeida, G. P., Durao, D. F. G. and Heitor, M. V.",
+  "year": 1993,
+  "title": "Wake flows behind two-dimensional model hills",
+  "journal": "Experimental Thermal and Fluid Science 7, 87-101"
+ },
+ "reference": {
+  "url": "http://cfd.mace.manchester.ac.uk/ercoftac/doku.php?id=cases:case018",
+  "how": "Laser-Doppler profiles of the single-hill configuration as distributed by the ERCOFTAC Classic Collection, case 018 (2a1um*.dat, copied as tabulated), the measured hill shape (geom.dat) and the undisturbed channel profile that is the run's inlet (ch000.dat). The source gives 0.5 % on the mean velocity.",
+  "primary_read": false,
+  "retrieved": "2026-12-01"
+ },
+ "conditions": {
+  "Re (centreline velocity, hill height)": "60,000",
+  "Hill height": "28 mm in a 170 mm channel",
+  "Inlet": "measured channel profile, 300 mm ahead of the crest"
+ },
+ "solver": "simpleFoam",
+ "model": "k-omega SST, resolved to the wall",
+ "what": "Mean velocity over and behind a smooth hill in a channel."
+}

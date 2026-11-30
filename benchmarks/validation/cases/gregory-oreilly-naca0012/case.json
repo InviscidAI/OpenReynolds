@@ -1,0 +1,23 @@
+{
+  "slug": "gregory-oreilly-naca0012",
+  "title": "NACA 0012 surface pressure at 0, 10 and 15 degrees",
+  "family": "Turbulent boundary layers and separation",
+  "kind": "experiment",
+  "paper": {
+    "authors": "Gregory, N. and O'Reilly, C. L.",
+    "year": 1970,
+    "title": "Low-Speed Aerodynamic Characteristics of NACA 0012 Aerofoil Section, including the Effects of Upper-Surface Roughness Simulating Hoar Frost",
+    "journal": "ARC R&M 3726",
+    "doi": ""
+  },
+  "reference": {
+    "url": "https://tmbwg.github.io/turbmodels/naca0012_val.html",
+    "how": "CP_Gregory_expdata.dat from NASA's Turbulence Modeling Resource: upper-surface pressure coefficient at Re 2.88 million. The file states that the points were digitised from a photocopy and are approximate. Coefficients on freestream dynamic pressure, chord 1. The run is at the experiment's own Reynolds number. The grid is NASA's 897x257 C-grid with a 500 chord far field, with the spacing across the wake opened downstream of the trailing edge (see afoil.py), because NASA's wall-thin cells on the wake cut did not converge with this solver.",
+    "primary_read": false,
+    "retrieved": "2026-12-01"
+  },
+  "conditions": {"Re (chord)": "2,880,000", "Angles": "0, 10, 15 degrees", "Mach (experiment)": "low speed, solved incompressible", "Transition": "fully turbulent in the solution"},
+  "solver": "simpleFoam",
+  "model": "k-omega SST",
+  "what": "Upper-surface pressure, including the suction peak, at three angles."
+}

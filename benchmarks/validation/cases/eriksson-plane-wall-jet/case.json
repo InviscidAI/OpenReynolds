@@ -1,0 +1,27 @@
+{
+ "slug": "eriksson-plane-wall-jet",
+ "title": "Plane turbulent wall jet",
+ "family": "Internal, transitional and free-shear flow",
+ "kind": "experiment",
+ "paper": {
+  "authors": "Eriksson, J. G., Karlsson, R. I. and Persson, J.",
+  "year": 1998,
+  "title": "An experimental study of a two-dimensional plane turbulent wall jet",
+  "journal": "Experiments in Fluids 25, 50-60"
+ },
+ "reference": {
+  "url": "http://cfd.mace.manchester.ac.uk/ercoftac/doku.php?id=cases:case055",
+  "how": "Laser-Doppler profiles, half-width, maximum velocity and skin friction (from the near-wall velocity) as distributed by the ERCOFTAC Classic Collection, case 055 (cf.dat, table1.dat, table5 to table8.dat), copied as tabulated.",
+  "primary_read": false,
+  "retrieved": "2026-12-01"
+ },
+ "conditions": {
+  "Re (inlet velocity, slot height)": "9,600",
+  "Slot height": "9.6 mm",
+  "Tank depth": "1.4 m (146 slot heights)",
+  "Inlet": "measured profile at the slot, laminar boundary layers, under 1 % turbulence"
+ },
+ "solver": "simpleFoam",
+ "model": "k-omega SST, resolved to the wall",
+ "what": "Growth, velocity decay and skin friction of a wall jet."
+}

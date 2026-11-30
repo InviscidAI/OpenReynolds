@@ -1,0 +1,29 @@
+{
+  "slug": "schulein-mach-5-impinging",
+  "title": "Mach 5 impinging shock on a plate",
+  "family": "Compressible flow",
+  "kind": "experiment",
+  "paper": {
+    "authors": "Schulein, E., Krogmann, P. and Stanewsky, E.",
+    "year": 1996,
+    "title": "Documentation of Two-Dimensional Impinging Shock/Turbulent Boundary Layer Interaction Flow",
+    "journal": "DLR IB 223-96 A 49; skin friction by Schulein, AIAA 2004-2115",
+    "doi": "10.2514/6.2004-2115"
+  },
+  "reference": {
+    "url": "https://www.grc.nasa.gov/WWW/wind/valid/m5swbli/study01/m5swbli1.html",
+    "how": "Skin friction measured by oil film interferometry, digitised by the NPARC archive from figure 7 of AIAA 2004-2115 (Schulein2004_fig7_10deg_cfopt.dat in m5swbli1.tar). The shock generator's position (leading edge 23 mm downstream of and 115 mm above the plate's, 300 mm long, 10 degrees) is read from the archive's grid.",
+    "primary_read": false,
+    "retrieved": "2026-12-01"
+  },
+  "conditions": {
+    "Mach": "5.0",
+    "Total pressure": "2.12 MPa",
+    "Total temperature": "410 K",
+    "Wall temperature": "300 K",
+    "Deflection": "10 degrees"
+  },
+  "solver": "HiSA (implicit density-based, AUSM+up)",
+  "model": "k-omega SST",
+  "what": "Skin friction on a plate under an impinging oblique shock, with the separation it causes."
+}

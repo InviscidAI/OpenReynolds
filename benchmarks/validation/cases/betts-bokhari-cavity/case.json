@@ -1,0 +1,23 @@
+{
+  "slug": "betts-bokhari-cavity",
+  "title": "Turbulent natural convection in a tall cavity",
+  "family": "Heat transfer and buoyancy",
+  "kind": "experiment",
+  "paper": {
+    "authors": "Betts, P. L. and Bokhari, I. H.",
+    "year": 2000,
+    "title": "Experiments on turbulent natural convection in an enclosed tall cavity",
+    "journal": "International Journal of Heat and Fluid Flow 21, 675-683",
+    "doi": ""
+  },
+  "reference": {
+    "url": "http://cfd.mace.manchester.ac.uk/ercoftac/doku.php?id=cases:case079",
+    "how": "Data files of ERCOFTAC Classic Collection case 079 (nctc-allfiles.zip): mean temperature and vertical velocity across the cavity at z = 0 and seven heights, both Rayleigh numbers. Wall temperatures are taken from the same files. No uncertainty is given with the files.",
+    "primary_read": false,
+    "retrieved": "2026-12-01"
+  },
+  "conditions": {"Cavity": "2.18 m high, 0.076 m wide, 0.52 m deep; solved two-dimensional", "Temperature difference": "19.6 and 39.9 C", "Ra (width)": "0.86 and 1.43 million", "Floor and roof": "temperature measured 0.16 mm from them"},
+  "solver": "buoyantBoussinesqPimpleFoam marched to steady state, properties at the mean plate temperature",
+  "model": "k-omega SST, turbulent Prandtl number 0.85, no buoyancy production term",
+  "what": "Temperature and velocity profiles at seven heights, at two Rayleigh numbers."
+}

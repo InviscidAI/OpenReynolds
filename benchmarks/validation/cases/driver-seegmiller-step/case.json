@@ -1,0 +1,23 @@
+{
+  "slug": "driver-seegmiller-step",
+  "title": "Backward-facing step, turbulent",
+  "family": "Turbulent boundary layers and separation",
+  "kind": "experiment",
+  "paper": {
+    "authors": "Driver, D. M. and Seegmiller, H. L.",
+    "year": 1985,
+    "title": "Features of a Reattaching Turbulent Shear Layer in Divergent Channel Flow",
+    "journal": "AIAA Journal 23(2), 163-171",
+    "doi": "10.2514/3.8890"
+  },
+  "reference": {
+    "url": "https://tmbwg.github.io/turbmodels/backstep_val.html",
+    "how": "The experiment's tabulated data, as distributed by NASA's Turbulence Modeling Resource (cf.exp.dat, cp.expnew.dat, profiles.exp.dat). Reattachment 6.26 +/- 0.10 H is quoted on the same page.",
+    "primary_read": false,
+    "retrieved": "2026-12-01"
+  },
+  "conditions": {"Re (step height)": "36,000", "Expansion ratio": "9:8", "Mach (experiment)": "0.128, solved incompressible", "Boundary layer at step": "about 1.5 H"},
+  "solver": "simpleFoam",
+  "model": "k-omega SST",
+  "what": "Reattachment length, wall friction, wall pressure and velocity profiles behind a step."
+}

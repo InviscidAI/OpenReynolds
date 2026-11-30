@@ -1,0 +1,27 @@
+# NPARC archive, Mach 4.5 flat plate (https://www.grc.nasa.gov/www/wind/valid/fpmach45/FP4p5_ExpCf.dat), Coles 1953
+# Air Jet Trip: Reynolds number on distance from the leading edge, local skin friction on free-stream dynamic pressure; repeated padding rows removed
+Rex,cf
+448000,0.00121
+575000,0.00153
+722000,0.00186
+891000,0.00218
+1.02e+06,0.00214
+1.14e+06,0.00219
+1.35e+06,0.00194
+1.43e+06,0.00206
+1.71e+06,0.00182
+1.79e+06,0.00192
+1.8e+06,0.00192
+1.8e+06,0.00194
+2.02e+06,0.00176
+2.13e+06,0.0017
+2.5e+06,0.00162
+2.66e+06,0.00159
+3.1e+06,0.00153
+3.35e+06,0.00151
+3.92e+06,0.00142
+4.24e+06,0.00143
+4.26e+06,0.00145
+4.91e+06,0.00134
+6.12e+06,0.00129
+7.73e+06,0.00122

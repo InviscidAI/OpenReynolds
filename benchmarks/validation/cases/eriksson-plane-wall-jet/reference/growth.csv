@@ -1,0 +1,11 @@
+# Eriksson, Karlsson and Persson, plane wall jet, ERCOFTAC Classic Collection case055, file cf.dat (as tabulated). x and half-width y_1/2 over the slot height; maximum velocity over the inlet velocity; cf = 2 (u_tau/Um)^2 with the LOCAL maximum velocity.
+x_b,yh_b,um,cf
+0.0,0.945,1.0,0.001969
+5.0,0.995,0.9962,0.003105
+10.0,1.195,0.9034,0.006389
+20.0,1.885,0.7204,0.008018
+40.0,3.48,0.5299,0.007217
+70.0,5.64,0.3983,0.007049
+100.0,8.3,0.3236,0.006862
+150.0,12.0,0.2597,0.00676
+200.0,15.3,0.2225,0.006742

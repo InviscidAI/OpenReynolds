@@ -1,5 +1,9 @@
 # Benchmarks and case studies
 
+**Published experiments, replicated**, are in [`validation/`](validation/): wind-tunnel,
+wave-tank, pipe and heat-transfer measurements, each with its data, its case and its
+grader. The table below is the rest: exact answers, benchmark solutions and case studies.
+
 Every case in this repository whose answer is known from outside a solver: what it
 measures, the published or closed-form value it is measured against, how close the real
 run got, and where the remaining difference comes from.

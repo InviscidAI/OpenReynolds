@@ -1,0 +1,28 @@
+{
+  "slug": "fx63137-uiuc",
+  "title": "FX 63-137 airfoil, Re 500,000, UIUC tunnel",
+  "family": "Aerodynamics, wind and porous media",
+  "kind": "experiment",
+  "paper": {
+    "authors": "Selig, M. S. and McGranahan, B. D.",
+    "year": 2004,
+    "title": "Wind Tunnel Aerodynamic Tests of Six Airfoils for Use on Small Wind Turbines",
+    "journal": "NREL/SR-500-34515 (Summary of Low-Speed Airfoil Data, volume 4)"
+  },
+  "reference": {
+    "url": "https://m-selig.ae.illinois.edu/pd.html",
+    "how": "The report (NREL-SR-500-34515.pdf) and its data files from the UIUC Low-Speed Airfoil Tests archive, volume04.zip: FX 63-137 (C), clean, Reynolds number 500,000; lift and moment from fx63137_c_lft.txt (increasing angle), drag from fx63137_c_drg.txt. The section is the smoothed FX 63-137 the report lists as the true shape (fx63137sm.dat of the same archive).",
+    "primary_read": true,
+    "retrieved": "2026-12-01"
+  },
+  "conditions": {
+    "Re (chord)": "500,000",
+    "Tunnel turbulence": "0.08 percent used; the report measures 0.07 to 0.15 percent by filter setting and says below 0.1",
+    "Transition": "free",
+    "Angles of attack": "-2 to 10 degrees",
+    "Mesh": "structured C-grid; checkMesh flags only the aspect ratio of thin wall and wake cells"
+  },
+  "solver": "simpleFoam",
+  "model": "k-omega SST with the gamma-Re-theta transition equations (kOmegaSSTLM)",
+  "what": "Lift, drag and moment of a thick, highly cambered low Reynolds number section."
+}

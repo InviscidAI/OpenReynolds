@@ -1,0 +1,28 @@
+{
+ "slug": "fda-nozzle-re500",
+ "title": "FDA benchmark nozzle, throat Re 500",
+ "family": "Laminar flow, wakes and pipes",
+ "kind": "experiment",
+ "paper": {
+  "authors": "Hariharan, P., Giarra, M., Reddy, V., Day, S. W., Manning, K. B., Deutsch, S., Stewart, S. F. C., Myers, M. R., Berman, M. R., Burgreen, G. W., Paterson, E. G. and Malinauskas, R. A.",
+  "year": 2011,
+  "title": "Multilaboratory Particle Image Velocimetry Analysis of the FDA Benchmark Nozzle Model to Support Validation of Computational Fluid Dynamics Simulations",
+  "journal": "Journal of Biomechanical Engineering 133, 041002",
+  "doi": "10.1115/1.4003440"
+ },
+ "reference": {
+  "url": "https://github.com/OSEL-DAM/CFD-and-Blood-Damage-Benchmarks/tree/main/Nozzle/Data",
+  "how": "The experimenters' data files (SE_exp_0500.zip, five PIV data sets from three laboratories, data doi 10.17917/C78G69): axial velocity on the axis, profiles at 8, 24 and 60 mm and wall pressure. The paper was read for the geometry, the inflow and the uncertainty.",
+  "primary_read": true,
+  "retrieved": "2026-12-01"
+ },
+ "conditions": {
+  "Re (throat)": "500",
+  "Geometry": "12 mm pipe, 20 degree cone, 4 mm throat 40 mm long, sudden expansion to 12 mm",
+  "Fluid": "blood analogue scaled to 1056 kg/m3 and 3.5 mPa s",
+  "Inflow": "fully developed"
+ },
+ "solver": "simpleFoam",
+ "model": "laminar, axisymmetric, steady",
+ "what": "Axial velocity through a medical-device nozzle with a conical contraction and a sudden expansion."
+}

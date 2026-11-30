@@ -1,0 +1,19 @@
+# ERCOFTAC 011 model_b_hwd.dat, hot wire, upper surface boundary layer at x/c=0.693; y normal to the surface in inches, velocity component along the surface over Uref, chord 24 in
+y_in,u
+0.051,0.775
+0.075,0.832
+0.1,0.879
+0.125,0.919
+0.15,0.951
+0.175,0.986
+0.201,1.02
+0.25,1.075
+0.3,1.123
+0.35,1.163
+0.4,1.197
+0.45,1.214
+0.5,1.224
+0.55,1.226
+0.6,1.226
+0.65,1.225
+0.7,1.23

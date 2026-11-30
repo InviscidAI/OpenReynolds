@@ -1,0 +1,20 @@
+# Enayet, Gibson, Taylor and Yianneskis, NASA CR-3551, Appendix 2 (Re 1093), velocity along the duct over the bulk velocity.
+# 0.58 diameters before the bend, across the pipe normal to the plane of the bend.
+z_r,U
+-0.8,0.926
+-0.7,1.157
+-0.6,1.353
+-0.5,1.406
+-0.4,1.47
+-0.3,1.477
+-0.2,1.483
+-0.1,1.488
+0,1.488
+0.1,1.488
+0.2,1.488
+0.3,1.483
+0.4,1.488
+0.5,1.44
+0.6,1.371
+0.7,1.198
+0.8,0.865

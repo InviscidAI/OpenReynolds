@@ -1,0 +1,27 @@
+{
+  "slug": "runup-monai-valley",
+  "title": "Tsunami runup in the Monai valley (1:400 model)",
+  "family": "Free surface and multiphase",
+  "kind": "experiment",
+  "paper": {
+    "authors": "Matsuyama, M. and Tanaka, H.",
+    "year": 2001,
+    "title": "An experimental study of the highest run-up height in the 1993 Hokkaido Nansei-oki earthquake tsunami",
+    "journal": "ITS 2001 Proceedings, Session 7, Number 7-21, 879-889"
+  },
+  "reference": {
+    "url": "https://github.com/rjleveque/nthmp-benchmark-problems/tree/master/BP07-DmitryN-Monai_valley_beach",
+    "how": "NTHMP benchmark problem 7: the model terrain, the incident record, gauges 5, 7 and 9 (output_ch5-7-9.xls) and the maximum runups of six runs (OBS_RUNUP.txt, taken there from the paper). The description and the paper's copy in the same directory were opened; the runup numbers were read from OBS_RUNUP.txt.",
+    "primary_read": true,
+    "retrieved": "2026-12-01"
+  },
+  "conditions": {
+    "Scale": "1:400",
+    "Basin solved": "5.488 x 3.402 m, offshore depth 0.135 m",
+    "Incident wave": "the published record at x = 0, 22.5 s, leading depression",
+    "Surface tension": "none in the solve (contact angle not reported)"
+  },
+  "solver": "interIsoFoam",
+  "model": "laminar, three-dimensional, geometric VOF, terrain-following columns",
+  "what": "Surface records off the pocket beach and the maximum runup in the valley that gave 31.7 m in 1993."
+}

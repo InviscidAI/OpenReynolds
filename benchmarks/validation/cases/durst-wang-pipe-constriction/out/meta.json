@@ -1,0 +1,20 @@
+{
+ "Ubulk": 0.19831789119999998,
+ "case": "A",
+ "cells": 92433,
+ "continuity_global": 4.265118763e-11,
+ "iterations": 8000,
+ "mesh_ok": false,
+ "residuals": {
+  "Ux": 1.801285589e-05,
+  "Uy": 2.233814507e-06,
+  "Uz": 0.002065104219,
+  "k": 1.050726742e-05,
+  "omega": 5.266393255e-08,
+  "p": 2.714457021e-06
+ },
+ "solver_version": "OpenFOAM v2512",
+ "umax_over_assumed": 1.116254879,
+ "xr": 14.341969075886098,
+ "yplus_max": 2.929126157
+}

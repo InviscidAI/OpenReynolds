@@ -1,0 +1,62 @@
+{
+ "cells": 229376,
+ "checkmesh_flags": [
+  "High aspect ratio cells found, Max aspect ratio: 2739.296246"
+ ],
+ "mesh_ok": false,
+ "residuals": {
+  "Ux": 8.320992911e-07,
+  "Uy": 1.879592482e-07,
+  "k": 2.444775152e-07,
+  "omega": 3.259310143e-11,
+  "p": 6.445283027e-08
+ },
+ "runs": {
+  "a0": {
+   "checkmesh_flags": [
+    "High aspect ratio cells found, Max aspect ratio: 2739.296246"
+   ],
+   "iterations": 3500,
+   "mass_error": 2.254571365e-12,
+   "mesh_ok": false,
+   "residuals": {
+    "Ux": 6.019283347e-08,
+    "Uy": 3.809994287e-06,
+    "k": 3.411129941e-08,
+    "omega": 2.374979614e-11,
+    "p": 5.77667534e-08
+   }
+  },
+  "a10": {
+   "checkmesh_flags": [
+    "High aspect ratio cells found, Max aspect ratio: 2739.296246"
+   ],
+   "iterations": 3500,
+   "mass_error": 1.212247614e-11,
+   "mesh_ok": false,
+   "residuals": {
+    "Ux": 8.320992911e-07,
+    "Uy": 1.879592482e-07,
+    "k": 2.444775152e-07,
+    "omega": 3.259310143e-11,
+    "p": 6.445283027e-08
+   }
+  },
+  "a15": {
+   "checkmesh_flags": [
+    "High aspect ratio cells found, Max aspect ratio: 2739.296246"
+   ],
+   "iterations": 3500,
+   "mass_error": 2.701055388e-11,
+   "mesh_ok": false,
+   "residuals": {
+    "Ux": 1.208133595e-06,
+    "Uy": 2.197098707e-07,
+    "k": 4.827460224e-07,
+    "omega": 3.755256021e-11,
+    "p": 5.125627281e-08
+   }
+  }
+ },
+ "solver_version": "OpenFOAM v2512"
+}

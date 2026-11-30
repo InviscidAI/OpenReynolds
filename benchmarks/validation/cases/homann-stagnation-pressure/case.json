@@ -1,0 +1,27 @@
+{
+ "slug": "homann-stagnation-pressure",
+ "title": "Viscous rise of stagnation pressure, sphere and cylinder",
+ "family": "Laminar flow, wakes and pipes",
+ "kind": "experiment",
+ "paper": {
+  "authors": "Homann, F.",
+  "year": 1936,
+  "title": "The Effect of High Viscosity on the Flow Around a Cylinder and Around a Sphere",
+  "journal": "ZAMM 16(3), 153-164; translated as NACA Technical Memorandum 1334 (1952)",
+  "doi": "10.1002/zamm.19360160304"
+ },
+ "reference": {
+  "url": "https://ntrs.nasa.gov/citations/19930093896",
+  "how": "Translation read (NTRS scan, copy held by the Internet Archive). Test points of Fig. 9 (sphere) and Fig. 10 (cylinder), eps = Re (cp0 - 1) against log Re, digitised from a 350 dpi render against the printed gridlines: about 3% in Re and 0.03 in eps. The author corrected for tunnel walls and hole size.",
+  "primary_read": true,
+  "retrieved": "2026-12-01"
+ },
+ "conditions": {
+  "Re (radius)": "1.6 to 116",
+  "Experiment": "port at the front of a sphere or cylinder in an oil tunnel",
+  "Solved": "unbounded, steady; the cylinder as a symmetric half, so shedding above Re 23 on the radius is left out"
+ },
+ "solver": "simpleFoam",
+ "model": "laminar",
+ "what": "Pressure at the front stagnation point above the inviscid value, against Reynolds number."
+}

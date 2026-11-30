@@ -1,0 +1,28 @@
+{
+  "slug": "akron-hull",
+  "title": "Bare hull of the airship Akron",
+  "family": "Aerodynamics, wind and porous media",
+  "kind": "experiment",
+  "paper": {
+    "authors": "Freeman, H. B.",
+    "year": 1932,
+    "title": "Measurements of Flow in the Boundary Layer of a 1/40-Scale Model of the U.S. Airship Akron",
+    "journal": "NACA Report 430"
+  },
+  "reference": {
+    "url": "https://archive.org/details/NASA_NTRS_Archive_19930091507",
+    "how": "The report itself: measured drag (force tests) from the table on page 9 and boundary-layer velocities from Table I, stations 3, 5 and 6 at the highest speed, transcribed by eye from the page images. The hull's radii and volume are the table of dimensions in the companion NACA Report 432 (https://archive.org/details/NASA_NTRS_Archive_19930091505). Readings closer than 0.010 inch to the wall are left out: the tube opening is 0.0034 inch and the report says the accuracy falls off there. The Reynolds number uses the viscosity implied by the report's own value of 814,000 at station 0.",
+    "primary_read": true,
+    "retrieved": "2026-12-01"
+  },
+  "conditions": {
+    "Re (length)": "12.3, 15.2 and 17.7 million",
+    "Incidence": "0 degrees",
+    "Drag": "corrected by the author for tare and for the tunnel's static-pressure gradient",
+    "Boundary layer": "transition at 7 to 12 percent of the length in the experiment; solved turbulent throughout",
+    "Mesh": "structured C-grid half, swept as a wedge; checkMesh flags only the aspect ratio of thin wall and wake cells"
+  },
+  "solver": "simpleFoam",
+  "model": "k-omega SST, axisymmetric",
+  "what": "Drag and boundary-layer profiles of a slender streamline body at high Reynolds number."
+}

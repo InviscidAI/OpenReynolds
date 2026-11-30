@@ -1,0 +1,207 @@
+{
+ "case": {
+  "slug": "wieselsberger-cylinder-drag",
+  "title": "Drag of a circular cylinder, Re 4 to 162",
+  "family": "Laminar flow, wakes and pipes",
+  "kind": "experiment",
+  "paper": {
+   "authors": "Wieselsberger, C.",
+   "year": 1922,
+   "title": "New Data on the Laws of Fluid Resistance",
+   "journal": "NACA Technical Note 84 (translation of Physikalische Zeitschrift 22, 1921)"
+  },
+  "reference": {
+   "url": "https://ntrs.nasa.gov/citations/19930080855",
+   "how": "Report read (NTRS scan, copy held by the Internet Archive). The twelve points of Fig. 1 below R = 165, log-log, digitised from a 200 dpi render after correcting the scan's tilt against the printed gridlines: about 2% in R and 1% in c. The report states no uncertainty.",
+   "primary_read": true,
+   "retrieved": "2026-12-01"
+  },
+  "conditions": {
+   "Re (diameter)": "4.1 to 162",
+   "Cylinders": "0.05 and 0.1 mm wires hung as pendulums in a free air stream",
+   "Solved": "unbounded (far boundary at 100 diameters), steady below Re 47 and shedding above"
+  },
+  "solver": "simpleFoam and pimpleFoam",
+  "model": "laminar, two-dimensional",
+  "what": "Drag coefficient of a circular cylinder against Reynolds number."
+ },
+ "run": {
+  "wall_s": 902,
+  "cores": 8,
+  "where": "modal",
+  "image": "ghcr.io/inviscidai/reynolds-workspace:2512",
+  "rc": 0
+ },
+ "meta": {
+  "cd_re4_far200": 4.3767226677,
+  "cells": 12000,
+  "far_radius_d": 100,
+  "max_courant": 1.551125616,
+  "mesh_ok": true,
+  "residuals": {
+   "c12.3": {
+    "Ux": 6.290716135e-08,
+    "Uy": 9.928225581e-08,
+    "p": 3.741285284e-08
+   },
+   "d4.14": {
+    "Ux": 5.90200797e-08,
+    "Uy": 9.96158416e-08,
+    "p": 1.154288114e-08
+   },
+   "f12.3": {
+    "Ux": 6.409603863e-08,
+    "Uy": 9.886696014e-08,
+    "p": 1.728383138e-08
+   },
+   "f17.7": {
+    "Ux": 6.688379641e-08,
+    "Uy": 9.863850796e-08,
+    "p": 1.959330148e-08
+   },
+   "f23.5": {
+    "Ux": 6.880175408e-08,
+    "Uy": 9.779626273e-08,
+    "p": 2.24775682e-08
+   },
+   "f30": {
+    "Ux": 7.181650436e-08,
+    "Uy": 9.897447071e-08,
+    "p": 2.673122503e-08
+   },
+   "f4.14": {
+    "Ux": 6.073053248e-08,
+    "Uy": 9.972457838e-08,
+    "p": 1.697661664e-08
+   },
+   "f43": {
+    "Ux": 7.618414393e-08,
+    "Uy": 9.911070975e-08,
+    "p": 3.69227295e-08
+   },
+   "f6": {
+    "Ux": 6.165104159e-08,
+    "Uy": 9.984545677e-08,
+    "p": 1.648160361e-08
+   },
+   "f9.4": {
+    "Ux": 6.259737265e-08,
+    "Uy": 9.953084692e-08,
+    "p": 1.683398861e-08
+   },
+   "m12.3": {
+    "Ux": 6.320226575e-08,
+    "Uy": 9.913520386e-08,
+    "p": 2.45830712e-08
+   }
+  },
+  "solver_version": "OpenFOAM v2512"
+ },
+ "metrics": [
+  {
+   "name": "Drag coefficient relative to each measured point, Re 4.1 to 162",
+   "kind": "profile",
+   "points": 12,
+   "dropped": 0,
+   "rms": 0.07224375772359418,
+   "rms_pct": 7.22,
+   "scale": 1.0,
+   "scale_name": "measured drag coefficient",
+   "note": "Three grids, Re 12.3: 2.5138, 2.5109, 2.5095; Re 103: 1.3278, 1.3356, 1.3371; Re 4.14 with the far boundary at 200 instead of 100 diameters: 4.3767 against 4.3980",
+   "headline": true
+  },
+  {
+   "name": "Drag coefficient at Re 9",
+   "ours": 2.8652321094656608,
+   "ref": 3.002,
+   "unit": "",
+   "error_pct": -4.56
+  },
+  {
+   "name": "Drag coefficient at Re 103",
+   "ours": 1.3373372509284471,
+   "ref": 1.4174,
+   "unit": "",
+   "error_pct": -5.65
+  }
+ ],
+ "panels": [
+  {
+   "title": "Cylinder drag",
+   "x": "Re",
+   "y": "Cd",
+   "exp": [
+    {
+     "label": "Wieselsberger 1921",
+     "x": [
+      4.1411,
+      9.3547,
+      12.345,
+      17.712,
+      20.331,
+      23.536,
+      26.765,
+      43.644,
+      71.73,
+      102.74,
+      131.65,
+      161.65
+     ],
+     "y": [
+      3.7015,
+      3.002,
+      2.4543,
+      2.1693,
+      2.0315,
+      1.9095,
+      1.8553,
+      1.635,
+      1.4841,
+      1.4174,
+      1.3781,
+      1.3395
+     ]
+    }
+   ],
+   "sim": [
+    {
+     "label": "ours, 2D laminar",
+     "x": [
+      4.14,
+      6.0,
+      9.4,
+      12.3,
+      17.7,
+      23.5,
+      30.0,
+      43.0,
+      60.0,
+      72.0,
+      103.0,
+      132.0,
+      162.0
+     ],
+     "y": [
+      4.398,
+      3.5953,
+      2.8582,
+      2.5095,
+      2.1221,
+      1.8745,
+      1.6916,
+      1.4637,
+      1.3933,
+      1.369,
+      1.3371,
+      1.3303,
+      1.3341
+     ]
+    }
+   ],
+   "logx": true,
+   "logy": true
+  }
+ ],
+ "summary": "The drag coefficient is within 7.22% RMS of Wieselsberger's points from Re 4 to 162, 1.8% below them on average.",
+ "difference": "The wires hung as a pendulum across the edge of a free air stream, and the report gives no uncertainty; reading the log-log figure adds about 1% in drag and 2% in Re. The rest is not established."
+}
