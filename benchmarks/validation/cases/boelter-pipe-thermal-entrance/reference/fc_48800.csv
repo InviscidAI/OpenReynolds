@@ -1,0 +1,21 @@
+# NACA TN 1451 figure 19 (long calming section), Re = 48800, W = 256 lb/hr, digitised from the 400 dpi page image; reading error about 0.1 Btu/(hr ft2 F).
+# x_D: centre of the condensate section from the start of heating, over the tube bore 1.785 in. fc: section-average conductance, Btu/(hr ft2 F), on wall minus local mixed-mean temperature.
+# Sections at x/D 15.4 and 16.5 are left out: the report disregards them (hose connector at the tube end).
+x_D,fc
+0.367,16.26
+1.014,13.82
+1.574,13.68
+2.134,12.61
+2.695,11.99
+3.255,11.99
+3.815,11.73
+4.375,12.00
+5.216,12.49
+6.336,10.97
+7.457,10.78
+8.577,10.48
+9.697,10.45
+10.818,10.30
+11.940,10.37
+13.060,9.84
+14.180,9.99

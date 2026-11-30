@@ -228,11 +228,11 @@
    "kind": "profile",
    "points": 32,
    "dropped": 0,
-   "rms": 0.0017258304823649985,
-   "rms_pct": 9.08,
+   "rms": 0.0017991821903409887,
+   "rms_pct": 9.47,
    "scale": 0.019,
    "scale_name": "largest measured drag in range",
-   "note": "Our eight angles are joined by a cubic spline."
+   "note": "Our eight angles are joined by straight lines."
   }
  ],
  "panels": [

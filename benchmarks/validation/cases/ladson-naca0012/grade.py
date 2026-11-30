@@ -18,8 +18,7 @@ m = [v.scalar("Lift coefficient at 10 degrees", at("cl", 10), ref("cl", 10), "",
 A = np.concatenate([r["alpha"] for r in refs.values()]); CL = np.concatenate([r["cl"] for r in refs.values()]); CD = np.concatenate([r["cd"] for r in refs.values()])
 inside = (A >= 0) & (A <= a.max())
 m.append(v.profile("Lift curve, all grits, 0 to 16 degrees", v.at(A[inside], a, cl), CL[inside], CL[inside].max(), "largest measured lift in range"))
-from scipy.interpolate import CubicSpline
-m.append(v.profile("Drag curve, all grits, 0 to 16 degrees", CubicSpline(a, cd)(A[inside]), CD[inside], CD[inside].max(), "largest measured drag in range", note="Our eight angles are joined by a cubic spline."))
+m.append(v.profile("Drag curve, all grits, 0 to 16 degrees", v.at(A[inside], a, cd), CD[inside], CD[inside].max(), "largest measured drag in range", note="Our eight angles are joined by straight lines."))
 lim = lambda r: r["alpha"] < 17.5
 pan = [v.panel("Lift", "angle of attack, degrees", "CL", [(f"Ladson 1988, {g} grit", r["alpha"][lim(r)], r["cl"][lim(r)]) for g, r in refs.items()], [("ours, SST", a, cl)]),
        v.panel("Drag polar", "CL", "CD", [(f"Ladson 1988, {g} grit", r["cl"][lim(r)], r["cd"][lim(r)]) for g, r in refs.items()], [("ours, SST", cl, cd)]),

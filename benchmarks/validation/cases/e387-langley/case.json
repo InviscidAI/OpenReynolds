@@ -1,0 +1,29 @@
+{
+  "slug": "e387-langley",
+  "title": "Eppler 387 airfoil, Re 300,000, Langley LTPT",
+  "family": "Aerodynamics, wind and porous media",
+  "kind": "experiment",
+  "paper": {
+    "authors": "McGhee, R. J., Walker, B. S. and Millard, B. F.",
+    "year": 1988,
+    "title": "Experimental Results for the Eppler 387 Airfoil at Low Reynolds Numbers in the Langley Low-Turbulence Pressure Tunnel",
+    "journal": "NASA Technical Memorandum 4062"
+  },
+  "reference": {
+    "url": "https://archive.org/details/NASA_NTRS_Archive_19890001471",
+    "how": "The report itself. Force coefficients from Table B1 (runs 3, 4, 5), pressures from Appendix D, laminar separation and reattachment from Table III (oil flow), all at R = 300,000; transcribed by eye from the page images. The section coordinates are the design ordinates, as listed for the E387 in Appendix A of NREL/SR-500-34515, which match Table I of the report.",
+    "primary_read": true,
+    "retrieved": "2026-12-01"
+  },
+  "conditions": {
+    "Re (chord)": "300,000",
+    "Mach (experiment)": "0.09, solved incompressible",
+    "Tunnel turbulence": "0.06 percent",
+    "Transition": "free",
+    "Angles of attack": "-2 to 10 degrees",
+    "Mesh": "structured C-grid; checkMesh flags only the aspect ratio of thin wall and wake cells"
+  },
+  "solver": "simpleFoam",
+  "model": "k-omega SST with the gamma-Re-theta transition equations (kOmegaSSTLM)",
+  "what": "Drag, lift, surface pressure and the laminar separation bubble of a low Reynolds number section."
+}

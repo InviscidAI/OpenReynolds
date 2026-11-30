@@ -46,3 +46,5 @@ it holds small CSVs and meta.json, not fields.
 on 2 ranks and put the grids or Reynolds numbers side by side as concurrent processes in
 one run.sh (copy the case directory per run; `fk.solve(..., parallel=False)`). Keep MPI
 for 3D.
+
+Graders are run by the test suite on Python 3.10 to 3.13 with numpy and matplotlib only: no scipy, and no f-string that reuses its own quote character inside braces.

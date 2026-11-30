@@ -1,0 +1,23 @@
+{
+  "slug": "weir-vamonos-ramp",
+  "title": "Flow over a weir with a downstream ramp, free and submerged",
+  "family": "Free surface and multiphase",
+  "kind": "experiment",
+  "paper": {
+    "authors": "VAMONOS project, University of A Coruna (CTM2017-85171-C2-2-R)",
+    "year": 2021,
+    "title": "VAMONOS - Open-channel flow over weirs. Experimental data",
+    "journal": "Zenodo data set 5062775",
+    "doi": "10.5281/zenodo.5062775"
+  },
+  "reference": {
+    "url": "https://zenodo.org/records/5062775",
+    "how": "Processed_data/Weir4-RectSlope, tests 1 and 2: needle-gauge water levels on a 7 to 8 by 17 grid, averaged here across the flume in each row, with the spread across the row. Flow rates and downstream levels from Table 2 of Data_package_description.pdf; weir geometry from W4_Geometry.pdf. All three were read.",
+    "primary_read": true,
+    "retrieved": "2026-12-01"
+  },
+  "conditions": {"Weir": "200 mm vertical face, sharp crest, ramp to the bed over 396 mm downstream", "Flume": "0.5 m wide, horizontal", "Flow rate": "28.03 l/s (free), 28.29 l/s (submerged)", "Tailwater": "146.96 mm (free), 229.01 mm (submerged)"},
+  "solver": "interIsoFoam",
+  "model": "k-omega SST, two-dimensional, geometric VOF, time-averaged over 8 s",
+  "what": "Upstream head and the water-surface profile over a ramped weir, in free flow with a hydraulic jump and in submerged flow."
+}

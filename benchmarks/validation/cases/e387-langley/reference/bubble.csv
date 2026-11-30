@@ -1,0 +1,7 @@
+# NASA TM-4062 Table III, R=300,000, oil flow: laminar separation and turbulent reattachment, x/c, upper surface
+alpha,ls,tr
+-2,.53,.74
+0,.48,.69
+2,.45,.62
+4,.40,.58
+6,.38,.50

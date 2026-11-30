@@ -22,7 +22,7 @@ The measured data in each `reference/` is its authors', not ours, and is not cov
 repository's licence: `case.json` names the paper and the collection it was read from, and
 that collection's terms apply (the ERCOFTAC Classic Collection, for one, is CC BY-NC-SA 4.0).
 
-53 cases, 53 of them against measured data.
+63 cases, 63 of them against measured data.
 
 
 ## Aerodynamics, wind and porous media
@@ -31,9 +31,13 @@ that collection's terms apply (the ERCOFTAC Classic Collection, for one, is CC B
 |---|---|---|---|---|
 | [Ahmed body, 35 degree slant](cases/ahmed-35/) | Lienhart (2002) | Streamwise velocity, symmetry plane, slant and wake | 9.2% rms | simpleFoam, k-omega SST, steady, wall functions, half model; mean of the last 30 percent of the iterations |
 | [Bare hull of the airship Akron](cases/akron-hull/) | Freeman (1932) | Drag coefficient on volume to the two-thirds, Re 17.7 million | +3.4% | simpleFoam, k-omega SST, axisymmetric |
+| [Eppler 387 airfoil, Re 300,000, Langley LTPT](cases/e387-langley/) | McGhee (1988) | Drag coefficient, 4 degrees | +4.6% | simpleFoam, k-omega SST with the gamma-Re-theta transition equations (kOmegaSSTLM) |
+| [FX 63-137 airfoil, Re 500,000, UIUC tunnel](cases/fx63137-uiuc/) | Selig (2004) | Drag coefficient, 4 degrees | +24.3% | simpleFoam, k-omega SST with the gamma-Re-theta transition equations (kOmegaSSTLM) |
 | [Supercritical airfoil at 4 degrees, low speed](cases/nakayama-supercritical/) | Nakayama (1985) | Surface pressure coefficient, both surfaces | 1.4% rms | simpleFoam, k-omega SST |
+| [6:1 prolate spheroid at 10 degrees](cases/prolate-spheroid-kreplin/) | Kreplin (1995) | Surface pressure coefficient, whole body | 2.8% rms | simpleFoam, k-omega SST, steady, half model |
 | [Wind over isolated two-dimensional hills](cases/rushil-hill/) | Khurshudyan (1981) | Mean velocity, all stations of the three hills | 5.2% rms | simpleFoam, k-omega SST with rough-wall functions for the stated roughness length |
 | [Wind over isolated two-dimensional valleys](cases/rusval-valley/) | Khurshudyan (1990) | Mean speed, all stations of the three valleys | 3.6% rms | simpleFoam, k-omega SST with rough-wall functions for the fitted roughness length |
+| [S809 wind-turbine airfoil, Re 1 million, Ohio State tunnel](cases/s809-osu/) | Reuss Ramsay (1995) | Drag coefficient, 4.1 degrees | -12.9% | simpleFoam, k-omega SST with the gamma-Re-theta transition equations (kOmegaSSTLM) |
 | [SD7037 airfoil, Re 300,000, UIUC tunnel](cases/sd7037-uiuc/) | Selig (1995) | Drag coefficient, 4 degrees | +7.4% | simpleFoam, k-omega SST with the gamma-Re-theta transition equations (kOmegaSSTLM) |
 
 ## Compressible flow
@@ -54,16 +58,20 @@ that collection's terms apply (the ERCOFTAC Classic Collection, for one, is CC B
 | [Dam break on a dry bed, with wall impact](cases/dam-break-lobovsky/) | Lobovsky (2014) | Surge-front speed over sqrt(gH), t* > 1 | +11.3% | interIsoFoam, laminar, two-dimensional, geometric VOF |
 | [Three-dimensional dam break on a box (MARIN)](cases/dam-break-marin/) | Kleefsman (2005) | Water level H4 (x = 2.638 m), 0 to 6 s | 3.2% rms | interIsoFoam, laminar, half tank with a symmetry plane, geometric VOF |
 | [Free heave decay of a floating sphere](cases/heave-decay-sphere/) | Kramer (2021) | First trough, drop height 150 mm | +0.8% | interIsoFoam with sixDoFRigidBodyMotion (heave only), laminar, axisymmetric, geometric VOF |
+| [Solitary wave runup on a conical island](cases/runup-conical-island/) | Briggs (1995) | Case C: runup around the island, 24 stations | 10.8% rms | interIsoFoam, laminar, three-dimensional half model, geometric VOF |
+| [Tsunami runup in the Monai valley (1:400 model)](cases/runup-monai-valley/) | Matsuyama (2001) | Maximum runup, valley, y = 1.880 m | -17.2% | interIsoFoam, laminar, three-dimensional, geometric VOF, terrain-following columns |
 | [Sloshing impact on the side wall of a rolling tank](cases/sloshing-souto-iglesias/) | Souto-Iglesias (2011) | Oil, 3D: first impact peak | +53.2% | interIsoFoam in the tank frame (rotating gravity, Euler, centrifugal and Coriolis sources), laminar, geometric VOF; oil in 3D (half width) and 2D, water in 2D |
 | [Solitary waves on a composite beach and wall](cases/solitary-composite-beach/) | Yeh (1996) | Case A: maximum runup on the wall | -20.1% | interIsoFoam, laminar, two-dimensional, geometric VOF |
 | [Solitary wave runup on a plane beach](cases/solitary-runup-synolakis/) | Synolakis (1987) | Maximum runup R/d, H/d = 0.0185 (non-breaking) | -1.1% | interIsoFoam, laminar, two-dimensional, geometric VOF |
-| [Regular waves over a submerged bar](cases/submerged-bar-beji/) | Beji (1993) | First four harmonic amplitudes at gauges 2 to 8 | 16.5% rms | interIsoFoam with waveModels generation and absorption, laminar, two-dimensional, geometric VOF |
+| [Regular waves over a submerged bar](cases/submerged-bar-beji/) | Beji (1993) | First four harmonic amplitudes at gauges 2 to 8 | 7.7% rms | interIsoFoam with waveModels generation and absorption, laminar, two-dimensional, geometric VOF |
+| [Flow over a weir with a downstream ramp, free and submerged](cases/weir-vamonos-ramp/) | VAMONOS project (2021) | Head over the crest, free tailwater | +9.1% | interIsoFoam, k-omega SST, two-dimensional, geometric VOF, time-averaged over 8 s |
 
 ## Heat transfer and buoyancy
 
 | Case | Paper | Quantity | Difference | Solved with |
 |---|---|---|---|---|
 | [Turbulent natural convection in a tall cavity](cases/betts-bokhari-cavity/) | Betts (2000) | Peak vertical velocity at mid-height, Ra 0.86e6 | +16.2% | buoyantBoussinesqPimpleFoam marched to steady state, properties at the mean plate temperature, k-omega SST, turbulent Prandtl number 0.85, no buoyancy production term |
+| [Thermal entrance of a pipe, turbulent air](cases/boelter-pipe-thermal-entrance/) | Boelter (1948) | Local conductance, Re 48,800, 17 sections | 6.1% rms | rhoSimpleFoam, variable properties (Sutherland), k-omega SST, turbulent Prandtl number 0.85 |
 | [Natural convection around a horizontal cylinder](cases/jodlbauer-cylinder/) | Jodlbauer (1933) | Temperature, six azimuths | 3.3% rms | buoyantPimpleFoam marched to steady state, variable properties (Sutherland), laminar, two-dimensional, symmetric about the vertical |
 | [Flat-plate Stanton number, turbulent, constant wall temperature](cases/reynolds-flat-plate-stanton/) | Reynolds (1958) | Stanton number, 127 ft/s, 22 strips | 3.8% rms | simpleFoam with the temperature as a passive scalar, k-omega SST, turbulent Prandtl number 0.85 |
 | [Turbulent boundary layer with an unheated starting length](cases/reynolds-step-wall-temperature/) | Reynolds (1958) | Stanton number, Re_l 0.506e6, 19 strips | 5.8% rms | simpleFoam with the temperature as a passive scalar, k-omega SST, turbulent Prandtl number 0.85 |
@@ -74,10 +82,12 @@ that collection's terms apply (the ERCOFTAC Classic Collection, for one, is CC B
 |---|---|---|---|---|
 | [Turbulent channel flow over a single hill](cases/almeida-model-hill/) | Almeida (1993) | Mean velocity, 14 stations | 19.2% rms | simpleFoam, k-omega SST, resolved to the wall |
 | [Round jet impinging on a plate](cases/cooper-impinging-jet/) | Cooper (1993) | Mean velocity profiles, r/D = 0.5 to 3 | 6.8% rms | simpleFoam, k-omega SST, resolved to the wall |
+| [Turbulent flow through a ring in a pipe](cases/durst-wang-pipe-constriction/) | Durst (1989) | Reattachment, ring of one bore diameter | +46.9% | simpleFoam, k-omega SST, resolved to the wall |
 | [Plane turbulent wall jet](cases/eriksson-plane-wall-jet/) | Eriksson (1998) | Growth rate of the half-width, dy_1/2 / dx | -10.7% | simpleFoam, k-omega SST, resolved to the wall |
 | [Turbulent channel flow over a wavy wall](cases/hudson-wavy-wall/) | Hudson (1996) | Streamwise velocity, 10 stations over the wave | 15.6% rms | simpleFoam, k-omega SST, resolved to the wall |
 | [Bypass transition on a flat plate, T3A](cases/roach-brierley-t3a/) | Roach (1990) | Transition midpoint, Re_x | -13.6% | simpleFoam, k-omega SST with the Langtry-Menter gamma-Re_theta transition model |
 | [Bypass transition on a flat plate, T3B](cases/roach-brierley-t3b/) | Roach (1990) | Transition midpoint, Re_x | -14.7% | simpleFoam, k-omega SST with the Langtry-Menter gamma-Re_theta transition model |
+| [Flow over inclined backward-facing steps](cases/ruck-makiola-inclined-step/) | Ruck (1993) | Reattachment length, 25 degrees | +14.4% | simpleFoam, k-omega SST, resolved to the wall |
 | [Turbulent flow through conical pipe expansions](cases/stieglmeier-axisymmetric-expansion/) | Stieglmeier (1989) | Mean axial velocity, 14 degree expansion, 9 stations | 8.0% rms | simpleFoam, k-omega SST, resolved to the wall |
 
 ## Laminar flow, wakes and pipes
@@ -104,7 +114,7 @@ that collection's terms apply (the ERCOFTAC Classic Collection, for one, is CC B
 |---|---|---|---|---|
 | [NACA 4412 trailing-edge separation near maximum lift](cases/coles-wadcock-naca4412/) | Coles (1979) | Surface pressure, both surfaces | 2.5% rms | simpleFoam, k-omega SST |
 | [Plane turbulent mixing layer behind a splitter plate](cases/delville-mixing-layer/) | Delville (1989) | Vorticity thickness at x = 950 mm | +3.8% | simpleFoam, k-omega SST |
-| [Axisymmetric boundary layer separating under an adverse pressure gradient](cases/driver-cs0/) | Driver (1991) | Wall pressure coefficient | 3.4% rms | simpleFoam, k-omega SST |
+| [Axisymmetric boundary layer separating under an adverse pressure gradient](cases/driver-cs0/) | Driver (1991) | Wall pressure coefficient | 4.1% rms | simpleFoam, k-omega SST |
 | [Backward-facing step, turbulent](cases/driver-seegmiller-step/) | Driver (1985) | Reattachment length | +2.8% | simpleFoam, k-omega SST |
 | [NASA wall-mounted hump, no flow control](cases/greenblatt-hump/) | Greenblatt (2006) | Reattachment | +14.7% | simpleFoam, k-omega SST |
 | [NACA 0012 surface pressure at 0, 10 and 15 degrees](cases/gregory-oreilly-naca0012/) | Gregory (1970) | Upper-surface pressure, 10 degrees | 2.8% rms | simpleFoam, k-omega SST |

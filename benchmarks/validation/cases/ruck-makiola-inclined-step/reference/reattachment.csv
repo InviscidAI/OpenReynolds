@@ -1,0 +1,7 @@
+# Ruck and Makiola, measured reattachment length over H from the upper edge, as given in each data file header (ER = 2, Re = 64000). 0 means no reattachment reported.
+angle_deg,xr_H,Uo_m_s
+10,0,38.26
+15,4.85,38.75
+20,5.85,37.46
+25,7.25,35.69
+45,8,40.13

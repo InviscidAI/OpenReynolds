@@ -131,7 +131,8 @@ def steady(tol: float = 1e-6, nonorth: int = 0, rp: float = 1.0, rU: float = 0.9
 def sample_lines(name: str, lines: dict[str, tuple], fields: list[str], n: int = 400,
                  axis: str = "distance", solver: str = "simpleFoam", compressible: bool = False, interp: str = "cellPoint") -> dict:
     """Sample `fields` on straight lines at the latest time. Returns {line: rows} with
-    columns = position (per `axis`: distance, x, y, z, xyz) then each field's components."""
+    columns = position (per `axis`: distance, x, y, z, xyz) then each field's components, in the order
+    OpenFOAM's raw file carries them: scalars before vectors, whatever order was asked."""
     sets = "\n".join(
         f"  {k} {{ type uniform; axis {axis}; start ({' '.join(repr(float(v)) for v in a)}); end ({' '.join(repr(float(v)) for v in b)}); nPoints {n}; }}"
         for k, (a, b) in lines.items())

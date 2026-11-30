@@ -1,0 +1,22 @@
+{
+  "slug": "prolate-spheroid-kreplin",
+  "title": "6:1 prolate spheroid at 10 degrees",
+  "family": "Aerodynamics, wind and porous media",
+  "kind": "experiment",
+  "paper": {
+    "authors": "Kreplin, H.-P.",
+    "year": 1995,
+    "title": "Three-dimensional boundary layer and flow field data of an inclined prolate spheroid",
+    "journal": "AGARD FDP WG-14, Experimental test cases for CFD validation, test case GE-20"
+  },
+  "reference": {
+    "url": "http://cfd.mace.manchester.ac.uk/ercoftac/doku.php?id=cases:case074",
+    "how": "The experiment's tabulated data as distributed in the ERCOFTAC Classic Collection, case 074, NWG-10: surface pressure (nwg10_cp.dat) and hot-film wall shear (nwg10_cf_01 to 12). All 1,764 pressure points between the windward and leeward meridians are used; wall shear only at stations downstream of the transition strip at 0.2 of the length.",
+    "primary_read": false,
+    "retrieved": "2026-12-01"
+  },
+  "conditions": {"Re (length)": "7,700,000", "Incidence": "10 degrees", "Transition": "strip at x = 0.2 L in the experiment; solved turbulent throughout", "Sting": "110 mm rear sting in the experiment, not modelled", "Tunnel": "3 m open jet, solved in free air"},
+  "solver": "simpleFoam",
+  "model": "k-omega SST, steady, half model",
+  "what": "Surface pressure and wall shear over an inclined slender body."
+}

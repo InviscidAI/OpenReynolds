@@ -1,0 +1,470 @@
+{
+ "case": {
+  "slug": "fx63137-uiuc",
+  "title": "FX 63-137 airfoil, Re 500,000, UIUC tunnel",
+  "family": "Aerodynamics, wind and porous media",
+  "kind": "experiment",
+  "paper": {
+   "authors": "Selig, M. S. and McGranahan, B. D.",
+   "year": 2004,
+   "title": "Wind Tunnel Aerodynamic Tests of Six Airfoils for Use on Small Wind Turbines",
+   "journal": "NREL/SR-500-34515 (Summary of Low-Speed Airfoil Data, volume 4)"
+  },
+  "reference": {
+   "url": "https://m-selig.ae.illinois.edu/pd.html",
+   "how": "The report (NREL-SR-500-34515.pdf) and its data files from the UIUC Low-Speed Airfoil Tests archive, volume04.zip: FX 63-137 (C), clean, Reynolds number 500,000; lift and moment from fx63137_c_lft.txt (increasing angle), drag from fx63137_c_drg.txt. The section is the smoothed FX 63-137 the report lists as the true shape (fx63137sm.dat of the same archive).",
+   "primary_read": true,
+   "retrieved": "2026-12-01"
+  },
+  "conditions": {
+   "Re (chord)": "500,000",
+   "Tunnel turbulence": "0.08 percent used; the report measures 0.07 to 0.15 percent by filter setting and says below 0.1",
+   "Transition": "free",
+   "Angles of attack": "-2 to 10 degrees",
+   "Mesh": "structured C-grid; checkMesh flags only the aspect ratio of thin wall and wake cells"
+  },
+  "solver": "simpleFoam",
+  "model": "k-omega SST with the gamma-Re-theta transition equations (kOmegaSSTLM)",
+  "what": "Lift, drag and moment of a thick, highly cambered low Reynolds number section."
+ },
+ "run": {
+  "wall_s": 7461,
+  "cores": 8,
+  "where": "modal",
+  "image": "ghcr.io/inviscidai/reynolds-workspace:2512",
+  "rc": 0
+ },
+ "meta": {
+  "cells": 72540,
+  "farfield_k": 0.00096,
+  "mesh_ok": false,
+  "residuals": {
+   "ReThetat": 3.203591944e-06,
+   "Ux": 5.331425997e-06,
+   "Uy": 4.308382349e-05,
+   "gammaInt": 1.310928255e-05,
+   "k": 1.136015856e-05,
+   "omega": 3.617535561e-08,
+   "p": 0.0003625641276
+  },
+  "solver_version": "OpenFOAM v2512",
+  "tu_at_airfoil": 0.0008
+ },
+ "metrics": [
+  {
+   "name": "Drag coefficient, 4 degrees",
+   "ours": 0.01421949,
+   "ref": 0.011437962962962962,
+   "unit": "",
+   "error_pct": 24.32,
+   "note": "Measured value interpolated linearly between the neighbouring angles. Three grids: 15,360 cells 0.01398, 34,740 cells 0.01371, 72,540 cells 0.01422",
+   "headline": true
+  },
+  {
+   "name": "Lift coefficient, 4 degrees",
+   "ours": 1.294849,
+   "ref": 1.2263333333333335,
+   "unit": "",
+   "error_pct": 5.59,
+   "note": "Measured value interpolated linearly between the neighbouring angles."
+  },
+  {
+   "name": "Lift coefficient, all angles run",
+   "kind": "profile",
+   "points": 7,
+   "dropped": 0,
+   "rms": 0.0807843281534704,
+   "rms_pct": 4.59,
+   "scale": 1.76,
+   "scale_name": "measured maximum lift coefficient"
+  },
+  {
+   "name": "Drag coefficient, all angles run",
+   "kind": "profile",
+   "points": 7,
+   "dropped": 0,
+   "rms": 0.002867915394579069,
+   "rms_pct": 25.07,
+   "scale": 0.011437962962962962,
+   "scale_name": "measured drag at 4 degrees"
+  },
+  {
+   "name": "Pitching moment, all angles run",
+   "kind": "profile",
+   "points": 7,
+   "dropped": 0,
+   "rms": 0.015358352919751827,
+   "rms_pct": 8.02,
+   "scale": 0.19143333333333334,
+   "scale_name": "measured moment at 4 degrees"
+  }
+ ],
+ "panels": [
+  {
+   "title": "Lift",
+   "x": "alpha, deg",
+   "y": "cl",
+   "exp": [
+    {
+     "label": "Selig & McGranahan 2004",
+     "x": [
+      -10.2,
+      -9.1,
+      -8.32,
+      -7.31,
+      -6.11,
+      -5.04,
+      -4.13,
+      -3.04,
+      -2.02,
+      -0.97,
+      -0.02,
+      1.0,
+      2.08,
+      3.15,
+      4.17,
+      5.19,
+      6.17,
+      7.17,
+      8.23,
+      9.27,
+      10.28,
+      11.37,
+      12.32,
+      13.3,
+      14.28,
+      15.35,
+      16.34,
+      17.34,
+      18.35,
+      19.31,
+      20.29
+     ],
+     "y": [
+      -0.235,
+      -0.193,
+      -0.152,
+      -0.042,
+      0.137,
+      0.257,
+      0.361,
+      0.493,
+      0.616,
+      0.72,
+      0.819,
+      0.928,
+      1.031,
+      1.143,
+      1.243,
+      1.345,
+      1.444,
+      1.525,
+      1.599,
+      1.656,
+      1.687,
+      1.714,
+      1.723,
+      1.739,
+      1.749,
+      1.747,
+      1.76,
+      1.746,
+      1.729,
+      1.737,
+      1.715
+     ]
+    }
+   ],
+   "sim": [
+    {
+     "label": "ours, SST-LM",
+     "x": [
+      -2.0,
+      0.0,
+      2.0,
+      4.0,
+      6.0,
+      8.0,
+      10.0
+     ],
+     "y": [
+      0.66467,
+      0.88278,
+      1.0761,
+      1.2948,
+      1.5033,
+      1.6814,
+      1.8076
+     ]
+    }
+   ]
+  },
+  {
+   "title": "Drag",
+   "x": "alpha, deg",
+   "y": "cd",
+   "exp": [
+    {
+     "label": "Selig & McGranahan 2004",
+     "x": [
+      -8.29,
+      -7.15,
+      -6.11,
+      -5.08,
+      -4.09,
+      -2.98,
+      -1.96,
+      -1.05,
+      0.07,
+      1.11,
+      2.1,
+      3.17,
+      4.25,
+      5.14,
+      6.2,
+      7.26,
+      8.26,
+      9.27,
+      10.28,
+      11.26,
+      12.32,
+      13.31,
+      14.24
+     ],
+     "y": [
+      0.1132,
+      0.055,
+      0.0148,
+      0.0123,
+      0.0108,
+      0.0094,
+      0.0087,
+      0.009,
+      0.0096,
+      0.01,
+      0.0106,
+      0.0109,
+      0.0116,
+      0.0124,
+      0.0135,
+      0.0147,
+      0.0166,
+      0.0197,
+      0.0249,
+      0.0338,
+      0.0505,
+      0.0675,
+      0.08
+     ]
+    }
+   ],
+   "sim": [
+    {
+     "label": "ours, SST-LM",
+     "x": [
+      -2.0,
+      0.0,
+      2.0,
+      4.0,
+      6.0,
+      8.0,
+      10.0
+     ],
+     "y": [
+      0.0098914,
+      0.011015,
+      0.013149,
+      0.014219,
+      0.015907,
+      0.020215,
+      0.027439
+     ]
+    }
+   ]
+  },
+  {
+   "title": "Drag polar",
+   "x": "cd",
+   "y": "cl",
+   "exp": [
+    {
+     "label": "Selig & McGranahan 2004",
+     "x": [
+      0.1132,
+      0.055,
+      0.0148,
+      0.0123,
+      0.0108,
+      0.0094,
+      0.0087,
+      0.009,
+      0.0096,
+      0.01,
+      0.0106,
+      0.0109,
+      0.0116,
+      0.0124,
+      0.0135,
+      0.0147,
+      0.0166,
+      0.0197,
+      0.0249,
+      0.0338,
+      0.0505,
+      0.0675,
+      0.08
+     ],
+     "y": [
+      -0.123,
+      -0.0,
+      0.147,
+      0.259,
+      0.381,
+      0.507,
+      0.63,
+      0.725,
+      0.841,
+      0.948,
+      1.052,
+      1.162,
+      1.274,
+      1.36,
+      1.459,
+      1.547,
+      1.617,
+      1.673,
+      1.704,
+      1.717,
+      1.722,
+      1.723,
+      1.721
+     ]
+    }
+   ],
+   "sim": [
+    {
+     "label": "ours, SST-LM",
+     "x": [
+      0.0098914,
+      0.011015,
+      0.013149,
+      0.014219,
+      0.015907,
+      0.020215,
+      0.027439
+     ],
+     "y": [
+      0.66467,
+      0.88278,
+      1.0761,
+      1.2948,
+      1.5033,
+      1.6814,
+      1.8076
+     ]
+    }
+   ]
+  },
+  {
+   "title": "Moment about quarter chord",
+   "x": "alpha, deg",
+   "y": "cm",
+   "exp": [
+    {
+     "label": "Selig & McGranahan 2004",
+     "x": [
+      -10.2,
+      -9.1,
+      -8.32,
+      -7.31,
+      -6.11,
+      -5.04,
+      -4.13,
+      -3.04,
+      -2.02,
+      -0.97,
+      -0.02,
+      1.0,
+      2.08,
+      3.15,
+      4.17,
+      5.19,
+      6.17,
+      7.17,
+      8.23,
+      9.27,
+      10.28,
+      11.37,
+      12.32,
+      13.3,
+      14.28,
+      15.35,
+      16.34,
+      17.34,
+      18.35,
+      19.31,
+      20.29
+     ],
+     "y": [
+      -0.0254,
+      -0.0476,
+      -0.0757,
+      -0.1319,
+      -0.186,
+      -0.1901,
+      -0.1931,
+      -0.1978,
+      -0.2013,
+      -0.2003,
+      -0.1986,
+      -0.198,
+      -0.1964,
+      -0.1936,
+      -0.191,
+      -0.1874,
+      -0.1833,
+      -0.177,
+      -0.1678,
+      -0.1579,
+      -0.1468,
+      -0.1363,
+      -0.1302,
+      -0.1254,
+      -0.1246,
+      -0.1232,
+      -0.1255,
+      -0.1271,
+      -0.1308,
+      -0.1377,
+      -0.1455
+     ]
+    }
+   ],
+   "sim": [
+    {
+     "label": "ours, SST-LM",
+     "x": [
+      -2.0,
+      0.0,
+      2.0,
+      4.0,
+      6.0,
+      8.0,
+      10.0
+     ],
+     "y": [
+      -0.20419,
+      -0.20341,
+      -0.19849,
+      -0.19759,
+      -0.19593,
+      -0.19199,
+      -0.18058
+     ]
+    }
+   ]
+  }
+ ],
+ "summary": "Drag at 4 degrees is 0.0142 against a measured 0.0114, and lift 1.295 against 1.226, on 72,540 cells.",
+ "difference": "Not established. The three grids span 4 percent in drag at 4 degrees. The drag ripples over a range of 13 percent from iteration to iteration there, and the mean of the last quarter is quoted. The built model departs from the design shape by the amount the report tabulates, and the tunnel turbulence is known only to lie below about 0.1 percent."
+}

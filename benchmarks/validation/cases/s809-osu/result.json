@@ -1,0 +1,286 @@
+{
+ "case": {
+  "slug": "s809-osu",
+  "title": "S809 wind-turbine airfoil, Re 1 million, Ohio State tunnel",
+  "family": "Aerodynamics, wind and porous media",
+  "kind": "experiment",
+  "paper": {
+   "authors": "Reuss Ramsay, R., Hoffmann, M. J. and Gregorek, G. M.",
+   "year": 1995,
+   "title": "Effects of Grit Roughness and Pitch Oscillations on the S809 Airfoil",
+   "journal": "NREL/TP-442-7817"
+  },
+  "reference": {
+   "url": "https://www.osti.gov/servlets/purl/205563",
+   "how": "The report itself, Table B2 (S809, clean, Re = 1 million, steady), transcribed by eye from the page image. The section is the design S809 of Table 2 in Somers, NREL/SR-440-6918 (https://www.osti.gov/servlets/purl/437668); the tested model had the same shape with the trailing edge thickened to 1.27 mm on a 457 mm chord, which is not modelled.",
+   "primary_read": true,
+   "retrieved": "2026-12-01"
+  },
+  "conditions": {
+   "Re (chord)": "1,000,000",
+   "Tunnel turbulence": "not stated in the report; 0.1 percent assumed",
+   "Transition": "free",
+   "Angles of attack": "-4.1 to 8.2 degrees, the measured angles",
+   "Mesh": "structured C-grid; checkMesh flags only the aspect ratio of thin wall and wake cells"
+  },
+  "solver": "simpleFoam",
+  "model": "k-omega SST with the gamma-Re-theta transition equations (kOmegaSSTLM)",
+  "what": "Lift, drag and moment of a 21 percent thick laminar-flow wind-turbine section."
+ },
+ "run": {
+  "wall_s": 6429,
+  "cores": 8,
+  "where": "modal",
+  "image": "ghcr.io/inviscidai/reynolds-workspace:2512",
+  "rc": 0
+ },
+ "meta": {
+  "cells": 72540,
+  "farfield_k": 0.0014999999999999998,
+  "mesh_ok": false,
+  "residuals": {
+   "ReThetat": 1.791445494e-05,
+   "Ux": 5.279130413e-07,
+   "Uy": 7.346675852e-06,
+   "gammaInt": 2.57468181e-06,
+   "k": 4.887363652e-07,
+   "omega": 2.0243779e-10,
+   "p": 1.209459418e-06
+  },
+  "solver_version": "OpenFOAM v2512",
+  "tu_at_airfoil": 0.001
+ },
+ "metrics": [
+  {
+   "name": "Drag coefficient, 4.1 degrees",
+   "ours": 0.009403207,
+   "ref": 0.0108,
+   "unit": "",
+   "error_pct": -12.93,
+   "note": "Measured by wake survey. Three grids: 15,360 cells 0.00931, 34,740 cells 0.00932, 72,540 cells 0.00940",
+   "headline": true
+  },
+  {
+   "name": "Lift coefficient, 4.1 degrees",
+   "ours": 0.6190109,
+   "ref": 0.55,
+   "unit": "",
+   "error_pct": 12.55
+  },
+  {
+   "name": "Lift coefficient, seven angles",
+   "kind": "profile",
+   "points": 7,
+   "dropped": 0,
+   "rms": 0.0924551562033802,
+   "rms_pct": 8.98,
+   "scale": 1.03,
+   "scale_name": "measured maximum lift coefficient"
+  },
+  {
+   "name": "Drag coefficient, seven angles",
+   "kind": "profile",
+   "points": 7,
+   "dropped": 0,
+   "rms": 0.00395899168592428,
+   "rms_pct": 36.66,
+   "scale": 0.0108,
+   "scale_name": "measured drag at 4.1 degrees"
+  },
+  {
+   "name": "Pitching moment, seven angles",
+   "kind": "profile",
+   "points": 7,
+   "dropped": 0,
+   "rms": 0.010994555230470738,
+   "rms_pct": 23.85,
+   "scale": 0.0461,
+   "scale_name": "measured moment at 4.1 degrees"
+  }
+ ],
+ "panels": [
+  {
+   "title": "Lift",
+   "x": "alpha, deg",
+   "y": "cl",
+   "exp": [
+    {
+     "label": "Reuss Ramsay et al. 1995",
+     "x": [
+      -6.2,
+      -4.1,
+      -2.1,
+      0.0,
+      2.1,
+      4.1,
+      6.1,
+      8.2,
+      10.1,
+      11.2,
+      12.2,
+      13.3,
+      14.2
+     ],
+     "y": [
+      -0.61,
+      -0.4,
+      -0.16,
+      0.07,
+      0.3,
+      0.55,
+      0.79,
+      0.9,
+      0.94,
+      0.93,
+      0.97,
+      1.0,
+      1.02
+     ]
+    }
+   ],
+   "sim": [
+    {
+     "label": "ours, SST-LM",
+     "x": [
+      -4.1,
+      -2.1,
+      0.0,
+      2.1,
+      4.1,
+      6.1,
+      8.2
+     ],
+     "y": [
+      -0.34061,
+      -0.10462,
+      0.13714,
+      0.38666,
+      0.61901,
+      0.8508,
+      1.081
+     ]
+    }
+   ]
+  },
+  {
+   "title": "Drag, wake survey",
+   "x": "alpha, deg",
+   "y": "cd",
+   "exp": [
+    {
+     "label": "Reuss Ramsay et al. 1995",
+     "x": [
+      -6.2,
+      -4.1,
+      -2.1,
+      0.0,
+      2.1,
+      4.1,
+      6.1,
+      8.2,
+      10.1
+     ],
+     "y": [
+      0.0233,
+      0.015,
+      0.0108,
+      0.0102,
+      0.0108,
+      0.0108,
+      0.0106,
+      0.0195,
+      0.0576
+     ]
+    }
+   ],
+   "sim": [
+    {
+     "label": "ours, SST-LM",
+     "x": [
+      -4.1,
+      -2.1,
+      0.0,
+      2.1,
+      4.1,
+      6.1,
+      8.2
+     ],
+     "y": [
+      0.0091182,
+      0.0084997,
+      0.0090131,
+      0.0088596,
+      0.0094032,
+      0.0098896,
+      0.011613
+     ]
+    }
+   ]
+  },
+  {
+   "title": "Moment about quarter chord",
+   "x": "alpha, deg",
+   "y": "cm",
+   "exp": [
+    {
+     "label": "Reuss Ramsay et al. 1995",
+     "x": [
+      -6.2,
+      -4.1,
+      -2.1,
+      0.0,
+      2.1,
+      4.1,
+      6.1,
+      8.2,
+      10.1,
+      11.2,
+      12.2,
+      13.3,
+      14.2
+     ],
+     "y": [
+      0.0088,
+      -0.0245,
+      -0.0308,
+      -0.0356,
+      -0.0394,
+      -0.0461,
+      -0.0499,
+      -0.0364,
+      -0.0396,
+      -0.028,
+      -0.0307,
+      -0.0362,
+      -0.0365
+     ]
+    }
+   ],
+   "sim": [
+    {
+     "label": "ours, SST-LM",
+     "x": [
+      -4.1,
+      -2.1,
+      0.0,
+      2.1,
+      4.1,
+      6.1,
+      8.2
+     ],
+     "y": [
+      -0.030907,
+      -0.036798,
+      -0.0421,
+      -0.048044,
+      -0.052908,
+      -0.057607,
+      -0.059776
+     ]
+    }
+   ]
+  }
+ ],
+ "summary": "Drag at 4.1 degrees is 0.0094 against a measured 0.0108, and lift 0.619 against 0.55, on 72,540 cells.",
+ "difference": "Not established beyond the grid study. The tested model had a thickened trailing edge and the report states no tunnel turbulence, so the transition onset is not pinned by the experiment."
+}
