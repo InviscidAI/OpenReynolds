@@ -1,0 +1,22 @@
+{
+  "slug": "ahmed-35",
+  "title": "Ahmed body, 35 degree slant",
+  "family": "Aerodynamics, wind and porous media",
+  "kind": "experiment",
+  "paper": {
+    "authors": "Lienhart, H., Stoots, C. and Becker, S.",
+    "year": 2002,
+    "title": "Flow and turbulence structures in the wake of a simplified car model (Ahmed model)",
+    "journal": "New Results in Numerical and Experimental Fluid Mechanics III, Springer, 323-330"
+  },
+  "reference": {
+    "url": "http://cfd.mace.manchester.ac.uk/ercoftac/doku.php?id=cases:case082",
+    "how": "The experiment's tabulated data as distributed in the ERCOFTAC Classic Collection, case 082: LDA mean velocity on the symmetry plane (ahmed-35-y000-whole.dat and ahmed-35-yp000-xz.dat, all 933 points) and rear-end surface pressure (ahmed-35-press.dat, the 293 taps on the roof, slant and base; side and underside taps were not sampled in the run). The front of the body is Ahmed's own coordinates from the same page (ahmed-front-geo.dat).",
+    "primary_read": false,
+    "retrieved": "2026-12-01"
+  },
+  "conditions": {"Re (body height)": "768,000", "Bulk velocity": "40 m/s", "Ground clearance": "50 mm, on four 30 mm stilts (modelled)", "Tunnel": "three-quarter open, 4 percent blockage in the experiment; solved in a 1.1 percent blockage box with slip walls"},
+  "solver": "simpleFoam",
+  "model": "k-omega SST, steady, wall functions, half model; mean of the last 30 percent of the iterations",
+  "what": "Wake velocities on the symmetry plane and pressure on the slant and base of a simplified car with fully separated slant flow."
+}

@@ -1,0 +1,19 @@
+{
+ "angle": 14,
+ "cells": 73200,
+ "centreline_over_bulk": 1.220037725,
+ "continuity_global": 9.250663625e-17,
+ "iterations": 3424,
+ "mesh_ok": true,
+ "reattach_mm": 178.9972907721384,
+ "residuals": {
+  "Ux": 9.2960773e-09,
+  "Uy": 3.44935756e-08,
+  "Uz": 0.004489142042,
+  "k": 9.968678916e-08,
+  "omega": 9.718713817e-12,
+  "p": 4.456140191e-09
+ },
+ "solver_version": "OpenFOAM v2512",
+ "yplus_max": 0.4629655632
+}

@@ -1,0 +1,16 @@
+# Wieselsberger, NACA TN 84 (1922), Fig. 1, points below R = 165 digitised from the page image.
+# R = V d / nu on the cylinder diameter; c = D / (S rho V^2 / 2) with S the projected area.
+# Reading error about 2 pixels on a log-log plot: 2% in R, 1% in c.
+Re,Cd
+4.1411,3.7015
+9.3547,3.002
+12.345,2.4543
+17.712,2.1693
+20.331,2.0315
+23.536,1.9095
+26.765,1.8553
+43.644,1.635
+71.73,1.4841
+102.74,1.4174
+131.65,1.3781
+161.65,1.3395

@@ -1,0 +1,23 @@
+{
+  "slug": "reynolds-flat-plate-stanton",
+  "title": "Flat-plate Stanton number, turbulent, constant wall temperature",
+  "family": "Heat transfer and buoyancy",
+  "kind": "experiment",
+  "paper": {
+    "authors": "Reynolds, W. C., Kays, W. M. and Kline, S. J.",
+    "year": 1958,
+    "title": "Heat Transfer in the Turbulent Incompressible Boundary Layer, I: Constant Wall Temperature",
+    "journal": "NASA Memorandum 12-1-58W",
+    "doi": ""
+  },
+  "reference": {
+    "url": "https://archive.org/details/NASA_NTRS_Archive_19980228020",
+    "how": "Table I(a) of the report, the runs at nominal 127, 83 and 43 ft/s, 22 strips each, read off the page image and checked row by row against St = h/(G cp) (two rows differ by more than 2 percent in the printed table: 83 ft/s strip 22, where the printed h is a misprint, and 43 ft/s strip 14). Stanton numbers carry the property factor (Tw/Tinf)^0.4 the report applies. The report gives 3 percent probable error on St, and 4.5 percent standard deviation from its own correlation.",
+    "primary_read": true,
+    "retrieved": "2026-12-01"
+  },
+  "conditions": {"Re_x": "0.09 to 3.5 million", "Pr": "0.70", "Wall minus stream": "16 to 24 F", "Free-stream turbulence": "2 to 3 percent measured; 2.5 percent at the inlet", "Boundary layer": "tripped on the first strip; solved turbulent from the leading edge"},
+  "solver": "simpleFoam with the temperature as a passive scalar",
+  "model": "k-omega SST, turbulent Prandtl number 0.85",
+  "what": "Local Stanton number on a plate 5 ft long heated at constant temperature."
+}

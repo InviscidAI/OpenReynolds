@@ -1,0 +1,23 @@
+{
+  "slug": "reynolds-step-wall-temperature",
+  "title": "Turbulent boundary layer with an unheated starting length",
+  "family": "Heat transfer and buoyancy",
+  "kind": "experiment",
+  "paper": {
+    "authors": "Reynolds, W. C., Kays, W. M. and Kline, S. J.",
+    "year": 1958,
+    "title": "Heat Transfer in the Turbulent Incompressible Boundary Layer, II: Step Wall-Temperature Distribution",
+    "journal": "NASA Memorandum 12-2-58W",
+    "doi": ""
+  },
+  "reference": {
+    "url": "https://archive.org/details/NASA_NTRS_Archive_19980228022",
+    "how": "Table II(a) of the report, four of the six runs on its first page (unheated Reynolds numbers 0.506, 0.509, 1.00 and 1.00 million), read off the page image and checked against St = h/(G cp); the later pages of the scan are not legible. Stanton numbers carry the property factor (Tw/Tinf)^0.4 the report applies. The report quotes 3 percent probable error on St for the apparatus (Part I).",
+    "primary_read": true,
+    "retrieved": "2026-12-01"
+  },
+  "conditions": {"Re at the temperature step": "0.506, 0.509 and 1.00 million", "Re_x": "up to 3.14 million", "Pr": "0.70", "Free-stream turbulence": "2 to 3 percent measured; 2.5 percent at the inlet"},
+  "solver": "simpleFoam with the temperature as a passive scalar",
+  "model": "k-omega SST, turbulent Prandtl number 0.85",
+  "what": "Local Stanton number downstream of a step in wall temperature."
+}

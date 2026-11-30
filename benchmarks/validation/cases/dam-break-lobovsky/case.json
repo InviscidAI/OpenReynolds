@@ -1,0 +1,23 @@
+{
+  "slug": "dam-break-lobovsky",
+  "title": "Dam break on a dry bed, with wall impact",
+  "family": "Free surface and multiphase",
+  "kind": "experiment",
+  "paper": {
+    "authors": "Lobovsky, L., Botia-Vera, E., Castellana, F., Mas-Soler, J. and Souto-Iglesias, A.",
+    "year": 2014,
+    "title": "Experimental investigation of dynamic pressure loads during dam break",
+    "journal": "Journal of Fluids and Structures 48, 407-434",
+    "doi": "10.1016/j.jfluidstructs.2014.03.009"
+  },
+  "reference": {
+    "url": "https://arxiv.org/abs/1308.0115",
+    "how": "The authors' arXiv copy was read. Front position (Fig. 12) and water levels (Fig. 16) are the ETSIN curves read from the PDF's vector paths, so the reading error is that of the axis frames, under 0.2% of full scale. Front speed is Table 1; impact pressure medians and percentiles are Table 2 (H = 300 mm).",
+    "primary_read": true,
+    "retrieved": "2026-12-01"
+  },
+  "conditions": {"Initial depth H": "300 mm", "Reservoir length": "600 mm", "Dry bed length": "1010 mm", "Fluid": "water, 25 C, rho 997 kg/m3, nu 8.9e-7 m2/s, sigma 0.072 N/m", "Gate": "removed instantly in the solve; 0.069 s median in the experiment"},
+  "solver": "interIsoFoam",
+  "model": "laminar, two-dimensional, geometric VOF",
+  "what": "Surge front, water levels at four stations and wall impact pressures after a 300 mm water column is released."
+}

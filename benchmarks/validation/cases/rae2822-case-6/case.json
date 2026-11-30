@@ -1,0 +1,27 @@
+{
+  "slug": "rae2822-case-6",
+  "title": "Transonic aerofoil RAE 2822, case 6",
+  "family": "Compressible flow",
+  "kind": "experiment",
+  "paper": {
+    "authors": "Cook, P. H., McDonald, M. A. and Firmin, M. C. P.",
+    "year": 1979,
+    "title": "Aerofoil RAE 2822: Pressure Distributions, and Boundary Layer and Wake Measurements",
+    "journal": "AGARD AR-138, A6"
+  },
+  "reference": {
+    "url": "https://www.grc.nasa.gov/www/wind/valid/raetaf/raetaf04/raetaf04.html",
+    "how": "The measured pressure coefficients as distributed by the NPARC validation archive (cp.exp.gen) and the measured ordinates of the model (geom.txt, Table 6.1 of the report). The archive states an error of 0.0026 in the measured Cp. One misprinted point at the nose is left out. Mach number and incidence are the archive's wall-corrected values.",
+    "primary_read": false,
+    "retrieved": "2026-12-01"
+  },
+  "conditions": {
+    "Mach": "0.729",
+    "Incidence": "2.31 degrees (wall-corrected; 2.92 as set)",
+    "Re (chord)": "6.5 million",
+    "Transition": "solved fully turbulent; tripped at 3% chord in the tunnel"
+  },
+  "solver": "HiSA (implicit density-based, AUSM+up)",
+  "model": "k-omega SST",
+  "what": "Pressure distribution, shock position and normal force on a supercritical aerofoil."
+}

@@ -1,0 +1,24 @@
+{
+ "ReThetat_inlet": 107.10086825780768,
+ "Rex_mid": 81594.99967681631,
+ "Tu_inlet_pct": 7.112139910374966,
+ "U": 9.508,
+ "cells": 70140,
+ "continuity_global": 3.245759177e-12,
+ "iterations": 12000,
+ "k_inlet": 0.6859148228129474,
+ "mesh_ok": true,
+ "nut_ratio_inlet": 103.57708266236635,
+ "omega_inlet": 442.9608266171261,
+ "residuals": {
+  "ReThetat": 1.853284524e-07,
+  "Ux": 1.04060057e-08,
+  "Uy": 1.455640719e-07,
+  "gammaInt": 4.957977339e-08,
+  "k": 1.784436158e-07,
+  "omega": 1.4455606e-11,
+  "p": 3.944111874e-08
+ },
+ "solver_version": "OpenFOAM v2512",
+ "yplus_max": 0.7880490935
+}

@@ -1,0 +1,102 @@
+===== 0.5
+ ***High aspect ratio cells found, Max aspect ratio: 1770.88, number of cells 118
+    Mesh non-orthogonality Max: 21.161 average: 3.5573
+    Max skewness = 0.259271 OK.
+
+ ***High aspect ratio cells found, Max aspect ratio: 1770.88, number of cells 118
+
+(rho rhoU rhoE)
+  GMRES iteration: 0   Residual: 0.002471459478 (0.001613887787 0.005517037603 2.229097711e-18) 0.003010535678 
+  GMRES iteration: 1   Residual: 5.501367312e-06 (3.262224772e-06 4.668109204e-06 0) 6.431542574e-06 
+smoothSolver:  Solving for omega, Initial residual = 0.0001452065023, Final residual = 5.454244682e-07, No Iterations 1
+smoothSolver:  Solving for k, Initial residual = 5.517993638e-05, Final residual = 5.449037384e-06, No Iterations 1
+ExecutionTime = 439.95 s  ExecutionStepTime = 0.06 s  ClockTime = 448 s
+
+Time = 6000
+
+pseudoTime: iteration 6000
+Pseudo Courant No: 50
+Damped pseudo Courant No: Min: 50 Mean: 50 Max: 50
+Pseudo deltaT: Min: 6.674503759e-07 Mean: 6.716884206e-05 Max: 0.0004690980841
+Solving for (rho rhoU rhoE)
+  GMRES iteration: 0   Residual: 0.00251111911 (0.001598974783 0.005471006702 2.240370473e-18) 0.003047738512 
+  GMRES iteration: 1   Residual: 3.519292244e-06 (2.553584171e-06 2.363969882e-06 0) 4.394448425e-06 
+smoothSolver:  Solving for omega, Initial residual = 0.0001582436851, Final residual = 5.287790777e-07, No Iterations 1
+smoothSolver:  Solving for k, Initial residual = 5.665983586e-05, Final residual = 6.965838499e-07, No Iterations 2
+ExecutionTime = 440.04 s  ExecutionStepTime = 0.09 s  ClockTime = 448 s
+
+yPlus yp write:
+    writing field yPlus
+    patch wall_bottom y+ : min = 0.1912317668, max = 1.667545244, average = 1.279122032
+    patch wall_top y+ : min = 0.09834993397, max = 1.683502936, average = 1.070905085
+End
+
+
+===== 0.7
+ ***High aspect ratio cells found, Max aspect ratio: 1853.87, number of cells 246
+    Mesh non-orthogonality Max: 22.0214 average: 3.59211
+    Max skewness = 0.18397 OK.
+
+ ***High aspect ratio cells found, Max aspect ratio: 1853.87, number of cells 246
+
+ (rho rhoU rhoE)
+  GMRES iteration: 0   Residual: 0.001558665436 (0.001325924087 0.004642331975 2.55030553e-18) 0.001904463131 
+  GMRES iteration: 1   Residual: 2.661966097e-06 (2.888764017e-06 2.166808052e-06 0) 3.157007915e-06 
+smoothSolver:  Solving for omega, Initial residual = 8.20346859e-05, Final residual = 5.104695411e-07, No Iterations 1
+smoothSolver:  Solving for k, Initial residual = 2.008502098e-05, Final residual = 1.888853678e-06, No Iterations 1
+ExecutionTime = 840.53 s  ExecutionStepTime = 0.17 s  ClockTime = 855 s
+
+Time = 6000
+
+pseudoTime: iteration 6000
+Pseudo Courant No: 50
+Damped pseudo Courant No: Min: 50 Mean: 50 Max: 50
+Pseudo deltaT: Min: 4.597674906e-07 Mean: 4.879731421e-05 Max: 0.0003372677925
+Solving for (rho rhoU rhoE)
+  GMRES iteration: 0   Residual: 0.001529777381 (0.001343398801 0.004696749407 2.53352407e-18) 0.001872663205 
+  GMRES iteration: 1   Residual: 4.53414612e-06 (3.497853327e-06 9.946690473e-06 0) 5.120092272e-06 
+smoothSolver:  Solving for omega, Initial residual = 7.423369617e-05, Final residual = 5.11720188e-07, No Iterations 1
+smoothSolver:  Solving for k, Initial residual = 1.928278945e-05, Final residual = 1.903902306e-06, No Iterations 1
+ExecutionTime = 840.75 s  ExecutionStepTime = 0.22 s  ClockTime = 855 s
+
+yPlus yp write:
+    writing field yPlus
+    patch wall_bottom y+ : min = 0.09057321546, max = 1.145913254, average = 0.8824096776
+    patch wall_top y+ : min = 0.09034988201, max = 1.135690433, average = 0.7422848801
+End
+
+
+===== 1.0
+ ***High aspect ratio cells found, Max aspect ratio: 1917.84, number of cells 545
+    Mesh non-orthogonality Max: 22.2073 average: 3.62174
+    Max skewness = 0.188419 OK.
+
+ ***High aspect ratio cells found, Max aspect ratio: 1917.84, number of cells 545
+
+rhoE)
+  GMRES iteration: 0   Residual: 0.00079600302 (0.0007116768688 0.002530588915 2.190154846e-18) 0.0009756906904 
+  GMRES iteration: 1   Residual: 8.489579426e-07 (9.83746098e-07 1.423594791e-06 0) 1.080106121e-06 
+smoothSolver:  Solving for omega, Initial residual = 2.789595608e-05, Final residual = 2.852715179e-07, No Iterations 1
+smoothSolver:  Solving for k, Initial residual = 5.2486129e-06, Final residual = 4.710651113e-07, No Iterations 1
+ExecutionTime = 1673.35 s  ExecutionStepTime = 0.26 s  ClockTime = 1705 s
+
+Time = 6000
+
+pseudoTime: iteration 6000
+Pseudo Courant No: 50
+Damped pseudo Courant No: Min: 50 Mean: 50 Max: 50
+Pseudo deltaT: Min: 3.115432511e-07 Mean: 3.461314251e-05 Max: 0.0002359670587
+Solving for (rho rhoU rhoE)
+  GMRES iteration: 0   Residual: 0.0008170685831 (0.0007112225825 0.002527176652 2.188988206e-18) 0.001001285561 
+  GMRES iteration: 1   Residual: 6.639930646e-07 (7.301600552e-07 6.300486501e-07 0) 8.530321487e-07 
+smoothSolver:  Solving for omega, Initial residual = 2.927936318e-05, Final residual = 3.107048141e-07, No Iterations 1
+smoothSolver:  Solving for k, Initial residual = 5.021051068e-06, Final residual = 4.840373819e-07, No Iterations 1
+ExecutionTime = 1673.78 s  ExecutionStepTime = 0.43 s  ClockTime = 1706 s
+
+yPlus yp write:
+    writing field yPlus
+    patch wall_bottom y+ : min = 0.03287522112, max = 0.7831852788, average = 0.6030201223
+    patch wall_top y+ : min = 0.02603133152, max = 0.7844972622, average = 0.5088970517
+End
+
+

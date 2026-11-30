@@ -1,0 +1,16 @@
+{
+ "cells": 66560,
+ "check_mesh": [
+  "High aspect ratio cells found, Max aspect ratio: 5193.179794, number of cells 2572"
+ ],
+ "residuals": {
+  "T": 5.269586365e-07,
+  "Ux": 1.556863561e-08,
+  "Uy": 5.743103406e-06,
+  "k": 1.381750166e-07,
+  "omega": 2.065678747e-10,
+  "p": 2.946875327e-06
+ },
+ "solver_version": "OpenFOAM v2512",
+ "yplus_max": 0.18695372656505807
+}

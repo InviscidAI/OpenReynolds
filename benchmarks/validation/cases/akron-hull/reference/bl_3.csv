@@ -1,0 +1,23 @@
+# NACA TR-430 Table I, station 3, a/L=0.317, q0=25.6 lb/sq ft, delta=0.95 in: distance from hull inches, u over the speed just outside the layer. Points nearer than 0.010 in are left out (the tube opening is 0.0034 in)
+y_in,u_ud
+.010,.481
+.011,.498
+.012,.505
+.013,.515
+.014,.516
+.015,.525
+.017,.539
+.020,.550
+.025,.561
+.035,.583
+.055,.624
+.080,.665
+.105,.700
+.155,.735
+.205,.770
+.355,.852
+.505,.922
+.555,.944
+.757,.986
+.807,.991
+.855,.998

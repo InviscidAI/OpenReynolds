@@ -1,0 +1,114 @@
+# Validation against published experiments
+
+Each directory under `cases/` replicates one published experiment: the geometry and
+conditions it describes, meshed and solved in the workspace image (OpenFOAM v2512), and
+compared with the numbers that were measured. The same comparisons, with their charts, are
+at [tryreynolds.com/validation](https://tryreynolds.com/validation).
+
+```bash
+python benchmarks/validation/run.py driver-seegmiller-step --local        # solve in Docker, then grade
+python benchmarks/validation/run.py driver-seegmiller-step --grade-only   # regrade the committed data
+```
+
+[BRIEF.md](BRIEF.md) is the rule a case is held to: the reference comes from a source that
+was opened, the setup is fixed before the comparison is seen, the finest grid is what is
+graded, and the difference is reported as it came out. `tests/test_validation_suite.py`
+regrades every case from the committed data.
+
+A profile's difference is the root-mean-square gap between our curve and the measured
+points, as a percentage of the scale its `result.json` names.
+
+The measured data in each `reference/` is its authors', not ours, and is not covered by this
+repository's licence: `case.json` names the paper and the collection it was read from, and
+that collection's terms apply (the ERCOFTAC Classic Collection, for one, is CC BY-NC-SA 4.0).
+
+53 cases, 53 of them against measured data.
+
+
+## Aerodynamics, wind and porous media
+
+| Case | Paper | Quantity | Difference | Solved with |
+|---|---|---|---|---|
+| [Ahmed body, 35 degree slant](cases/ahmed-35/) | Lienhart (2002) | Streamwise velocity, symmetry plane, slant and wake | 9.2% rms | simpleFoam, k-omega SST, steady, wall functions, half model; mean of the last 30 percent of the iterations |
+| [Bare hull of the airship Akron](cases/akron-hull/) | Freeman (1932) | Drag coefficient on volume to the two-thirds, Re 17.7 million | +3.4% | simpleFoam, k-omega SST, axisymmetric |
+| [Supercritical airfoil at 4 degrees, low speed](cases/nakayama-supercritical/) | Nakayama (1985) | Surface pressure coefficient, both surfaces | 1.4% rms | simpleFoam, k-omega SST |
+| [Wind over isolated two-dimensional hills](cases/rushil-hill/) | Khurshudyan (1981) | Mean velocity, all stations of the three hills | 5.2% rms | simpleFoam, k-omega SST with rough-wall functions for the stated roughness length |
+| [Wind over isolated two-dimensional valleys](cases/rusval-valley/) | Khurshudyan (1990) | Mean speed, all stations of the three valleys | 3.6% rms | simpleFoam, k-omega SST with rough-wall functions for the fitted roughness length |
+| [SD7037 airfoil, Re 300,000, UIUC tunnel](cases/sd7037-uiuc/) | Selig (1995) | Drag coefficient, 4 degrees | +7.4% | simpleFoam, k-omega SST with the gamma-Re-theta transition equations (kOmegaSSTLM) |
+
+## Compressible flow
+
+| Case | Paper | Quantity | Difference | Solved with |
+|---|---|---|---|---|
+| [Transonic axisymmetric bump](cases/bachalo-johnson-bump/) | Bachalo (1986) | Wall pressure coefficient, x/c = 0.5 to 1.62 | 3.3% rms | HiSA (implicit density-based, AUSM+up), k-omega SST |
+| [Flat plate at Mach 4.5](cases/coles-mach-4-5-plate/) | Coles (1953) | Local skin friction, all trips, Re_x above 4 million | 8.9% rms | HiSA (implicit density-based, AUSM+up), k-omega SST |
+| [Mach 7 cylinder and flare, 20 degrees](cases/kussoy-horstman-flare/) | Kussoy (1989) | Wall pressure over its upstream level | 8.4% rms | HiSA (implicit density-based, AUSM+up), k-omega SST |
+| [Transonic aerofoil RAE 2822, case 6](cases/rae2822-case-6/) | Cook (1979) | Normal force coefficient from the pressure taps | -5.0% | HiSA (implicit density-based, AUSM+up), k-omega SST |
+| [Transonic diffuser, strong shock](cases/sajben-diffuser-strong/) | Bogar (1983) | Shock position on the upper wall | -0.8% | HiSA (implicit density-based, AUSM+up), k-omega SST |
+| [Mach 5 impinging shock on a plate](cases/schulein-mach-5-impinging/) | Schulein (1996) | Length of the separation | +26.6% | HiSA (implicit density-based, AUSM+up), k-omega SST |
+
+## Free surface and multiphase
+
+| Case | Paper | Quantity | Difference | Solved with |
+|---|---|---|---|---|
+| [Dam break on a dry bed, with wall impact](cases/dam-break-lobovsky/) | Lobovsky (2014) | Surge-front speed over sqrt(gH), t* > 1 | +11.3% | interIsoFoam, laminar, two-dimensional, geometric VOF |
+| [Three-dimensional dam break on a box (MARIN)](cases/dam-break-marin/) | Kleefsman (2005) | Water level H4 (x = 2.638 m), 0 to 6 s | 3.2% rms | interIsoFoam, laminar, half tank with a symmetry plane, geometric VOF |
+| [Free heave decay of a floating sphere](cases/heave-decay-sphere/) | Kramer (2021) | First trough, drop height 150 mm | +0.8% | interIsoFoam with sixDoFRigidBodyMotion (heave only), laminar, axisymmetric, geometric VOF |
+| [Sloshing impact on the side wall of a rolling tank](cases/sloshing-souto-iglesias/) | Souto-Iglesias (2011) | Oil, 3D: first impact peak | +53.2% | interIsoFoam in the tank frame (rotating gravity, Euler, centrifugal and Coriolis sources), laminar, geometric VOF; oil in 3D (half width) and 2D, water in 2D |
+| [Solitary waves on a composite beach and wall](cases/solitary-composite-beach/) | Yeh (1996) | Case A: maximum runup on the wall | -20.1% | interIsoFoam, laminar, two-dimensional, geometric VOF |
+| [Solitary wave runup on a plane beach](cases/solitary-runup-synolakis/) | Synolakis (1987) | Maximum runup R/d, H/d = 0.0185 (non-breaking) | -1.1% | interIsoFoam, laminar, two-dimensional, geometric VOF |
+| [Regular waves over a submerged bar](cases/submerged-bar-beji/) | Beji (1993) | First four harmonic amplitudes at gauges 2 to 8 | 16.5% rms | interIsoFoam with waveModels generation and absorption, laminar, two-dimensional, geometric VOF |
+
+## Heat transfer and buoyancy
+
+| Case | Paper | Quantity | Difference | Solved with |
+|---|---|---|---|---|
+| [Turbulent natural convection in a tall cavity](cases/betts-bokhari-cavity/) | Betts (2000) | Peak vertical velocity at mid-height, Ra 0.86e6 | +16.2% | buoyantBoussinesqPimpleFoam marched to steady state, properties at the mean plate temperature, k-omega SST, turbulent Prandtl number 0.85, no buoyancy production term |
+| [Natural convection around a horizontal cylinder](cases/jodlbauer-cylinder/) | Jodlbauer (1933) | Temperature, six azimuths | 3.3% rms | buoyantPimpleFoam marched to steady state, variable properties (Sutherland), laminar, two-dimensional, symmetric about the vertical |
+| [Flat-plate Stanton number, turbulent, constant wall temperature](cases/reynolds-flat-plate-stanton/) | Reynolds (1958) | Stanton number, 127 ft/s, 22 strips | 3.8% rms | simpleFoam with the temperature as a passive scalar, k-omega SST, turbulent Prandtl number 0.85 |
+| [Turbulent boundary layer with an unheated starting length](cases/reynolds-step-wall-temperature/) | Reynolds (1958) | Stanton number, Re_l 0.506e6, 19 strips | 5.8% rms | simpleFoam with the temperature as a passive scalar, k-omega SST, turbulent Prandtl number 0.85 |
+
+## Internal, transitional and free-shear flow
+
+| Case | Paper | Quantity | Difference | Solved with |
+|---|---|---|---|---|
+| [Turbulent channel flow over a single hill](cases/almeida-model-hill/) | Almeida (1993) | Mean velocity, 14 stations | 19.2% rms | simpleFoam, k-omega SST, resolved to the wall |
+| [Round jet impinging on a plate](cases/cooper-impinging-jet/) | Cooper (1993) | Mean velocity profiles, r/D = 0.5 to 3 | 6.8% rms | simpleFoam, k-omega SST, resolved to the wall |
+| [Plane turbulent wall jet](cases/eriksson-plane-wall-jet/) | Eriksson (1998) | Growth rate of the half-width, dy_1/2 / dx | -10.7% | simpleFoam, k-omega SST, resolved to the wall |
+| [Turbulent channel flow over a wavy wall](cases/hudson-wavy-wall/) | Hudson (1996) | Streamwise velocity, 10 stations over the wave | 15.6% rms | simpleFoam, k-omega SST, resolved to the wall |
+| [Bypass transition on a flat plate, T3A](cases/roach-brierley-t3a/) | Roach (1990) | Transition midpoint, Re_x | -13.6% | simpleFoam, k-omega SST with the Langtry-Menter gamma-Re_theta transition model |
+| [Bypass transition on a flat plate, T3B](cases/roach-brierley-t3b/) | Roach (1990) | Transition midpoint, Re_x | -14.7% | simpleFoam, k-omega SST with the Langtry-Menter gamma-Re_theta transition model |
+| [Turbulent flow through conical pipe expansions](cases/stieglmeier-axisymmetric-expansion/) | Stieglmeier (1989) | Mean axial velocity, 14 degree expansion, 9 stations | 8.0% rms | simpleFoam, k-omega SST, resolved to the wall |
+
+## Laminar flow, wakes and pipes
+
+| Case | Paper | Quantity | Difference | Solved with |
+|---|---|---|---|---|
+| [Laminar flow round a 90 degree pipe bend, Re 1093](cases/enayet-pipe-bend/) | Enayet (1982) | Streamwise velocity, 60 degrees | 11.9% rms | simpleFoam, laminar, steady |
+| [FDA benchmark nozzle, throat Re 500](cases/fda-nozzle-re500/) | Hariharan (2011) | Axial velocity on the axis, mean of the PIV sets | 4.7% rms | simpleFoam, laminar, axisymmetric, steady |
+| [Cavity started from rest by its lid, 1:1:2, Re 1000](cases/guermond-cavity-start/) | Guermond (2002) | Centreline velocities at t = 12 | 3.2% rms | pimpleFoam, laminar, three-dimensional, unsteady |
+| [Viscous rise of stagnation pressure, sphere and cylinder](cases/homann-stagnation-pressure/) | Homann (1936) | eps = Re (cp0 - 1), sphere | 14.7% rms | simpleFoam, laminar |
+| [Friction in curved pipes, laminar, Dean number 18 to 362](cases/keulegan-beij-curved-pipe/) | Keulegan (1937) | Friction ratio of curved to straight pipe, Dean 18 to 362 | 1.1% rms | simpleFoam, laminar, fully developed (axisymmetric about the coil axis) |
+| [Sand-roughened pipes, r/k from 15 to 507](cases/nikuradse-rough-pipe/) | Nikuradse (1933) | Resistance factor relative to each measured value, all six roughnesses | 12.2% rms | simpleFoam, k-omega SST with rough wall functions, fully developed pipe |
+| [Vortex shedding frequency of a circular cylinder, Re 48 to 125](cases/roshko-cylinder-strouhal/) | Roshko (1954) | Strouhal number, Re 50 to 122 | 2.3% rms | pimpleFoam, laminar, two-dimensional |
+| [Smooth pipe, Re 3e4 to 3.5e7 (Princeton Superpipe)](cases/superpipe-smooth-pipe/) | Zagarola (1998) | Friction factor relative to each measured value, Re 3.2e4 to 3.5e7 | 3.6% rms | simpleFoam, k-omega SST to the wall, fully developed pipe |
+| [Standing vortices behind a circular cylinder, Re 7 to 41](cases/taneda-cylinder-wake/) | Taneda (1955) | Standing vortex length s/d, Re 7 to 41 | 2.4% rms | simpleFoam, laminar, two-dimensional |
+| [Vortex ring behind a sphere, Re 26 to 190](cases/taneda-sphere-wake/) | Taneda (1956) | Vortex ring length s/d, Re 26 to 190 | 5.3% rms | simpleFoam, laminar, axisymmetric |
+| [Laminar flow through a square S-duct, Re 790](cases/taylor-s-duct/) | Taylor (1982) | Streamwise velocity, station 4 (9 degrees into the second bend) | 9.4% rms | simpleFoam, laminar, steady |
+| [Laminar flow round a 90 degree square bend, Re 790](cases/taylor-square-bend/) | Taylor (1981) | Streamwise velocity, 60 degrees | 8.5% rms | simpleFoam, laminar, steady |
+| [Drag of a circular cylinder, Re 4 to 162](cases/wieselsberger-cylinder-drag/) | Wieselsberger (1922) | Drag coefficient relative to each measured point, Re 4.1 to 162 | 7.2% rms | simpleFoam and pimpleFoam, laminar, two-dimensional |
+
+## Turbulent boundary layers and separation
+
+| Case | Paper | Quantity | Difference | Solved with |
+|---|---|---|---|---|
+| [NACA 4412 trailing-edge separation near maximum lift](cases/coles-wadcock-naca4412/) | Coles (1979) | Surface pressure, both surfaces | 2.5% rms | simpleFoam, k-omega SST |
+| [Plane turbulent mixing layer behind a splitter plate](cases/delville-mixing-layer/) | Delville (1989) | Vorticity thickness at x = 950 mm | +3.8% | simpleFoam, k-omega SST |
+| [Axisymmetric boundary layer separating under an adverse pressure gradient](cases/driver-cs0/) | Driver (1991) | Wall pressure coefficient | 3.4% rms | simpleFoam, k-omega SST |
+| [Backward-facing step, turbulent](cases/driver-seegmiller-step/) | Driver (1985) | Reattachment length | +2.8% | simpleFoam, k-omega SST |
+| [NASA wall-mounted hump, no flow control](cases/greenblatt-hump/) | Greenblatt (2006) | Reattachment | +14.7% | simpleFoam, k-omega SST |
+| [NACA 0012 surface pressure at 0, 10 and 15 degrees](cases/gregory-oreilly-naca0012/) | Gregory (1970) | Upper-surface pressure, 10 degrees | 2.8% rms | simpleFoam, k-omega SST |
+| [NACA 0012 lift and drag, Re 6 million, tripped](cases/ladson-naca0012/) | Ladson (1988) | Lift coefficient at 10 degrees | +0.2% | simpleFoam, k-omega SST |
+| [Near wake of a 10% thick airfoil](cases/nakayama-wake/) | Nakayama (1985) | Lowest wake velocity, seven stations | 2.2% rms | simpleFoam, k-omega SST |
+| [Boundary layer through a 30 degree convex bend](cases/smits-convex-bend/) | Smits (1979) | Friction on the convex wall | 4.2% rms | simpleFoam, k-omega SST |
+| [Flat plate turbulent boundary layer at 33 m/s](cases/wieghardt-flat-plate/) | Wieghardt (1951) | Friction coefficient, 23 stations | 6.6% rms | simpleFoam, k-omega SST |

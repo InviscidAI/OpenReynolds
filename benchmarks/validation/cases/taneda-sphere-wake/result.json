@@ -1,0 +1,277 @@
+{
+ "case": {
+  "slug": "taneda-sphere-wake",
+  "title": "Vortex ring behind a sphere, Re 26 to 190",
+  "family": "Laminar flow, wakes and pipes",
+  "kind": "experiment",
+  "paper": {
+   "authors": "Taneda, S.",
+   "year": 1956,
+   "title": "Studies on Wake Vortices (III): Experimental Investigation of the Wake behind a Sphere at Low Reynolds Numbers",
+   "journal": "Reports of Research Institute for Applied Mechanics, Kyushu University 4(16), 99-105",
+   "doi": "10.5109/7160850"
+  },
+  "reference": {
+   "url": "https://catalog.lib.kyushu-u.ac.jp/opac_download_md/7160850/0416_p099.pdf",
+   "how": "Paper read (Kyushu University repository, copy held by the Internet Archive). The points of Fig. 2, vortex ring length against log R, digitised from a 400 dpi render of the page; about 0.8% in R and 0.005 in s/d. Points hidden under others are not included.",
+   "primary_read": true,
+   "retrieved": "2026-12-01"
+  },
+  "conditions": {
+   "Re (diameter)": "26 to 190",
+   "Sphere": "9.5 to 19.8 mm ball bearings towed in still water",
+   "Blockage": "below 1/190, solved unbounded",
+   "Flow": "axisymmetric and steady assumed; the paper reports a slow pulsation above Re 130"
+  },
+  "solver": "simpleFoam",
+  "model": "laminar, axisymmetric",
+  "what": "Length of the standing vortex ring behind a sphere against Reynolds number."
+ },
+ "run": {
+  "wall_s": 1259,
+  "cores": 8,
+  "where": "modal",
+  "image": "ghcr.io/inviscidai/reynolds-workspace:2512",
+  "rc": 0
+ },
+ "meta": {
+  "cells": 34200,
+  "far_radius_d": 60,
+  "mesh_ok": true,
+  "residuals": {
+   "c110": {
+    "Ux": 8.300336371e-12,
+    "Uy": 1.726044437e-11,
+    "Uz": 0.003395823737,
+    "p": 1.009315672e-09
+   },
+   "f110": {
+    "Ux": 1.26260033e-09,
+    "Uy": 2.052896727e-09,
+    "Uz": 0.01534004169,
+    "p": 3.79808717e-08
+   },
+   "f130": {
+    "Ux": 1.148399773e-09,
+    "Uy": 1.633464731e-09,
+    "Uz": 0.01360285685,
+    "p": 3.079178174e-08
+   },
+   "f160": {
+    "Ux": 1.254262815e-09,
+    "Uy": 1.491884694e-09,
+    "Uz": 0.01643076129,
+    "p": 3.311638996e-08
+   },
+   "f190": {
+    "Ux": 5.062124834e-11,
+    "Uy": 8.63609186e-11,
+    "Uz": 0.03430493993,
+    "p": 1.377398201e-09
+   },
+   "f26": {
+    "Ux": 3.395961265e-11,
+    "Uy": 9.667426107e-10,
+    "Uz": 0.02656924418,
+    "p": 3.613438283e-09
+   },
+   "f30": {
+    "Ux": 1.901635818e-09,
+    "Uy": 4.870072739e-09,
+    "Uz": 0.02488616703,
+    "p": 1.005993244e-07
+   },
+   "f35": {
+    "Ux": 9.887972625e-10,
+    "Uy": 2.485915264e-09,
+    "Uz": 0.02317310273,
+    "p": 4.302604159e-08
+   },
+   "f40": {
+    "Ux": 6.913299264e-10,
+    "Uy": 1.628725861e-09,
+    "Uz": 0.02166274528,
+    "p": 2.704291311e-08
+   },
+   "f50": {
+    "Ux": 1.89086352e-09,
+    "Uy": 3.375706921e-09,
+    "Uz": 0.01789440557,
+    "p": 7.252365942e-08
+   },
+   "f60": {
+    "Ux": 4.323231974e-10,
+    "Uy": 9.173039669e-10,
+    "Uz": 0.01755514202,
+    "p": 2.202445545e-08
+   },
+   "f75": {
+    "Ux": 1.492390623e-09,
+    "Uy": 2.590655757e-09,
+    "Uz": 0.01804578118,
+    "p": 5.08164659e-08
+   },
+   "f90": {
+    "Ux": 1.519683787e-09,
+    "Uy": 2.32324287e-09,
+    "Uz": 0.01573910168,
+    "p": 4.746787335e-08
+   },
+   "m110": {
+    "Ux": 8.802848503e-12,
+    "Uy": 3.646213414e-11,
+    "Uz": 0.005538496015,
+    "p": 7.400806844e-10
+   }
+  },
+  "solver_version": "OpenFOAM v2512"
+ },
+ "metrics": [
+  {
+   "name": "Vortex ring length s/d, Re 26 to 190",
+   "kind": "profile",
+   "points": 30,
+   "dropped": 2,
+   "rms": 0.06073364480330695,
+   "rms_pct": 5.35,
+   "scale": 1.1355,
+   "scale_name": "longest measured ring, s/d",
+   "note": "Three grids at Re 110: 7,200 cells 0.9290, 15,600 cells 0.9353, 34,200 cells 0.9379",
+   "headline": true
+  },
+  {
+   "name": "Vortex ring length s/d, Re up to 130 (no pulsation reported)",
+   "kind": "profile",
+   "points": 26,
+   "dropped": 1,
+   "rms": 0.041176808659342395,
+   "rms_pct": 3.63,
+   "scale": 1.1355,
+   "scale_name": "longest measured ring, s/d"
+  },
+  {
+   "name": "Reynolds number where the ring first appears",
+   "ours": 20.503955609896877,
+   "ref": 24.0,
+   "unit": "",
+   "error_pct": -14.57,
+   "note": "Paper: about 24, read by its author off the same figure; ours extrapolated from the three lowest Re"
+  }
+ ],
+ "panels": [
+  {
+   "title": "Vortex ring length",
+   "x": "Re",
+   "y": "s/d",
+   "exp": [
+    {
+     "label": "Taneda 1956",
+     "x": [
+      25.949,
+      26.773,
+      28.612,
+      30.103,
+      32.297,
+      33.848,
+      35.473,
+      37.176,
+      38.809,
+      42.792,
+      46.271,
+      48.873,
+      52.027,
+      57.142,
+      61.788,
+      65.775,
+      69.746,
+      73.956,
+      80.912,
+      82.831,
+      88.868,
+      94.602,
+      102.69,
+      105.13,
+      115.92,
+      118.21,
+      123.4,
+      133.43,
+      140.38,
+      157.23,
+      176.79,
+      190.42
+     ],
+     "y": [
+      0.078975,
+      0.072572,
+      0.11953,
+      0.15368,
+      0.18143,
+      0.22839,
+      0.24973,
+      0.28602,
+      0.28175,
+      0.36713,
+      0.42903,
+      0.44397,
+      0.48453,
+      0.55283,
+      0.56777,
+      0.64674,
+      0.66169,
+      0.69797,
+      0.72785,
+      0.77695,
+      0.83885,
+      0.86446,
+      0.90502,
+      0.9285,
+      0.96265,
+      1.0181,
+      1.0203,
+      1.0843,
+      1.0416,
+      1.1121,
+      1.1142,
+      1.1355
+     ]
+    }
+   ],
+   "sim": [
+    {
+     "label": "ours, laminar",
+     "x": [
+      26.0,
+      30.0,
+      35.0,
+      40.0,
+      50.0,
+      60.0,
+      75.0,
+      90.0,
+      110.0,
+      130.0,
+      160.0,
+      190.0
+     ],
+     "y": [
+      0.085387,
+      0.14477,
+      0.2154,
+      0.28168,
+      0.40318,
+      0.51223,
+      0.65776,
+      0.78646,
+      0.93792,
+      1.0709,
+      1.2422,
+      1.3852
+     ]
+    }
+   ],
+   "logx": true
+  }
+ ],
+ "summary": "The vortex ring behind the sphere is within 5.35% RMS of the longest measured ring over 30 measured points (3.63% up to Re 130), on 34,200 cells.",
+ "difference": "Above Re 130 the experiment saw the ring pulsate and stop growing near s/d = 1.1, which an axisymmetric steady run cannot show. Below that the digitising error (0.005 in s/d) and the sphere's wire support are the parts known; the rest is not established."
+}

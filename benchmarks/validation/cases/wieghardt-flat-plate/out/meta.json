@@ -1,0 +1,17 @@
+{
+ "cells": 98304,
+ "checkmesh_flags": [
+  "High aspect ratio cells found, Max aspect ratio: 37310.04306"
+ ],
+ "iterations": 14000,
+ "mass_error": 5.192030579e-08,
+ "mesh_ok": false,
+ "residuals": {
+  "Ux": 1.352441112e-06,
+  "Uy": 8.002812619e-05,
+  "k": 3.218982202e-06,
+  "omega": 7.009387277e-10,
+  "p": 6.974409849e-06
+ },
+ "solver_version": "OpenFOAM v2512"
+}

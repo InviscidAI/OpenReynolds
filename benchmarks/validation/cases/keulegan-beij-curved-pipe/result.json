@@ -1,0 +1,412 @@
+{
+ "case": {
+  "slug": "keulegan-beij-curved-pipe",
+  "title": "Friction in curved pipes, laminar, Dean number 18 to 362",
+  "family": "Laminar flow, wakes and pipes",
+  "kind": "experiment",
+  "paper": {
+   "authors": "Keulegan, G. H. and Beij, K. H.",
+   "year": 1937,
+   "title": "Pressure Losses for Fluid Flow in Curved Pipes",
+   "journal": "Journal of Research of the National Bureau of Standards 18, 89-114 (RP965)",
+   "doi": "10.6028/jres.018.039"
+  },
+  "reference": {
+   "url": "https://nvlpubs.nist.gov/nistpubs/jres/18/jresv18n1p89_a1b.pdf",
+   "how": "Paper read. Fig. 4, developed-flow friction ratio against Re (d/D)^0.5 for four curvatures, digitised from a 350 dpi render: about 0.6 in the abscissa and 0.003 in the ratio. The table in the paper gives a fitted constant, not these points.",
+   "primary_read": true,
+   "retrieved": "2026-12-01"
+  },
+  "conditions": {
+   "Dean number Re (d/D)^0.5": "18 to 362",
+   "Curvature d/D": "2.6e-4 to 43e-4; solved at 43e-4, checked at 22.4e-4",
+   "Flow": "fully developed, laminar, water in smooth 9.5 mm brass pipe"
+  },
+  "solver": "simpleFoam",
+  "model": "laminar, fully developed (axisymmetric about the coil axis)",
+  "what": "Friction of a curved pipe over that of a straight one, against Dean number."
+ },
+ "run": {
+  "wall_s": 681,
+  "cores": 8,
+  "where": "modal",
+  "image": "ghcr.io/inviscidai/reynolds-workspace:2512",
+  "rc": 0
+ },
+ "meta": {
+  "cells": 4608,
+  "mesh_ok": true,
+  "residuals": {
+   "c_43.0_260_2.04": {
+    "Ux": 2.016995181e-10,
+    "Uy": 8.357548818e-11,
+    "Uz": 3.367337781e-12,
+    "p": 3.400819006e-10
+   },
+   "f_0.001_0.5_1": {
+    "Ux": 2.062542488e-08,
+    "Uy": 1.893415033e-08,
+    "Uz": 6.673720801e-09,
+    "p": 1.855016421e-08
+   },
+   "f_22.4_100_1.48": {
+    "Ux": 2.723676575e-11,
+    "Uy": 3.794828641e-12,
+    "Uz": 1.492287952e-12,
+    "p": 6.5346324e-10
+   },
+   "f_22.4_215_1.9": {
+    "Ux": 7.099798545e-11,
+    "Uy": 1.791702325e-11,
+    "Uz": 1.107468269e-12,
+    "p": 6.610471198e-10
+   },
+   "f_22.4_45_1.2": {
+    "Ux": 1.230338597e-11,
+    "Uy": 3.076477388e-12,
+    "Uz": 2.130704032e-12,
+    "p": 9.867497959e-10
+   },
+   "f_43.0_100_1.48": {
+    "Ux": 1.647693641e-11,
+    "Uy": 2.803258055e-12,
+    "Uz": 1.700362835e-12,
+    "p": 8.3740524e-10
+   },
+   "f_43.0_130_1.61": {
+    "Ux": 2.552700637e-11,
+    "Uy": 4.4563963e-12,
+    "Uz": 1.263090025e-12,
+    "p": 8.413552915e-10
+   },
+   "f_43.0_170_1.75": {
+    "Ux": 6.42339561e-11,
+    "Uy": 1.246354614e-11,
+    "Uz": 1.592099911e-12,
+    "p": 1.177703865e-09
+   },
+   "f_43.0_18_1.02": {
+    "Ux": 2.868339601e-10,
+    "Uy": 2.352658528e-10,
+    "Uz": 9.0950613e-11,
+    "p": 1.193378021e-09
+   },
+   "f_43.0_215_1.9": {
+    "Ux": 5.650891441e-11,
+    "Uy": 1.500138912e-11,
+    "Uz": 1.249778572e-12,
+    "p": 6.380072695e-10
+   },
+   "f_43.0_25_1.06": {
+    "Ux": 1.140425461e-11,
+    "Uy": 7.207958805e-12,
+    "Uz": 4.93070951e-12,
+    "p": 9.850591793e-10
+   },
+   "f_43.0_260_2.04": {
+    "Ux": 2.456518497e-11,
+    "Uy": 1.14118621e-11,
+    "Uz": 2.338343244e-12,
+    "p": 1.102465166e-09
+   },
+   "f_43.0_310_2.19": {
+    "Ux": 7.139651129e-11,
+    "Uy": 1.14729775e-11,
+    "Uz": 9.072931279e-13,
+    "p": 2.335336014e-10
+   },
+   "f_43.0_35_1.13": {
+    "Ux": 2.599056304e-11,
+    "Uy": 5.057853359e-12,
+    "Uz": 3.262908503e-12,
+    "p": 5.762870587e-10
+   },
+   "f_43.0_365_2.34": {
+    "Ux": 6.653449188e-11,
+    "Uy": 1.152949635e-11,
+    "Uz": 1.253674588e-12,
+    "p": 2.068204245e-10
+   },
+   "f_43.0_45_1.2": {
+    "Ux": 1.418769578e-11,
+    "Uy": 3.123402654e-12,
+    "Uz": 2.833484392e-12,
+    "p": 1.057216404e-09
+   },
+   "f_43.0_60_1.28": {
+    "Ux": 2.511169911e-11,
+    "Uy": 3.468106229e-12,
+    "Uz": 2.485032931e-12,
+    "p": 4.476732021e-10
+   },
+   "f_43.0_80_1.39": {
+    "Ux": 1.960323894e-11,
+    "Uy": 2.862822204e-12,
+    "Uz": 2.151995497e-12,
+    "p": 5.519318257e-10
+   },
+   "m_43.0_260_2.04": {
+    "Ux": 5.996745902e-11,
+    "Uy": 2.499132062e-11,
+    "Uz": 7.883835376e-12,
+    "p": 9.022817623e-10
+   }
+  },
+  "solver_version": "OpenFOAM v2512",
+  "straight_pipe_check": 1.001130010638834
+ },
+ "metrics": [
+  {
+   "name": "Friction ratio of curved to straight pipe, Dean 18 to 362",
+   "kind": "profile",
+   "points": 52,
+   "dropped": 1,
+   "rms": 0.016608622635494938,
+   "rms_pct": 1.15,
+   "scale": 1.449260377358491,
+   "scale_name": "mean measured ratio",
+   "note": "Three grids near Dean 260: 800 cells 2.0606 at 257.4, 2,048 cells 2.0429 at 259.6, 4,608 cells 2.0427 at 259.7; a straight pipe by the same method gives 1.00113 (exact: 1)",
+   "headline": true
+  },
+  {
+   "name": "Friction ratio, d/D = 2.62e-4",
+   "kind": "profile",
+   "points": 13,
+   "dropped": 1,
+   "rms": 0.013756496924739653,
+   "rms_pct": 0.95,
+   "scale": 1.449260377358491,
+   "scale_name": "mean measured ratio"
+  },
+  {
+   "name": "Friction ratio, d/D = 4.97e-4",
+   "kind": "profile",
+   "points": 14,
+   "dropped": 0,
+   "rms": 0.01943744113828797,
+   "rms_pct": 1.34,
+   "scale": 1.449260377358491,
+   "scale_name": "mean measured ratio"
+  },
+  {
+   "name": "Friction ratio, d/D = 22.4e-4",
+   "kind": "profile",
+   "points": 14,
+   "dropped": 0,
+   "rms": 0.009224424429001513,
+   "rms_pct": 0.64,
+   "scale": 1.449260377358491,
+   "scale_name": "mean measured ratio"
+  },
+  {
+   "name": "Friction ratio, d/D = 43.0e-4",
+   "kind": "profile",
+   "points": 11,
+   "dropped": 0,
+   "rms": 0.02216306622221812,
+   "rms_pct": 1.53,
+   "scale": 1.449260377358491,
+   "scale_name": "mean measured ratio"
+  },
+  {
+   "name": "Friction ratio at Dean 363",
+   "ours": 2.3331372919838764,
+   "ref": 2.3121,
+   "unit": "",
+   "error_pct": 0.91
+  }
+ ],
+ "panels": [
+  {
+   "title": "Friction in a curved pipe",
+   "x": "Re (d/D)^0.5",
+   "y": "lambda_c / lambda_s",
+   "exp": [
+    {
+     "label": "d/D = 2.62e-4",
+     "x": [
+      17.953,
+      17.638,
+      20.787,
+      24.567,
+      28.661,
+      28.661,
+      32.126,
+      32.126,
+      36.85,
+      40.945,
+      46.299,
+      58.268,
+      62.992,
+      65.512
+     ],
+     "y": [
+      1.0061,
+      1.0148,
+      1.036,
+      1.0646,
+      1.0833,
+      1.0932,
+      1.1169,
+      1.1281,
+      1.1555,
+      1.1904,
+      1.2165,
+      1.2887,
+      1.3037,
+      1.3298
+     ]
+    },
+    {
+     "label": "d/D = 4.97e-4",
+     "x": [
+      23.307,
+      27.717,
+      35.906,
+      39.685,
+      45.039,
+      42.52,
+      58.268,
+      71.811,
+      78.74,
+      88.819,
+      101.42,
+      111.81,
+      113.07,
+      119.69
+     ],
+     "y": [
+      1.0596,
+      1.092,
+      1.1256,
+      1.153,
+      1.1904,
+      1.1979,
+      1.3174,
+      1.3522,
+      1.3808,
+      1.4331,
+      1.4803,
+      1.5214,
+      1.5426,
+      1.54
+     ]
+    },
+    {
+     "label": "d/D = 22.4e-4",
+     "x": [
+      33.701,
+      44.094,
+      52.283,
+      56.063,
+      71.811,
+      83.465,
+      94.488,
+      102.68,
+      120.31,
+      149.61,
+      170.39,
+      187.09,
+      205.35,
+      234.33
+     ],
+     "y": [
+      1.1431,
+      1.2178,
+      1.2564,
+      1.2925,
+      1.3622,
+      1.4057,
+      1.4567,
+      1.4965,
+      1.565,
+      1.6844,
+      1.7453,
+      1.8175,
+      1.8759,
+      1.9754
+     ]
+    },
+    {
+     "label": "d/D = 43.0e-4",
+     "x": [
+      58.898,
+      140.16,
+      162.52,
+      193.39,
+      215.12,
+      232.76,
+      252.6,
+      276.85,
+      299.53,
+      324.72,
+      362.52
+     ],
+     "y": [
+      1.2551,
+      1.6408,
+      1.7105,
+      1.8286,
+      1.8858,
+      1.9592,
+      2.0301,
+      2.0884,
+      2.1618,
+      2.2301,
+      2.3121
+     ]
+    }
+   ],
+   "sim": [
+    {
+     "label": "ours, d/D = 43e-4",
+     "x": [
+      17.811,
+      24.635,
+      34.406,
+      44.365,
+      59.071,
+      79.555,
+      99.618,
+      129.87,
+      168.79,
+      212.92,
+      259.66,
+      309.96,
+      365.01
+     ],
+     "y": [
+      1.0308,
+      1.0757,
+      1.1495,
+      1.2172,
+      1.3001,
+      1.3978,
+      1.4857,
+      1.6116,
+      1.7626,
+      1.9185,
+      2.0427,
+      2.1903,
+      2.3399
+     ]
+    },
+    {
+     "label": "ours, d/D = 22.4e-4",
+     "x": [
+      44.382,
+      99.659,
+      213.01
+     ],
+     "y": [
+      1.2167,
+      1.4851,
+      1.9177
+     ]
+    }
+   ]
+  }
+ ],
+ "summary": "The friction of a curved pipe over that of a straight one is within 1.15% RMS of the measurements over 52 points from Dean number 18 to 362.",
+ "difference": "Grid changes and the choice of curvature are far below the difference. The bent test pipes were slightly oval and the readings are off a figure; what each contributes is not established."
+}

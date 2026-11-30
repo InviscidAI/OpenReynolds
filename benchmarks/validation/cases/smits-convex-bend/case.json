@@ -1,0 +1,27 @@
+{
+  "slug": "smits-convex-bend",
+  "title": "Boundary layer through a 30 degree convex bend",
+  "family": "Turbulent boundary layers and separation",
+  "kind": "experiment",
+  "paper": {
+    "authors": "Smits, A. J., Young, S. T. B. and Bradshaw, P.",
+    "year": 1979,
+    "title": "The Effect of Short Regions of High Surface Curvature on Turbulent Boundary Layers",
+    "journal": "Journal of Fluid Mechanics 94(2), 209-242",
+    "doi": "10.1017/S0022112079001002"
+  },
+  "reference": {
+    "url": "https://tmbwg.github.io/turbmodels/smitscurve_val.html",
+    "how": "Smits_curvature_expdata_reworked2012.dat from NASA's Turbulence Modeling Resource: the data corrected in 2012 with the original author. Friction is on Uref = 31.9 m/s, the speed at the contraction exit, as converted in that file. Cp in the file is relative to the pressure upstream of the contraction, and the file gives about -0.07 at the contraction exit, so our Cp is referenced to the inlet mean pressure and shifted by -0.07. The inlet speed is Uref. The grid and the upstream run length are NASA's (513x193).",
+    "primary_read": false,
+    "retrieved": "2026-12-01"
+  },
+  "conditions": {
+    "Re (Uref, 1 m)": "2,100,000",
+    "Bend": "30 degrees, inner radius 0.127 m, duct height 0.127 m",
+    "Mach (experiment)": "0.093, solved incompressible and two-dimensional"
+  },
+  "solver": "simpleFoam",
+  "model": "k-omega SST",
+  "what": "Wall friction, pressure and velocity profiles on the convex wall, before and after the bend."
+}

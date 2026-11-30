@@ -1,0 +1,30 @@
+# NASA Turbulence Modeling Resource, https://tmbwg.github.io/turbmodels/axiswblim7_val.html, qw_exp.dat
+# surface distance from the start of the flare in cm; value over its own upstream level (taken at S = -6 cm); repeated rows removed
+S_cm,q
+-12.06,0.98
+-10.8,1.05
+-9.52,1.06
+-8.26,1.02
+-6.98,1.03
+-5.73,1
+-4.44,1.03
+-3.18,1.01
+-1.9,0.99
+-0.64,0.86
+1.1,4.79
+1.6,4.17
+2.1,4.99
+2.6,5.27
+3.1,5.94
+3.6,5.74
+4.6,6.04
+5.1,7.99
+6.1,8.59
+7.1,8.74
+8.1,8.64
+9.1,8.77
+10.1,9.18
+12.1,9.68
+13.1,9.59
+14.1,9.36
+15.1,8.55

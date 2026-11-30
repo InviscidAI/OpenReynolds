@@ -890,8 +890,8 @@ def exact_check(panels: int = 160) -> int:
     # efficiency near 0.94 on a square tip and the mode convergence below say together.
     ok = 0.90 <= efficiency <= 1.0
     bad += not ok
-    print(f"  {'ok  ' if ok else 'FAIL'}  span efficiency {efficiency:.4f} against the "
-          f"elliptic {elliptic:.6f} (square tip, expected 0.90 to 1.00)")
+    print(f"  {'ok  ' if ok else 'FAIL'}  span efficiency {efficiency:.4f}, against an "
+          f"elliptic induced drag of {elliptic:.6f} (square tip, expected 0.90 to 1.00)")
 
     # Mode convergence: the answer must not move with the number of Fourier modes.
     coarse = lifting_line(5.0, slope["per_radian"], slope["zero_lift_alpha_deg"],

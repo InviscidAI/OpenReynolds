@@ -1,0 +1,27 @@
+{
+ "slug": "hudson-wavy-wall",
+ "title": "Turbulent channel flow over a wavy wall",
+ "family": "Internal, transitional and free-shear flow",
+ "kind": "experiment",
+ "paper": {
+  "authors": "Hudson, J. D., Dykhno, L. and Hanratty, T. J.",
+  "year": 1996,
+  "title": "Turbulence production in flow over a wavy wall",
+  "journal": "Experiments in Fluids 20, 257-265"
+ },
+ "reference": {
+  "url": "http://cfd.mace.manchester.ac.uk/ercoftac/doku.php?id=cases:case076",
+  "how": "Laser-Doppler profiles at ten stations of one wave as distributed by the ERCOFTAC Classic Collection, case 076 (xlam00.dat to xlam09.dat), copied and divided by the half height and the bulk velocity the readme gives. Wall friction velocity 1.29 cm/s from the same readme.",
+  "primary_read": false,
+  "retrieved": "2026-12-01"
+ },
+ "conditions": {
+  "Re (bulk velocity of the lower half, half height)": "3,380",
+  "Wave": "amplitude 0.05 wavelengths, wavelength equal to the channel height",
+  "Domain": "one wavelength, periodic",
+  "Forcing": "mean velocity held, viscosity set so that the lower half has the measured Reynolds number"
+ },
+ "solver": "simpleFoam",
+ "model": "k-omega SST, resolved to the wall",
+ "what": "Velocity profiles and drag over a wavy wall with separation in the troughs."
+}

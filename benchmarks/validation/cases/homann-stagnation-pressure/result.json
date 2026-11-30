@@ -1,0 +1,521 @@
+{
+ "case": {
+  "slug": "homann-stagnation-pressure",
+  "title": "Viscous rise of stagnation pressure, sphere and cylinder",
+  "family": "Laminar flow, wakes and pipes",
+  "kind": "experiment",
+  "paper": {
+   "authors": "Homann, F.",
+   "year": 1936,
+   "title": "The Effect of High Viscosity on the Flow Around a Cylinder and Around a Sphere",
+   "journal": "ZAMM 16(3), 153-164; translated as NACA Technical Memorandum 1334 (1952)",
+   "doi": "10.1002/zamm.19360160304"
+  },
+  "reference": {
+   "url": "https://ntrs.nasa.gov/citations/19930093896",
+   "how": "Translation read (NTRS scan, copy held by the Internet Archive). Test points of Fig. 9 (sphere) and Fig. 10 (cylinder), eps = Re (cp0 - 1) against log Re, digitised from a 350 dpi render against the printed gridlines: about 3% in Re and 0.03 in eps. The author corrected for tunnel walls and hole size.",
+   "primary_read": true,
+   "retrieved": "2026-12-01"
+  },
+  "conditions": {
+   "Re (radius)": "1.6 to 116",
+   "Experiment": "port at the front of a sphere or cylinder in an oil tunnel",
+   "Solved": "unbounded, steady; the cylinder as a symmetric half, so shedding above Re 23 on the radius is left out"
+  },
+  "solver": "simpleFoam",
+  "model": "laminar",
+  "what": "Pressure at the front stagnation point above the inviscid value, against Reynolds number."
+ },
+ "run": {
+  "wall_s": 1097,
+  "cores": 8,
+  "where": "modal",
+  "image": "ghcr.io/inviscidai/reynolds-workspace:2512",
+  "rc": 0
+ },
+ "meta": {
+  "cells": 34200,
+  "mesh_ok": true,
+  "residuals": {
+   "cc20": {
+    "Ux": 7.282073829e-08,
+    "Uy": 9.732958001e-08,
+    "p": 5.46394276e-08
+   },
+   "cf1": {
+    "Ux": 6.440158437e-08,
+    "Uy": 9.995621032e-08,
+    "p": 2.252310987e-08
+   },
+   "cf1.6": {
+    "Ux": 6.371951401e-08,
+    "Uy": 9.977996488e-08,
+    "p": 1.773436798e-08
+   },
+   "cf120": {
+    "Ux": 6.669215741e-09,
+    "Uy": 9.487109956e-09,
+    "p": 9.932027761e-08
+   },
+   "cf14": {
+    "Ux": 7.418153581e-08,
+    "Uy": 9.97048897e-08,
+    "p": 1.735171518e-08
+   },
+   "cf2.5": {
+    "Ux": 6.414124563e-08,
+    "Uy": 9.903654391e-08,
+    "p": 1.532378305e-08
+   },
+   "cf20": {
+    "Ux": 6.120335693e-08,
+    "Uy": 7.791757485e-08,
+    "p": 2.700327193e-07
+   },
+   "cf35": {
+    "Ux": 4.509930125e-08,
+    "Uy": 4.307115175e-08,
+    "p": 1.664450459e-07
+   },
+   "cf4": {
+    "Ux": 6.650542885e-08,
+    "Uy": 9.974176896e-08,
+    "p": 1.411469392e-08
+   },
+   "cf6": {
+    "Ux": 6.868909504e-08,
+    "Uy": 9.971070288e-08,
+    "p": 1.417977723e-08
+   },
+   "cf60": {
+    "Ux": 6.314398006e-08,
+    "Uy": 6.189077387e-08,
+    "p": 3.487319217e-07
+   },
+   "cf9": {
+    "Ux": 7.025947378e-08,
+    "Uy": 9.934602176e-08,
+    "p": 1.522687856e-08
+   },
+   "cm20": {
+    "Ux": 7.456925063e-08,
+    "Uy": 9.8483598e-08,
+    "p": 3.250561708e-08
+   },
+   "sc20": {
+    "Ux": 1.391868036e-11,
+    "Uy": 1.443947259e-10,
+    "Uz": 0.02950591296,
+    "p": 5.827710375e-10
+   },
+   "sf1": {
+    "Ux": 3.942404314e-07,
+    "Uy": 2.643664292e-06,
+    "Uz": 0.04046636129,
+    "p": 2.945348656e-06
+   },
+   "sf1.6": {
+    "Ux": 9.720294918e-08,
+    "Uy": 5.774126493e-07,
+    "Uz": 0.03451815828,
+    "p": 2.834145315e-06
+   },
+   "sf14": {
+    "Ux": 7.333006122e-10,
+    "Uy": 1.448452869e-09,
+    "Uz": 0.0138012963,
+    "p": 3.30136347e-08
+   },
+   "sf2.5": {
+    "Ux": 1.685498888e-08,
+    "Uy": 9.001827671e-08,
+    "Uz": 0.03041253257,
+    "p": 1.879001097e-07
+   },
+   "sf20": {
+    "Ux": 2.636809816e-10,
+    "Uy": 6.865828693e-10,
+    "Uz": 0.01306551723,
+    "p": 1.06165829e-08
+   },
+   "sf30": {
+    "Ux": 2.397892251e-10,
+    "Uy": 4.043017823e-10,
+    "Uz": 0.01012735845,
+    "p": 8.101512171e-09
+   },
+   "sf4": {
+    "Ux": 1.96916101e-09,
+    "Uy": 9.088394767e-09,
+    "Uz": 0.02647919205,
+    "p": 8.330408562e-08
+   },
+   "sf45": {
+    "Ux": 1.046081221e-10,
+    "Uy": 1.945752486e-10,
+    "Uz": 0.009245697488,
+    "p": 3.207953713e-09
+   },
+   "sf6": {
+    "Ux": 1.394664928e-10,
+    "Uy": 6.157445755e-10,
+    "Uz": 0.02094125027,
+    "p": 1.103297798e-09
+   },
+   "sf65": {
+    "Ux": 3.172984414e-11,
+    "Uy": 7.280314623e-11,
+    "Uz": 0.007250975751,
+    "p": 9.348634825e-10
+   },
+   "sf9": {
+    "Ux": 6.70661907e-10,
+    "Uy": 2.080951058e-09,
+    "Uz": 0.01818558001,
+    "p": 5.024450261e-08
+   },
+   "sm20": {
+    "Ux": 7.001744934e-12,
+    "Uy": 3.278707739e-11,
+    "Uz": 0.009142503336,
+    "p": 8.840161827e-10
+   }
+  },
+  "solver_version": "OpenFOAM v2512"
+ },
+ "metrics": [
+  {
+   "name": "eps = Re (cp0 - 1), sphere",
+   "kind": "profile",
+   "points": 11,
+   "dropped": 1,
+   "rms": 0.8121716313547964,
+   "rms_pct": 14.65,
+   "scale": 5.54445,
+   "scale_name": "mean measured eps",
+   "note": "Three grids at Re 20, eps: 7,200 cells 4.8988, 15,600 cells 4.9140, 34,200 cells 4.9042",
+   "headline": true
+  },
+  {
+   "name": "Mean of eps over the measured points, sphere",
+   "ours": 4.722803540558917,
+   "ref": 5.494954545454546,
+   "unit": "",
+   "error_pct": -14.05
+  },
+  {
+   "name": "Stagnation pressure coefficient, sphere",
+   "kind": "profile",
+   "points": 11,
+   "dropped": 1,
+   "rms": 0.20288676737523598,
+   "rms_pct": 20.29,
+   "scale": 1.0,
+   "scale_name": "dynamic pressure"
+  },
+  {
+   "name": "eps = Re (cp0 - 1), cylinder",
+   "kind": "profile",
+   "points": 10,
+   "dropped": 0,
+   "rms": 0.9274380429250442,
+   "rms_pct": 25.05,
+   "scale": 3.7030700000000003,
+   "scale_name": "mean measured eps",
+   "note": "Three grids at Re 20, eps: 7,200 cells 2.8693, 15,600 cells 2.9195, 34,200 cells 2.9481"
+  },
+  {
+   "name": "Mean of eps over the measured points, cylinder",
+   "ours": 2.8685800610514276,
+   "ref": 3.7030700000000003,
+   "unit": "",
+   "error_pct": -22.54
+  },
+  {
+   "name": "Stagnation pressure coefficient, cylinder",
+   "kind": "profile",
+   "points": 10,
+   "dropped": 0,
+   "rms": 0.18280942847150355,
+   "rms_pct": 18.28,
+   "scale": 1.0,
+   "scale_name": "dynamic pressure"
+  }
+ ],
+ "panels": [
+  {
+   "title": "Viscous excess, sphere",
+   "x": "Re on the radius",
+   "y": "Re (cp0 - 1)",
+   "exp": [
+    {
+     "label": "Homann 1936",
+     "x": [
+      1.6534,
+      5.0921,
+      6.9037,
+      8.8772,
+      13.183,
+      16.853,
+      23.263,
+      23.263,
+      28.84,
+      33.625,
+      62.135,
+      70.253
+     ],
+     "y": [
+      4.8148,
+      5.2444,
+      5.3037,
+      5.0519,
+      5.4963,
+      5.4519,
+      5.6593,
+      6.0296,
+      5.3185,
+      5.6889,
+      6.3852,
+      6.0889
+     ]
+    }
+   ],
+   "sim": [
+    {
+     "label": "ours, laminar",
+     "x": [
+      1.0,
+      1.6,
+      2.5,
+      4.0,
+      6.0,
+      9.0,
+      14.0,
+      20.0,
+      30.0,
+      45.0,
+      65.0
+     ],
+     "y": [
+      3.5909,
+      3.7669,
+      3.9607,
+      4.1805,
+      4.3739,
+      4.5625,
+      4.7582,
+      4.9042,
+      5.054,
+      5.1817,
+      5.2749
+     ]
+    }
+   ],
+   "logx": true
+  },
+  {
+   "title": "Stagnation pressure, sphere",
+   "x": "Re on the radius",
+   "y": "cp0",
+   "exp": [
+    {
+     "label": "Homann 1936",
+     "x": [
+      1.6534,
+      5.0921,
+      6.9037,
+      8.8772,
+      13.183,
+      16.853,
+      23.263,
+      23.263,
+      28.84,
+      33.625,
+      62.135,
+      70.253
+     ],
+     "y": [
+      3.9121,
+      2.0299,
+      1.7682,
+      1.5691,
+      1.4169,
+      1.3235,
+      1.2433,
+      1.2592,
+      1.1844,
+      1.1692,
+      1.1028,
+      1.0867
+     ]
+    }
+   ],
+   "sim": [
+    {
+     "label": "ours, laminar",
+     "x": [
+      1.0,
+      1.6,
+      2.5,
+      4.0,
+      6.0,
+      9.0,
+      14.0,
+      20.0,
+      30.0,
+      45.0,
+      65.0
+     ],
+     "y": [
+      4.5909,
+      3.3543,
+      2.5843,
+      2.0451,
+      1.729,
+      1.507,
+      1.3399,
+      1.2452,
+      1.1685,
+      1.1151,
+      1.0812
+     ]
+    }
+   ],
+   "logx": true
+  },
+  {
+   "title": "Viscous excess, cylinder",
+   "x": "Re on the radius",
+   "y": "Re (cp0 - 1)",
+   "exp": [
+    {
+     "label": "Homann 1936",
+     "x": [
+      1.7608,
+      3.3552,
+      5.6049,
+      6.8279,
+      14.18,
+      17.217,
+      56.599,
+      74.265,
+      91.343,
+      118.31
+     ],
+     "y": [
+      2.3846,
+      3.7846,
+      3.4154,
+      4.0923,
+      3.8615,
+      3.3077,
+      4.1077,
+      3.8769,
+      4.2,
+      4.0
+     ]
+    }
+   ],
+   "sim": [
+    {
+     "label": "ours, laminar",
+     "x": [
+      1.0,
+      1.6,
+      2.5,
+      4.0,
+      6.0,
+      9.0,
+      14.0,
+      20.0,
+      35.0,
+      60.0,
+      120.0
+     ],
+     "y": [
+      1.7681,
+      1.9593,
+      2.1481,
+      2.3479,
+      2.5156,
+      2.6743,
+      2.833,
+      2.9481,
+      3.1087,
+      3.2581,
+      3.5782
+     ]
+    }
+   ],
+   "logx": true
+  },
+  {
+   "title": "Stagnation pressure, cylinder",
+   "x": "Re on the radius",
+   "y": "cp0",
+   "exp": [
+    {
+     "label": "Homann 1936",
+     "x": [
+      1.7608,
+      3.3552,
+      5.6049,
+      6.8279,
+      14.18,
+      17.217,
+      56.599,
+      74.265,
+      91.343,
+      118.31
+     ],
+     "y": [
+      2.3543,
+      2.128,
+      1.6094,
+      1.5993,
+      1.2723,
+      1.1921,
+      1.0726,
+      1.0522,
+      1.046,
+      1.0338
+     ]
+    }
+   ],
+   "sim": [
+    {
+     "label": "ours, laminar",
+     "x": [
+      1.0,
+      1.6,
+      2.5,
+      4.0,
+      6.0,
+      9.0,
+      14.0,
+      20.0,
+      35.0,
+      60.0,
+      120.0
+     ],
+     "y": [
+      2.7681,
+      2.2246,
+      1.8592,
+      1.587,
+      1.4193,
+      1.2971,
+      1.2024,
+      1.1474,
+      1.0888,
+      1.0543,
+      1.0298
+     ]
+    }
+   ],
+   "logx": true
+  }
+ ],
+ "summary": "The viscous rise of stagnation pressure, Re (cp0 - 1), is within 14.65% RMS of the measured points on the sphere and 25.05% on the cylinder; the pressure coefficient itself within 20.29% and 18.28% of the dynamic pressure.",
+ "difference": "Ours is below the measurements at every point of the sphere and nearly every one of the cylinder, on grids that agree to 1 to 3%. The bodies were 8 to 20 mm across in an oil channel 148 mm wide; the author corrected for its walls and for the size of the pressure hole, but not point by point in print, so how much of the gap those corrections leave is not established. Multiplying by Re also magnifies the scatter at high Re, where the excess is a few per cent of the dynamic pressure."
+}

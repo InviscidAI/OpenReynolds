@@ -1,0 +1,29 @@
+{
+  "slug": "solitary-runup-synolakis",
+  "title": "Solitary wave runup on a plane beach",
+  "family": "Free surface and multiphase",
+  "kind": "experiment",
+  "paper": {
+    "authors": "Synolakis, C. E.",
+    "year": 1987,
+    "title": "The runup of solitary waves",
+    "journal": "Journal of Fluid Mechanics 185, 523-545",
+    "doi": "10.1017/S002211208700329X"
+  },
+  "reference": {
+    "url": "https://github.com/rjleveque/nthmp-benchmark-problems/tree/master/BP04-JosephZ-Single_wave_on_simple_beach",
+    "how": "The laboratory profiles (profs.tgz) and maximum runups (Lab_runup.txt) as distributed with NTHMP benchmark problem 4, whose description file was read. Lengths are over the offshore depth d and time over sqrt(d/g), as that file states. The paper itself was not opened.",
+    "primary_read": false,
+    "retrieved": "2026-12-01"
+  },
+  "conditions": {
+    "Beach slope": "1:19.85",
+    "H/d": "0.0185 (d = 0.30 m), 0.047 (d = 0.30 m), 0.3 (d = 0.15 m)",
+    "Start": "first-order solitary wave, crest one NTHMP length L offshore of the toe",
+    "Fluid": "fresh water, 20 C",
+    "Surface tension": "none in the solve (contact angle not reported)"
+  },
+  "solver": "interIsoFoam",
+  "model": "laminar, two-dimensional, geometric VOF",
+  "what": "Free-surface profiles and maximum runup for a non-breaking, a nearly breaking and a breaking solitary wave."
+}

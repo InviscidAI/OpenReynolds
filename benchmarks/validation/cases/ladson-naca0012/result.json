@@ -1,0 +1,683 @@
+{
+ "case": {
+  "slug": "ladson-naca0012",
+  "title": "NACA 0012 lift and drag, Re 6 million, tripped",
+  "family": "Turbulent boundary layers and separation",
+  "kind": "experiment",
+  "paper": {
+   "authors": "Ladson, C. L.",
+   "year": 1988,
+   "title": "Effects of Independent Variation of Mach and Reynolds Numbers on the Low-Speed Aerodynamic Characteristics of the NACA 0012 Airfoil Section",
+   "journal": "NASA TM 4074",
+   "doi": ""
+  },
+  "reference": {
+   "url": "https://tmbwg.github.io/turbmodels/naca0012_val.html",
+   "how": "CLCD_Ladson_expdata.dat from NASA's Turbulence Modeling Resource: force balance lift and wake-survey drag at Re 6 million and M 0.15 with transition tripped by 80, 120 and 180 grit. All three grits are used. Coefficients on freestream dynamic pressure and chord. The reference at 10 degrees is the mean of the three grits, each interpolated linearly in angle. Only points between 0 degrees and the last angle run (16 degrees) are compared; stall, which the experiment has near 17 to 18 degrees, is outside the range. The grid is NASA's 897x257 C-grid with a 500 chord far field, with the spacing across the wake opened downstream of the trailing edge (see afoil.py), because NASA's wall-thin cells on the wake cut did not converge with this solver.",
+   "primary_read": false,
+   "retrieved": "2026-12-01"
+  },
+  "conditions": {
+   "Re (chord)": "6,000,000",
+   "Mach (experiment)": "0.15, solved incompressible",
+   "Angles": "0, 4, 8, 10, 12, 14, 15, 16 degrees",
+   "Transition": "tripped in the experiment, fully turbulent here"
+  },
+  "solver": "simpleFoam",
+  "model": "k-omega SST",
+  "what": "Lift and drag of a symmetric airfoil up to just before stall."
+ },
+ "run": {
+  "wall_s": 2342,
+  "cores": 8,
+  "where": "modal",
+  "image": "ghcr.io/inviscidai/reynolds-workspace:2512",
+  "rc": 0
+ },
+ "meta": {
+  "cells": 229376,
+  "checkmesh_flags": [
+   "High aspect ratio cells found, Max aspect ratio: 2739.296246"
+  ],
+  "mesh_ok": false,
+  "residuals": {
+   "Ux": 8.045285217e-07,
+   "Uy": 1.542962951e-07,
+   "k": 2.024130551e-07,
+   "omega": 7.73015445e-11,
+   "p": 5.811337676e-08
+  },
+  "runs": {
+   "a0": {
+    "checkmesh_flags": [
+     "High aspect ratio cells found, Max aspect ratio: 2739.296246"
+    ],
+    "iterations": 3500,
+    "mass_error": 2.217176032e-12,
+    "mesh_ok": false,
+    "residuals": {
+     "Ux": 4.593455587e-08,
+     "Uy": 2.472263575e-06,
+     "k": 2.823410169e-08,
+     "omega": 6.568604806e-11,
+     "p": 4.538837189e-08
+    }
+   },
+   "a10": {
+    "checkmesh_flags": [
+     "High aspect ratio cells found, Max aspect ratio: 2739.296246"
+    ],
+    "iterations": 3500,
+    "mass_error": 1.011517491e-11,
+    "mesh_ok": false,
+    "residuals": {
+     "Ux": 8.045285217e-07,
+     "Uy": 1.542962951e-07,
+     "k": 2.024130551e-07,
+     "omega": 7.73015445e-11,
+     "p": 5.811337676e-08
+    }
+   },
+   "a12": {
+    "checkmesh_flags": [
+     "High aspect ratio cells found, Max aspect ratio: 2739.296246"
+    ],
+    "iterations": 3500,
+    "mass_error": 1.377231775e-11,
+    "mesh_ok": false,
+    "residuals": {
+     "Ux": 8.343152446e-07,
+     "Uy": 1.374657483e-07,
+     "k": 2.531527128e-07,
+     "omega": 1.324391683e-10,
+     "p": 4.531164656e-08
+    }
+   },
+   "a14": {
+    "checkmesh_flags": [
+     "High aspect ratio cells found, Max aspect ratio: 2739.296246"
+    ],
+    "iterations": 3500,
+    "mass_error": 1.541262436e-11,
+    "mesh_ok": false,
+    "residuals": {
+     "Ux": 9.641400786e-07,
+     "Uy": 1.531328788e-07,
+     "k": 3.178707024e-07,
+     "omega": 1.579487128e-10,
+     "p": 4.136007212e-08
+    }
+   },
+   "a15": {
+    "checkmesh_flags": [
+     "High aspect ratio cells found, Max aspect ratio: 2739.296246"
+    ],
+    "iterations": 3500,
+    "mass_error": 2.104468289e-11,
+    "mesh_ok": false,
+    "residuals": {
+     "Ux": 1.100526151e-06,
+     "Uy": 1.654951752e-07,
+     "k": 3.690437101e-07,
+     "omega": 1.427526551e-10,
+     "p": 4.337577846e-08
+    }
+   },
+   "a16": {
+    "checkmesh_flags": [
+     "High aspect ratio cells found, Max aspect ratio: 2739.296246"
+    ],
+    "iterations": 3500,
+    "mass_error": 3.311602897e-11,
+    "mesh_ok": false,
+    "residuals": {
+     "Ux": 1.239924046e-06,
+     "Uy": 1.942106703e-07,
+     "k": 4.06309934e-07,
+     "omega": 1.334844273e-10,
+     "p": 4.548578794e-08
+    }
+   },
+   "a4": {
+    "checkmesh_flags": [
+     "High aspect ratio cells found, Max aspect ratio: 2739.296246"
+    ],
+    "iterations": 3500,
+    "mass_error": 1.008630471e-11,
+    "mesh_ok": false,
+    "residuals": {
+     "Ux": 7.962650328e-07,
+     "Uy": 3.074090445e-07,
+     "k": 7.582064359e-08,
+     "omega": 6.278885775e-11,
+     "p": 5.653734011e-07
+    }
+   },
+   "a8": {
+    "checkmesh_flags": [
+     "High aspect ratio cells found, Max aspect ratio: 2739.296246"
+    ],
+    "iterations": 3500,
+    "mass_error": 8.681762746e-12,
+    "mesh_ok": false,
+    "residuals": {
+     "Ux": 7.628333904e-07,
+     "Uy": 1.769312374e-07,
+     "k": 1.59420717e-07,
+     "omega": 6.250373754e-11,
+     "p": 7.986628985e-08
+    }
+   }
+  },
+  "solver_version": "OpenFOAM v2512"
+ },
+ "metrics": [
+  {
+   "name": "Lift coefficient at 10 degrees",
+   "ours": 1.065445,
+   "ref": 1.0628273307897593,
+   "unit": "",
+   "error_pct": 0.25,
+   "note": "Grids: 14,336 cells 1.0906, 57,344 cells 1.0722, 229,376 cells 1.0654. Half the spread of the three grits: 0.0043.",
+   "headline": true
+  },
+  {
+   "name": "Drag coefficient at 10 degrees",
+   "ours": 0.01212489,
+   "ref": 0.011688768908701165,
+   "unit": "",
+   "error_pct": 3.73,
+   "note": "Grids: 14,336 cells 0.0094066, 57,344 cells 0.01147, 229,376 cells 0.012125. Half the spread of the three grits: 0.00021."
+  },
+  {
+   "name": "Drag coefficient at 0 degrees",
+   "ours": 0.008030555,
+   "ref": 0.008076984126984127,
+   "unit": "",
+   "error_pct": -0.57,
+   "note": "Grids: 14,336 cells 0.007847, 57,344 cells 0.0079518, 229,376 cells 0.0080306. Half the spread of the three grits: 1.4e-05."
+  },
+  {
+   "name": "Lift coefficient at 15 degrees",
+   "ours": 1.494394,
+   "ref": 1.5004388908638464,
+   "unit": "",
+   "error_pct": -0.4,
+   "note": "Grids: 14,336 cells 0.56935, 57,344 cells 1.5106, 229,376 cells 1.4944. Half the spread of the three grits: 0.0072."
+  },
+  {
+   "name": "Drag coefficient at 15 degrees",
+   "ours": 0.02110271,
+   "ref": 0.017921443595212704,
+   "unit": "",
+   "error_pct": 17.75,
+   "note": "Grids: 14,336 cells 0.073917, 57,344 cells 0.019568, 229,376 cells 0.021103. Half the spread of the three grits: 0.00043."
+  },
+  {
+   "name": "Lift curve, all grits, 0 to 16 degrees",
+   "kind": "profile",
+   "points": 32,
+   "dropped": 0,
+   "rms": 0.007024804122688608,
+   "rms_pct": 0.46,
+   "scale": 1.528,
+   "scale_name": "largest measured lift in range"
+  },
+  {
+   "name": "Drag curve, all grits, 0 to 16 degrees",
+   "kind": "profile",
+   "points": 32,
+   "dropped": 0,
+   "rms": 0.0017258304823649985,
+   "rms_pct": 9.08,
+   "scale": 0.019,
+   "scale_name": "largest measured drag in range",
+   "note": "Our eight angles are joined by a cubic spline."
+  }
+ ],
+ "panels": [
+  {
+   "title": "Lift",
+   "x": "angle of attack, degrees",
+   "y": "CL",
+   "exp": [
+    {
+     "label": "Ladson 1988, 80 grit",
+     "x": [
+      -4.04,
+      -2.14,
+      -0.05,
+      2.05,
+      4.04,
+      6.09,
+      8.3,
+      10.12,
+      11.13,
+      12.12,
+      13.08,
+      14.22,
+      15.26,
+      16.3,
+      17.13
+     ],
+     "y": [
+      -0.4417,
+      -0.2385,
+      -0.0126,
+      0.2125,
+      0.4316,
+      0.6546,
+      0.8873,
+      1.0707,
+      1.1685,
+      1.2605,
+      1.3455,
+      1.4365,
+      1.5129,
+      1.5739,
+      1.6116
+     ]
+    },
+    {
+     "label": "Ladson 1988, 120 grit",
+     "x": [
+      -4.01,
+      -2.12,
+      -0.01,
+      0.01,
+      2.15,
+      4.11,
+      6.01,
+      8.08,
+      10.1,
+      11.23,
+      12.13,
+      13.26,
+      14.3,
+      15.27,
+      16.16,
+      17.24
+     ],
+     "y": [
+      -0.4466,
+      -0.2425,
+      -0.012,
+      -0.0122,
+      0.2236,
+      0.4397,
+      0.6487,
+      0.8701,
+      1.0775,
+      1.1849,
+      1.272,
+      1.3699,
+      1.4571,
+      1.528,
+      1.5838,
+      1.6347
+     ]
+    },
+    {
+     "label": "Ladson 1988, 180 grit",
+     "x": [
+      -3.99,
+      -1.98,
+      -0.03,
+      0.04,
+      2.0,
+      4.06,
+      6.09,
+      8.09,
+      10.18,
+      11.13,
+      12.1,
+      13.31,
+      14.08,
+      15.24,
+      16.33,
+      17.13
+     ],
+     "y": [
+      -0.4363,
+      -0.2213,
+      -0.0115,
+      -0.0013,
+      0.2213,
+      0.4365,
+      0.6558,
+      0.8689,
+      1.0809,
+      1.1731,
+      1.2644,
+      1.3676,
+      1.4316,
+      1.5169,
+      1.5855,
+      1.6219
+     ]
+    }
+   ],
+   "sim": [
+    {
+     "label": "ours, SST",
+     "x": [
+      0.0,
+      4.0,
+      8.0,
+      10.0,
+      12.0,
+      14.0,
+      15.0,
+      16.0
+     ],
+     "y": [
+      -8.7355e-06,
+      0.43695,
+      0.86303,
+      1.0654,
+      1.2548,
+      1.4229,
+      1.4944,
+      1.5534
+     ]
+    }
+   ]
+  },
+  {
+   "title": "Drag polar",
+   "x": "CL",
+   "y": "CD",
+   "exp": [
+    {
+     "label": "Ladson 1988, 80 grit",
+     "x": [
+      -0.4417,
+      -0.2385,
+      -0.0126,
+      0.2125,
+      0.4316,
+      0.6546,
+      0.8873,
+      1.0707,
+      1.1685,
+      1.2605,
+      1.3455,
+      1.4365,
+      1.5129,
+      1.5739,
+      1.6116
+     ],
+     "y": [
+      0.00871,
+      0.008,
+      0.00809,
+      0.00816,
+      0.00823,
+      0.00885,
+      0.0105,
+      0.01201,
+      0.01239,
+      0.01332,
+      0.01503,
+      0.01625,
+      0.019,
+      0.02218,
+      0.0256
+     ]
+    },
+    {
+     "label": "Ladson 1988, 120 grit",
+     "x": [
+      -0.4466,
+      -0.2425,
+      -0.012,
+      -0.0122,
+      0.2236,
+      0.4397,
+      0.6487,
+      0.8701,
+      1.0775,
+      1.1849,
+      1.272,
+      1.3699,
+      1.4571,
+      1.528,
+      1.5838,
+      1.6347
+     ],
+     "y": [
+      0.00843,
+      0.00789,
+      0.00811,
+      0.00804,
+      0.00823,
+      0.00879,
+      0.00842,
+      0.00995,
+      0.01175,
+      0.01248,
+      0.01282,
+      0.01408,
+      0.01628,
+      0.0179,
+      0.02093,
+      0.02519
+     ]
+    },
+    {
+     "label": "Ladson 1988, 180 grit",
+     "x": [
+      -0.4363,
+      -0.2213,
+      -0.0115,
+      -0.0013,
+      0.2213,
+      0.4365,
+      0.6558,
+      0.8689,
+      1.0809,
+      1.1731,
+      1.2644,
+      1.3676,
+      1.4316,
+      1.5169,
+      1.5855,
+      1.6219
+     ],
+     "y": [
+      0.00871,
+      0.00792,
+      0.00803,
+      0.00811,
+      0.00814,
+      0.00814,
+      0.00851,
+      0.00985,
+      0.01165,
+      0.01247,
+      0.01299,
+      0.01408,
+      0.01533,
+      0.0187,
+      0.02186,
+      0.02513
+     ]
+    }
+   ],
+   "sim": [
+    {
+     "label": "ours, SST",
+     "x": [
+      -8.7355e-06,
+      0.43695,
+      0.86303,
+      1.0654,
+      1.2548,
+      1.4229,
+      1.4944,
+      1.5534
+     ],
+     "y": [
+      0.0080306,
+      0.0085654,
+      0.010425,
+      0.012125,
+      0.014635,
+      0.01843,
+      0.021103,
+      0.024643
+     ]
+    }
+   ]
+  },
+  {
+   "title": "Drag",
+   "x": "angle of attack, degrees",
+   "y": "CD",
+   "exp": [
+    {
+     "label": "Ladson 1988, 80 grit",
+     "x": [
+      -4.04,
+      -2.14,
+      -0.05,
+      2.05,
+      4.04,
+      6.09,
+      8.3,
+      10.12,
+      11.13,
+      12.12,
+      13.08,
+      14.22,
+      15.26,
+      16.3,
+      17.13
+     ],
+     "y": [
+      0.00871,
+      0.008,
+      0.00809,
+      0.00816,
+      0.00823,
+      0.00885,
+      0.0105,
+      0.01201,
+      0.01239,
+      0.01332,
+      0.01503,
+      0.01625,
+      0.019,
+      0.02218,
+      0.0256
+     ]
+    },
+    {
+     "label": "Ladson 1988, 120 grit",
+     "x": [
+      -4.01,
+      -2.12,
+      -0.01,
+      0.01,
+      2.15,
+      4.11,
+      6.01,
+      8.08,
+      10.1,
+      11.23,
+      12.13,
+      13.26,
+      14.3,
+      15.27,
+      16.16,
+      17.24
+     ],
+     "y": [
+      0.00843,
+      0.00789,
+      0.00811,
+      0.00804,
+      0.00823,
+      0.00879,
+      0.00842,
+      0.00995,
+      0.01175,
+      0.01248,
+      0.01282,
+      0.01408,
+      0.01628,
+      0.0179,
+      0.02093,
+      0.02519
+     ]
+    },
+    {
+     "label": "Ladson 1988, 180 grit",
+     "x": [
+      -3.99,
+      -1.98,
+      -0.03,
+      0.04,
+      2.0,
+      4.06,
+      6.09,
+      8.09,
+      10.18,
+      11.13,
+      12.1,
+      13.31,
+      14.08,
+      15.24,
+      16.33,
+      17.13
+     ],
+     "y": [
+      0.00871,
+      0.00792,
+      0.00803,
+      0.00811,
+      0.00814,
+      0.00814,
+      0.00851,
+      0.00985,
+      0.01165,
+      0.01247,
+      0.01299,
+      0.01408,
+      0.01533,
+      0.0187,
+      0.02186,
+      0.02513
+     ]
+    }
+   ],
+   "sim": [
+    {
+     "label": "ours, SST",
+     "x": [
+      0.0,
+      4.0,
+      8.0,
+      10.0,
+      12.0,
+      14.0,
+      15.0,
+      16.0
+     ],
+     "y": [
+      0.0080306,
+      0.0085654,
+      0.010425,
+      0.012125,
+      0.014635,
+      0.01843,
+      0.021103,
+      0.024643
+     ]
+    }
+   ]
+  }
+ ],
+ "summary": "Lift at 10 degrees 1.0654 against 1.0628 (+0.2%), drag 0.01212 against 0.01169 (+3.7%), on 229,376 cells.",
+ "difference": "The grid study bounds the discretisation part. The remainder is not established; the experiment's trip grit alone moves the drag by a few percent."
+}

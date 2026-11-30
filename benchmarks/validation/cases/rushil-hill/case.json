@@ -1,0 +1,22 @@
+{
+  "slug": "rushil-hill",
+  "title": "Wind over isolated two-dimensional hills",
+  "family": "Aerodynamics, wind and porous media",
+  "kind": "experiment",
+  "paper": {
+    "authors": "Khurshudyan, L. H., Snyder, W. H. and Nekrasov, I. V.",
+    "year": 1981,
+    "title": "Flow and dispersion of pollutants over two-dimensional hills",
+    "journal": "U.S. EPA report EPA-600/4-81-067, Research Triangle Park"
+  },
+  "reference": {
+    "url": "http://cfd.mace.manchester.ac.uk/ercoftac/doku.php?id=cases:case069",
+    "how": "The wind-tunnel profiles as distributed in the ERCOFTAC Classic Collection, case 069: smoothed and interpolated by Trombetti et al. (1991) from the hot-wire measurements. Values below 5 mm are the source's extrapolation to the roughness height and are not graded; every third remaining row up to 0.8 m is. Stations further than 5 m from the hill centre are outside our domain.",
+    "primary_read": false,
+    "retrieved": "2026-12-01"
+  },
+  "conditions": {"Hill height": "117 mm", "Aspect ratio a/H": "3, 5 and 8", "Freestream": "4 m/s", "Approach flow": "measured flat-terrain profile, friction velocity 0.178 m/s, roughness length 0.157 mm (both as stated in the file)"},
+  "solver": "simpleFoam",
+  "model": "k-omega SST with rough-wall functions for the stated roughness length",
+  "what": "Mean velocity over and behind three hills in a simulated neutral atmospheric boundary layer; the steepest separates."
+}

@@ -111,6 +111,17 @@ says which in a sentence.
 
 ---
 
+## Compared with experiments
+
+[`benchmarks/validation`](benchmarks/validation/) replicates published experiments and
+compares the solution with what was measured: the backward-facing step, the NASA hump, the
+RAE 2822 aerofoil, the MARIN dam break, natural convection in a tall cavity, and the rest.
+Every case carries the measured data and where it was read, the script that builds and
+solves it, and a grader; the tests regrade each one from the committed data. The charts are
+at [tryreynolds.com/validation](https://tryreynolds.com/validation).
+
+---
+
 ## What a session looks like
 
 ```

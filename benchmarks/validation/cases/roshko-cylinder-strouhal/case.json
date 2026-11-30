@@ -1,0 +1,26 @@
+{
+ "slug": "roshko-cylinder-strouhal",
+ "title": "Vortex shedding frequency of a circular cylinder, Re 48 to 125",
+ "family": "Laminar flow, wakes and pipes",
+ "kind": "experiment",
+ "paper": {
+  "authors": "Roshko, A.",
+  "year": 1954,
+  "title": "On the Development of Turbulent Wakes from Vortex Streets",
+  "journal": "NACA Report 1191"
+ },
+ "reference": {
+  "url": "https://ntrs.nasa.gov/citations/19930092207",
+  "how": "Report read (NTRS scan, copy held by the Internet Archive). Roshko's own points of Fig. 4 below R = 125 digitised from a 450 dpi render, calibrated on the printed gridlines: about 1 in R and 0.0002 in S. Points hidden in the crowd are not included. Above R = 125 the points overlap and the report finds irregular shedding beyond 150. The author puts his best-fit line at 1% and states no uncertainty for a point.",
+  "primary_read": true,
+  "retrieved": "2026-12-01"
+ },
+ "conditions": {
+  "Re (diameter)": "48 to 125",
+  "Experiment": "hot wire behind 0.24 to 6.4 mm cylinders, corrected for tunnel blockage",
+  "Solved": "unbounded, two-dimensional, far boundary at 100 diameters"
+ },
+ "solver": "pimpleFoam",
+ "model": "laminar, two-dimensional",
+ "what": "Strouhal number of a circular cylinder against Reynolds number."
+}

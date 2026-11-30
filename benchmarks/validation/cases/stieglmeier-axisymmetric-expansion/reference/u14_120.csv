@@ -1,0 +1,22 @@
+# Stieglmeier et al., 14 degree expansion, x = 120 mm from the corner, ERCOFTAC Classic Collection case075, file c14bp120.dat.
+# Column "Mean U" in m/s divided by Uo = 2.51 m/s, the upstream centreline velocity the source normalises with; r in mm from the axis.
+r_mm,u
+0,0.76494
+4,0.75817
+8,0.71912
+11,0.67131
+14,0.60279
+17,0.53028
+20,0.45299
+23,0.37052
+25,0.31275
+27,0.26454
+29,0.22271
+31,0.18526
+33,0.14622
+35,0.12231
+36,0.11036
+37,0.09442
+38,0.08167
+39,0.04343
+40,0.00000

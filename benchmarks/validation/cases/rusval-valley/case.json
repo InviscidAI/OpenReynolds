@@ -1,0 +1,22 @@
+{
+  "slug": "rusval-valley",
+  "title": "Wind over isolated two-dimensional valleys",
+  "family": "Aerodynamics, wind and porous media",
+  "kind": "experiment",
+  "paper": {
+    "authors": "Khurshudyan, L. H., Snyder, W. H., Nekrasov, I. V., Lawson, R. E., Thompson, R. S. and Schiermeier, F. A.",
+    "year": 1990,
+    "title": "Flow and dispersion of pollutants within two-dimensional valleys",
+    "journal": "U.S. EPA report, Research Triangle Park, as listed in the ERCOFTAC Classic Collection"
+  },
+  "reference": {
+    "url": "http://cfd.mace.manchester.ac.uk/ercoftac/doku.php?id=cases:case070",
+    "how": "The wind-tunnel profiles as distributed in the ERCOFTAC Classic Collection, case 070 (hot-wire and pulsed-wire, interpolated by the distributor, lowest height 5 mm). U in these files is a speed: it stays positive where the flow angle is near 180 degrees, so it is compared with our speed. Every third row up to 0.8 m is graded.",
+    "primary_read": false,
+    "retrieved": "2026-12-01"
+  },
+  "conditions": {"Valley depth": "117 mm", "Aspect ratio a/H": "3, 5 and 8", "Freestream": "4 m/s", "Approach flow": "measured flat-terrain profile epanv1; roughness length 0.26 mm from a log fit of that profile between 5 and 100 mm"},
+  "solver": "simpleFoam",
+  "model": "k-omega SST with rough-wall functions for the fitted roughness length",
+  "what": "Mean speed over and inside three valleys in a simulated neutral atmospheric boundary layer; the steep ones separate."
+}

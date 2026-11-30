@@ -1,0 +1,289 @@
+{
+ "case": {
+  "slug": "sd7037-uiuc",
+  "title": "SD7037 airfoil, Re 300,000, UIUC tunnel",
+  "family": "Aerodynamics, wind and porous media",
+  "kind": "experiment",
+  "paper": {
+   "authors": "Selig, M. S., Guglielmo, J. J., Broeren, A. P. and Giguere, P.",
+   "year": 1995,
+   "title": "Summary of Low-Speed Airfoil Data, Volume 1",
+   "journal": "SoarTech Publications, Virginia Beach"
+  },
+  "reference": {
+   "url": "https://m-selig.ae.illinois.edu/pd.html",
+   "how": "The measurements as archived by the authors, volume01.zip of the UIUC Low-Speed Airfoil Tests: SD7037 (B), clean; drag polar at Re 302,200 (DRAG01.TXT) and lift at Re 304,400 (LIFT01.TXT, increasing angle). The section is sd7037.dat of COORD01.TXT. The archive's moment column is declared meaningless and was not used.",
+   "primary_read": true,
+   "retrieved": "2026-12-01"
+  },
+  "conditions": {
+   "Re (chord)": "303,000",
+   "Tunnel turbulence": "0.08 percent used; the later report on the same tunnel says below 0.1 percent",
+   "Transition": "free",
+   "Angles of attack": "-2 to 9.5 degrees",
+   "Mesh": "structured C-grid; checkMesh flags only the aspect ratio of thin wall and wake cells"
+  },
+  "solver": "simpleFoam",
+  "model": "k-omega SST with the gamma-Re-theta transition equations (kOmegaSSTLM)",
+  "what": "Lift and drag polar of a low Reynolds number sailplane section."
+ },
+ "run": {
+  "wall_s": 3139,
+  "cores": 8,
+  "where": "modal",
+  "image": "ghcr.io/inviscidai/reynolds-workspace:2512",
+  "rc": 0
+ },
+ "meta": {
+  "cells": 72540,
+  "farfield_k": 0.00096,
+  "mesh_ok": false,
+  "residuals": {
+   "ReThetat": 0.0001125181507,
+   "Ux": 4.183727175e-06,
+   "Uy": 5.78110673e-05,
+   "gammaInt": 6.917194707e-06,
+   "k": 2.960111839e-06,
+   "omega": 1.597632704e-09,
+   "p": 1.613947365e-05
+  },
+  "solver_version": "OpenFOAM v2512",
+  "tu_at_airfoil": 0.0008
+ },
+ "metrics": [
+  {
+   "name": "Drag coefficient, 4 degrees",
+   "ours": 0.01037531,
+   "ref": 0.009663636363636364,
+   "unit": "",
+   "error_pct": 7.36,
+   "note": "Measured value interpolated linearly between the neighbouring angles. Three grids: 15,360 cells 0.01045, 34,740 cells 0.01040, 72,540 cells 0.01038",
+   "headline": true
+  },
+  {
+   "name": "Lift coefficient, 4 degrees",
+   "ours": 0.7798359,
+   "ref": 0.7116103896103896,
+   "unit": "",
+   "error_pct": 9.59,
+   "note": "Measured value interpolated linearly between the neighbouring angles."
+  },
+  {
+   "name": "Lift coefficient, all angles run",
+   "kind": "profile",
+   "points": 7,
+   "dropped": 0,
+   "rms": 0.06282573551073255,
+   "rms_pct": 4.92,
+   "scale": 1.277,
+   "scale_name": "measured maximum lift coefficient"
+  },
+  {
+   "name": "Drag coefficient, all angles run",
+   "kind": "profile",
+   "points": 7,
+   "dropped": 0,
+   "rms": 0.0019246610266084481,
+   "rms_pct": 19.92,
+   "scale": 0.009663636363636364,
+   "scale_name": "measured drag at 4 degrees"
+  }
+ ],
+ "panels": [
+  {
+   "title": "Lift",
+   "x": "alpha, deg",
+   "y": "cl",
+   "exp": [
+    {
+     "label": "Selig et al. 1995",
+     "x": [
+      -5.9,
+      -4.54,
+      -2.92,
+      -1.43,
+      0.15,
+      1.92,
+      3.53,
+      5.07,
+      6.63,
+      8.2,
+      9.52,
+      11.22,
+      12.48,
+      14.2,
+      15.55,
+      16.91,
+      18.27
+     ],
+     "y": [
+      -0.355,
+      -0.177,
+      0.012,
+      0.161,
+      0.305,
+      0.493,
+      0.664,
+      0.82,
+      0.964,
+      1.092,
+      1.186,
+      1.275,
+      1.277,
+      1.222,
+      1.224,
+      1.082,
+      1.094
+     ]
+    }
+   ],
+   "sim": [
+    {
+     "label": "ours, SST-LM",
+     "x": [
+      -2.0,
+      0.0,
+      2.0,
+      4.0,
+      6.0,
+      8.0,
+      9.5
+     ],
+     "y": [
+      0.11834,
+      0.36107,
+      0.55801,
+      0.77984,
+      0.96623,
+      1.1519,
+      1.2571
+     ]
+    }
+   ]
+  },
+  {
+   "title": "Drag",
+   "x": "alpha, deg",
+   "y": "cd",
+   "exp": [
+    {
+     "label": "Selig et al. 1995",
+     "x": [
+      -5.87,
+      -4.54,
+      -2.9,
+      -1.42,
+      0.18,
+      1.94,
+      3.61,
+      5.04,
+      6.63,
+      8.22,
+      9.47,
+      11.2
+     ],
+     "y": [
+      0.0581,
+      0.0159,
+      0.0119,
+      0.0101,
+      0.0075,
+      0.0079,
+      0.0092,
+      0.0109,
+      0.0132,
+      0.0167,
+      0.0201,
+      0.0261
+     ]
+    }
+   ],
+   "sim": [
+    {
+     "label": "ours, SST-LM",
+     "x": [
+      -2.0,
+      0.0,
+      2.0,
+      4.0,
+      6.0,
+      8.0,
+      9.5
+     ],
+     "y": [
+      0.0093429,
+      0.0077793,
+      0.0092788,
+      0.010375,
+      0.014094,
+      0.018195,
+      0.02399
+     ]
+    }
+   ]
+  },
+  {
+   "title": "Drag polar",
+   "x": "cd",
+   "y": "cl",
+   "exp": [
+    {
+     "label": "Selig et al. 1995",
+     "x": [
+      0.0581,
+      0.0159,
+      0.0119,
+      0.0101,
+      0.0075,
+      0.0079,
+      0.0092,
+      0.0109,
+      0.0132,
+      0.0167,
+      0.0201,
+      0.0261
+     ],
+     "y": [
+      -0.363,
+      -0.192,
+      0.007,
+      0.161,
+      0.312,
+      0.505,
+      0.682,
+      0.827,
+      0.973,
+      1.105,
+      1.194,
+      1.282
+     ]
+    }
+   ],
+   "sim": [
+    {
+     "label": "ours, SST-LM",
+     "x": [
+      0.0093429,
+      0.0077793,
+      0.0092788,
+      0.010375,
+      0.014094,
+      0.018195,
+      0.02399
+     ],
+     "y": [
+      0.11834,
+      0.36107,
+      0.55801,
+      0.77984,
+      0.96623,
+      1.1519,
+      1.2571
+     ]
+    }
+   ]
+  }
+ ],
+ "summary": "Drag at 4 degrees is 0.0104 against a measured 0.0097, and lift 0.780 against 0.712, on 72,540 cells.",
+ "difference": "Not established beyond the grid study. The tunnel turbulence is known only to lie below about 0.1 percent."
+}

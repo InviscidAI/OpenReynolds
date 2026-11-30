@@ -1,0 +1,91 @@
+{
+ "cells": 50700,
+ "grids": [
+  {
+   "cells": 12750,
+   "continuity_cumulative": -5.481081442e-18,
+   "cpu_s": 418.41,
+   "dim": "2D",
+   "dx": 0.006,
+   "fluid": "oil",
+   "mesh_ok": true,
+   "steps": 7283,
+   "water_fraction_first": 0.1830680507,
+   "water_fraction_last": 0.1830673494
+  },
+  {
+   "cells": 28575,
+   "continuity_cumulative": -1.169684682e-18,
+   "cpu_s": 1606.09,
+   "dim": "2D",
+   "dx": 0.004,
+   "fluid": "oil",
+   "mesh_ok": true,
+   "steps": 11423,
+   "water_fraction_first": 0.1830708661,
+   "water_fraction_last": 0.1830700102
+  },
+  {
+   "cells": 39200,
+   "continuity_cumulative": -9.538594211e-18,
+   "cpu_s": 571.0,
+   "dim": "3D",
+   "dx": 0.009,
+   "fluid": "oil",
+   "mesh_ok": true,
+   "steps": 2614,
+   "water_fraction_first": 0.1830357143,
+   "water_fraction_last": 0.1830351871
+  },
+  {
+   "cells": 89250,
+   "continuity_cumulative": -3.787980401e-17,
+   "cpu_s": 1585.4,
+   "dim": "3D",
+   "dx": 0.006,
+   "fluid": "oil",
+   "mesh_ok": true,
+   "steps": 3360,
+   "water_fraction_first": 0.1830680507,
+   "water_fraction_last": 0.1830674992
+  },
+  {
+   "cells": 12750,
+   "continuity_cumulative": 5.455080458e-18,
+   "cpu_s": 649.47,
+   "dim": "2D",
+   "dx": 0.006,
+   "fluid": "water",
+   "mesh_ok": true,
+   "steps": 9799,
+   "water_fraction_first": 0.1830680507,
+   "water_fraction_last": 0.183066917
+  },
+  {
+   "cells": 28575,
+   "continuity_cumulative": -5.861139785e-18,
+   "cpu_s": 2400.65,
+   "dim": "2D",
+   "dx": 0.004,
+   "fluid": "water",
+   "mesh_ok": true,
+   "steps": 15907,
+   "water_fraction_first": 0.1830708661,
+   "water_fraction_last": 0.1830695612
+  },
+  {
+   "cells": 50700,
+   "continuity_cumulative": -5.273796423e-19,
+   "cpu_s": 6058.12,
+   "dim": "2D",
+   "dx": 0.003,
+   "fluid": "water",
+   "mesh_ok": true,
+   "steps": 22030,
+   "water_fraction_first": 0.1830759894,
+   "water_fraction_last": 0.1830738104
+  }
+ ],
+ "mesh_ok": true,
+ "solver_version": "OpenFOAM v2512"
+}

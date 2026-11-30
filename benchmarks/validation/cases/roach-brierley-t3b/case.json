@@ -1,0 +1,27 @@
+{
+ "slug": "roach-brierley-t3b",
+ "title": "Bypass transition on a flat plate, T3B",
+ "family": "Internal, transitional and free-shear flow",
+ "kind": "experiment",
+ "paper": {
+  "authors": "Roach, P. E. and Brierley, D. H.",
+  "year": 1990,
+  "title": "The influence of a turbulent free stream on zero pressure gradient transitional boundary layer development. Part 1: test cases T3A and T3B",
+  "journal": "Numerical Simulation of Unsteady Flows and Transition to Turbulence (eds. Pironneau, Rodi, Ryhming), Cambridge University Press"
+ },
+ "reference": {
+  "url": "http://cfd.mace.manchester.ac.uk/ercoftac/doku.php?id=cases:case020",
+  "how": "Summary table of the Rolls-Royce hot-wire data as distributed by the ERCOFTAC Classic Collection, case 020 (file t3by.dat): skin friction, integral parameters and free-stream turbulence at each station, copied as tabulated. The page puts the three friction methods within 2 % of each other. Transition midpoint computed from the tabulated friction.",
+  "primary_read": false,
+  "retrieved": "2026-12-01"
+ },
+ "conditions": {
+  "Nominal velocity": "9.4 m/s",
+  "Nominal free-stream turbulence": "6.0 %",
+  "Pressure gradient": "zero",
+  "Inlet turbulence": "fitted to the measured free-stream decay, not to the friction"
+ },
+ "solver": "simpleFoam",
+ "model": "k-omega SST with the Langtry-Menter gamma-Re_theta transition model",
+ "what": "Skin friction, shape factor and momentum thickness through bypass transition under grid turbulence."
+}

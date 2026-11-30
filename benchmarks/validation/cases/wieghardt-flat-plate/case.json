@@ -1,0 +1,28 @@
+{
+  "slug": "wieghardt-flat-plate",
+  "title": "Flat plate turbulent boundary layer at 33 m/s",
+  "family": "Turbulent boundary layers and separation",
+  "kind": "experiment",
+  "paper": {
+    "authors": "Wieghardt, K. and Tillmann, W.",
+    "year": 1951,
+    "title": "On the Turbulent Friction Layer for Rising Pressure",
+    "journal": "NACA TM 1314",
+    "doi": ""
+  },
+  "reference": {
+    "url": "https://tmbwg.github.io/turbmodels/bradshaw.html",
+    "how": "Case F-0612 of the 1980-81 Stanford conference library (file f0612.txt) as distributed by NASA's Turbulence Modeling Resource: 23 pitot-rake profiles on a flat plate at zero pressure gradient. The integer-coded records are decoded with the maxima and minima in the same file. Friction is the evaluator's (D. E. Coles) fit of the log law to each measured profile, 2 (utau/Ue)^2, so it is derived from the measurements rather than measured directly; velocities and momentum thickness are from the profiles. The shear velocities in the file are given to 0.01 m/s, which is about 2% in friction. Speed 33 m/s and viscosity 1.51e-5 m2/s are the file's.",
+    "primary_read": false,
+    "retrieved": "2026-12-01"
+  },
+  "conditions": {
+    "Re_theta": "460 to 15,500",
+    "Speed": "33 m/s",
+    "Plate length": "5 m",
+    "Free-stream turbulence": "below 0.25%"
+  },
+  "solver": "simpleFoam",
+  "model": "k-omega SST",
+  "what": "Wall friction, momentum thickness and velocity profiles along a smooth flat plate."
+}

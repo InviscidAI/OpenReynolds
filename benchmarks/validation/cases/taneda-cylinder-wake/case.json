@@ -1,0 +1,25 @@
+{
+ "slug": "taneda-cylinder-wake",
+ "title": "Standing vortices behind a circular cylinder, Re 7 to 41",
+ "family": "Laminar flow, wakes and pipes",
+ "kind": "experiment",
+ "paper": {
+  "authors": "Taneda, S.",
+  "year": 1955,
+  "title": "Studies on Wake Vortices (II): Experimental Investigation of the Wake behind Cylinders and Plates at Low Reynolds Numbers",
+  "journal": "Reports of Research Institute for Applied Mechanics, Kyushu University 4(14), 29-40"
+ },
+ "reference": {
+  "url": "https://catalog.lib.kyushu-u.ac.jp/opac_download_md/7160850/0416_p099.pdf",
+  "how": "The 1955 measurements are replotted by the same author as Fig. 3 of his 1956 sphere paper (Reports RIAM 4(16), 99-105, read here); its points were digitised from a 400 dpi render of the page, about 0.1 in R and 0.01 in s/d. The 1955 paper itself was not opened.",
+  "primary_read": false,
+  "retrieved": "2026-12-01"
+ },
+ "conditions": {
+  "Re (diameter)": "7 to 41",
+  "Flow": "cylinder towed in still water, solved unbounded (far boundary at 100 diameters), steady"
+ },
+ "solver": "simpleFoam",
+ "model": "laminar, two-dimensional",
+ "what": "Length of the twin vortices behind a cylinder against Reynolds number."
+}

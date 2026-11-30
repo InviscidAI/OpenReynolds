@@ -1,0 +1,208 @@
+{
+ "case": {
+  "slug": "roshko-cylinder-strouhal",
+  "title": "Vortex shedding frequency of a circular cylinder, Re 48 to 125",
+  "family": "Laminar flow, wakes and pipes",
+  "kind": "experiment",
+  "paper": {
+   "authors": "Roshko, A.",
+   "year": 1954,
+   "title": "On the Development of Turbulent Wakes from Vortex Streets",
+   "journal": "NACA Report 1191"
+  },
+  "reference": {
+   "url": "https://ntrs.nasa.gov/citations/19930092207",
+   "how": "Report read (NTRS scan, copy held by the Internet Archive). Roshko's own points of Fig. 4 below R = 125 digitised from a 450 dpi render, calibrated on the printed gridlines: about 1 in R and 0.0002 in S. Points hidden in the crowd are not included. Above R = 125 the points overlap and the report finds irregular shedding beyond 150. The author puts his best-fit line at 1% and states no uncertainty for a point.",
+   "primary_read": true,
+   "retrieved": "2026-12-01"
+  },
+  "conditions": {
+   "Re (diameter)": "48 to 125",
+   "Experiment": "hot wire behind 0.24 to 6.4 mm cylinders, corrected for tunnel blockage",
+   "Solved": "unbounded, two-dimensional, far boundary at 100 diameters"
+  },
+  "solver": "pimpleFoam",
+  "model": "laminar, two-dimensional",
+  "what": "Strouhal number of a circular cylinder against Reynolds number."
+ },
+ "run": {
+  "wall_s": 1982,
+  "cores": 8,
+  "where": "modal",
+  "image": "ghcr.io/inviscidai/reynolds-workspace:2512",
+  "rc": 0
+ },
+ "meta": {
+  "St_100_half_dt": 0.16421185284935214,
+  "cells": 24000,
+  "dt": 0.02,
+  "far_radius_d": 100,
+  "max_courant": 1.477663838,
+  "mesh_ok": true,
+  "solver_version": "OpenFOAM v2512"
+ },
+ "metrics": [
+  {
+   "name": "Strouhal number, Re 50 to 122",
+   "kind": "profile",
+   "points": 43,
+   "dropped": 1,
+   "rms": 0.0036153305493677713,
+   "rms_pct": 2.29,
+   "scale": 0.15805999999999998,
+   "scale_name": "mean measured Strouhal number",
+   "note": "Three grids at Re 100: 6,144 cells 0.1622, 12,240 cells 0.1634, 24,000 cells 0.1639",
+   "headline": true
+  },
+  {
+   "name": "Strouhal number at Re 100",
+   "ours": 0.1638532,
+   "ref": 0.16587642857142856,
+   "unit": "",
+   "error_pct": -1.22,
+   "note": "Reference: mean of the 14 measured points between Re 92 and 108, which scatter from 0.156 to 0.174"
+  },
+  {
+   "name": "Against the author's fitted line 0.212 (1 - 21.2/Re)",
+   "kind": "profile",
+   "points": 8,
+   "dropped": 0,
+   "rms": 0.0028335597756005853,
+   "rms_pct": 1.83,
+   "scale": 0.15489055743145744,
+   "scale_name": "mean of the line",
+   "note": "A correlation, not measured points"
+  }
+ ],
+ "panels": [
+  {
+   "title": "Shedding frequency",
+   "x": "Re",
+   "y": "St",
+   "exp": [
+    {
+     "label": "Roshko 1954",
+     "x": [
+      47.073,
+      50.03,
+      50.827,
+      61.262,
+      61.626,
+      62.112,
+      63.105,
+      63.372,
+      68.91,
+      70.614,
+      70.887,
+      71.233,
+      73.048,
+      73.667,
+      79.537,
+      82.806,
+      83.232,
+      83.768,
+      89.339,
+      89.811,
+      90.621,
+      91.408,
+      92.202,
+      92.416,
+      92.788,
+      96.567,
+      98.483,
+      98.885,
+      100.82,
+      102.31,
+      102.46,
+      103.75,
+      104.99,
+      105.76,
+      106.59,
+      106.6,
+      110.04,
+      112.2,
+      116.5,
+      116.87,
+      118.15,
+      119.16,
+      119.25,
+      121.18
+     ],
+     "y": [
+      0.12014,
+      0.12219,
+      0.12333,
+      0.13717,
+      0.14308,
+      0.1377,
+      0.14163,
+      0.13867,
+      0.14705,
+      0.14811,
+      0.14507,
+      0.14621,
+      0.15106,
+      0.14916,
+      0.15398,
+      0.16281,
+      0.15801,
+      0.15704,
+      0.15509,
+      0.16509,
+      0.16101,
+      0.15717,
+      0.16351,
+      0.15593,
+      0.16197,
+      0.15996,
+      0.16895,
+      0.16434,
+      0.16794,
+      0.16127,
+      0.16987,
+      0.17062,
+      0.17186,
+      0.16298,
+      0.16895,
+      0.17412,
+      0.17084,
+      0.17186,
+      0.16908,
+      0.17004,
+      0.17084,
+      0.17491,
+      0.17381,
+      0.1723
+     ]
+    }
+   ],
+   "sim": [
+    {
+     "label": "ours, 2D laminar",
+     "x": [
+      50.0,
+      60.0,
+      70.0,
+      80.0,
+      90.0,
+      100.0,
+      110.0,
+      125.0
+     ],
+     "y": [
+      0.12223,
+      0.13486,
+      0.14433,
+      0.152,
+      0.15841,
+      0.16385,
+      0.16855,
+      0.17451
+     ]
+    }
+   ]
+  }
+ ],
+ "summary": "The shedding frequency is within 2.29% RMS of Roshko's points from Re 50 to 122 (43 points), on 24,000 cells.",
+ "difference": "The run is two-dimensional and unbounded; the experiment's shedding may be oblique and its points scatter by several per cent at a given Re. How much of the difference each accounts for is not established."
+}

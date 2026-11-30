@@ -1,0 +1,19 @@
+{
+ "Re_h": 3377.329989882712,
+ "Ub_lower_over_mean": 0.9193618244864249,
+ "cells": 30448,
+ "continuity_global": 1.847219967e-17,
+ "iterations": 12000,
+ "mesh_ok": true,
+ "residuals": {
+  "Ux": 3.428268996e-08,
+  "Uy": 8.118459228e-09,
+  "k": 1.752010625e-07,
+  "omega": 2.704258499e-11,
+  "p": 8.379477217e-09
+ },
+ "solver_version": "OpenFOAM v2512",
+ "utau_top_over_Ub": 0.0731545526679717,
+ "utau_wave_over_Ub": 0.09114371062116576,
+ "yplus_max": 0.2893089004
+}

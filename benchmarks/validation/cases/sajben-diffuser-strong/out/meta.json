@@ -1,0 +1,23 @@
+{
+ "cells": 28600,
+ "mass_in_out": [
+  {
+   "in": 13.724965694432612,
+   "out": 13.721932746410488
+  },
+  -0.022098037180184882
+ ],
+ "mesh": "***High aspect ratio cells found, Max aspect ratio: 1917.84, number of cells 545",
+ "residuals": {
+  "first": 0.9999999993,
+  "iterations": 6000,
+  "last": 0.0008170685831,
+  "peak": 0.9999999993
+ },
+ "solver_version": "HiSA 1.13 on OpenFOAM v2512",
+ "tau_sign_changes_top": [
+  2.090645323863636,
+  6.434846097727273
+ ],
+ "yplus_max": 0.7844972622
+}

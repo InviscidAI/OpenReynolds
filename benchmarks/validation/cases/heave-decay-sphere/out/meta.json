@@ -1,0 +1,91 @@
+{
+ "cells": 22500,
+ "grids": [
+  {
+   "H0": 0.03,
+   "cells": 10882,
+   "continuity_cumulative": -2.255081256e-07,
+   "cpu_s": 825.39,
+   "factor": 0.7,
+   "mesh_ok": true,
+   "steps": 1676,
+   "water_fraction_first": 0.5454806015,
+   "water_fraction_last": 0.5454802032,
+   "wedge_fraction": 0.013871267277135406
+  },
+  {
+   "H0": 0.03,
+   "cells": 22500,
+   "continuity_cumulative": 1.001533714e-07,
+   "cpu_s": 1719.53,
+   "factor": 1.0,
+   "mesh_ok": true,
+   "steps": 1712,
+   "water_fraction_first": 0.5454806024,
+   "water_fraction_last": 0.5454801457,
+   "wedge_fraction": 0.013871267277135406
+  },
+  {
+   "H0": 0.09,
+   "cells": 10882,
+   "continuity_cumulative": -3.279129715e-07,
+   "cpu_s": 1171.24,
+   "factor": 0.7,
+   "mesh_ok": true,
+   "steps": 2335,
+   "water_fraction_first": 0.5455140019,
+   "water_fraction_last": 0.5455132372,
+   "wedge_fraction": 0.013871267277135406
+  },
+  {
+   "H0": 0.09,
+   "cells": 22500,
+   "continuity_cumulative": 1.103433484e-07,
+   "cpu_s": 2644.27,
+   "factor": 1.0,
+   "mesh_ok": true,
+   "steps": 2742,
+   "water_fraction_first": 0.5455140053,
+   "water_fraction_last": 0.5455131558,
+   "wedge_fraction": 0.013871267277135406
+  },
+  {
+   "H0": 0.15,
+   "cells": 5662,
+   "continuity_cumulative": -5.096759576e-07,
+   "cpu_s": 755.85,
+   "factor": 0.5,
+   "mesh_ok": true,
+   "steps": 2633,
+   "water_fraction_first": 0.5455279805,
+   "water_fraction_last": 0.5455269731,
+   "wedge_fraction": 0.013871267277135406
+  },
+  {
+   "H0": 0.15,
+   "cells": 10882,
+   "continuity_cumulative": -6.713967246e-08,
+   "cpu_s": 1673.07,
+   "factor": 0.7,
+   "mesh_ok": true,
+   "steps": 3226,
+   "water_fraction_first": 0.5455279984,
+   "water_fraction_last": 0.5455270858,
+   "wedge_fraction": 0.013871267277135406
+  },
+  {
+   "H0": 0.15,
+   "cells": 22500,
+   "continuity_cumulative": -1.16598189e-07,
+   "cpu_s": 4109.35,
+   "factor": 1.0,
+   "mesh_ok": true,
+   "steps": 4225,
+   "water_fraction_first": 0.5455280081,
+   "water_fraction_last": 0.5455271117,
+   "wedge_fraction": 0.013871267277135406
+  }
+ ],
+ "mesh_ok": true,
+ "solver_version": "OpenFOAM v2512"
+}

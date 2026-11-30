@@ -1,0 +1,15 @@
+{
+ "cells": 229376,
+ "checkmesh_flags": [],
+ "iterations": 4500,
+ "mass_error": 4.121776548e-10,
+ "mesh_ok": true,
+ "residuals": {
+  "Ux": 6.269323242e-07,
+  "Uy": 2.329570734e-06,
+  "k": 1.089718364e-06,
+  "omega": 1.770278493e-09,
+  "p": 1.249574938e-07
+ },
+ "solver_version": "OpenFOAM v2512"
+}

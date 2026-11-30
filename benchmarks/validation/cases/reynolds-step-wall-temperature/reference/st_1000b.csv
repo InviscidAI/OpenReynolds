@@ -1,0 +1,16 @@
+# NASA Memo 12-2-58W Table II(a), run with Re_l = 1.000e6 (unheated starting length), G about 19.2e3 lb/(hr ft2), t_inf = 84.1 F.
+# dt = wall minus free stream, F; h in Btu/(hr ft2 F); St = h/(G cp), properties at free stream; Rex_1e6 from the leading edge, at strip centre.
+# Our Reynolds number is the same: free-stream velocity and viscosity, length from the leading edge.
+strip,dt,h,St_1e3,Rex_1e6,t_inf_R
+12,17.3,14.63,3.2,1.042,543.77
+13,17.5,12.66,2.74,1.135,543.77
+14,17.8,11.61,2.52,1.227,543.77
+15,17.9,10.91,2.38,1.308,543.77
+16,17.9,10.63,2.3,1.41,543.77
+17,17.6,10.52,2.28,1.492,543.77
+18,18.1,9.84,2.14,1.58,543.77
+19,18.1,9.6,2.08,1.67,543.77
+20,18,9.52,2.08,1.75,543.77
+21,18.1,9.35,2.05,1.836,543.77
+22,18.3,8.74,1.9,1.938,543.77
+23,18.5,8.92,1.94,2.03,543.77

@@ -1,0 +1,14 @@
+{
+ "cells": 96300,
+ "farfield_k": 8.949339964833568e-08,
+ "mesh_ok": false,
+ "residuals": {
+  "Ux": 5.772447764e-07,
+  "Uy": 4.194127838e-07,
+  "k": 1.048709659e-06,
+  "omega": 3.902463102e-10,
+  "p": 2.046844704e-07
+ },
+ "solver_version": "OpenFOAM v2512",
+ "tu_at_airfoil": 0.0002
+}

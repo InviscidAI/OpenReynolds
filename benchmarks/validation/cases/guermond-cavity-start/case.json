@@ -1,0 +1,28 @@
+{
+ "slug": "guermond-cavity-start",
+ "title": "Cavity started from rest by its lid, 1:1:2, Re 1000",
+ "family": "Laminar flow, wakes and pipes",
+ "kind": "experiment",
+ "paper": {
+  "authors": "Guermond, J.-L., Migeon, C., Pineau, G. and Quartapelle, L.",
+  "year": 2002,
+  "title": "Start-up flows in a three-dimensional rectangular driven cavity of aspect ratio 1:1:2 at Re = 1000",
+  "journal": "Journal of Fluid Mechanics 450, 169-199",
+  "doi": "10.1017/S0022112001006383"
+ },
+ "reference": {
+  "url": "https://people.tamu.edu/~guermond/PUBLICATIONS/guermond_migeon_quartapelle_JFM_2002.pdf",
+  "how": "Paper read. The measured points (crosses) of Fig. 11, velocity on the two centrelines of the symmetry plane at t = 4, 6, 8, 10 and 12, digitised from the 1200 dpi bitmap of the page by template matching: 0.002 in position and 0.004 in velocity. The computed curves on the same figure were not used.",
+  "primary_read": true,
+  "retrieved": "2026-12-01"
+ },
+ "conditions": {
+  "Re": "1000 on lid speed and cavity width",
+  "Cavity": "1 : 1 : 2, water, 62 mm wide, lid started in about 0.05 s (0.013 time units), solved as impulsive",
+  "Times": "4 to 12 cavity widths of lid travel",
+  "Symmetry": "half the span solved"
+ },
+ "solver": "pimpleFoam",
+ "model": "laminar, three-dimensional, unsteady",
+ "what": "Velocity on the centrelines of a lid-driven cavity during start-up."
+}

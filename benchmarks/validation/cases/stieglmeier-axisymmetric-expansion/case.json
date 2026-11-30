@@ -1,0 +1,27 @@
+{
+ "slug": "stieglmeier-axisymmetric-expansion",
+ "title": "Turbulent flow through conical pipe expansions",
+ "family": "Internal, transitional and free-shear flow",
+ "kind": "experiment",
+ "paper": {
+  "authors": "Stieglmeier, M., Tropea, C., Weiser, N. and Nitsche, W.",
+  "year": 1989,
+  "title": "Experimental investigation of the flow through axisymmetric expansions",
+  "journal": "Journal of Fluids Engineering 111, 464-471"
+ },
+ "reference": {
+  "url": "http://cfd.mace.manchester.ac.uk/ercoftac/doku.php?id=cases:case075",
+  "how": "Laser-Doppler profiles of mean axial velocity as distributed by the ERCOFTAC Classic Collection, case 075: the u-v files (c14b*.dat, c18b*.dat), column Mean U, divided by the 2.51 m/s the page names as the normalising velocity.",
+  "primary_read": false,
+  "retrieved": "2026-12-01"
+ },
+ "conditions": {
+  "Re (bulk velocity, 50 mm pipe)": "15,600",
+  "Diameters": "50 to 80 mm",
+  "Wall half-angle": "14 and 18 degrees",
+  "Inflow": "developed pipe flow (80 diameters ahead of the corner)"
+ },
+ "solver": "simpleFoam",
+ "model": "k-omega SST, resolved to the wall",
+ "what": "Mean velocity through two conical expansions with separation."
+}

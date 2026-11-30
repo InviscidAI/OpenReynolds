@@ -1,0 +1,17 @@
+# Jodlbauer's measurements as plotted by Hermann, NACA TM 1366 figure 13: d = 9 cm, wall 99.2 C, room 18.1 C, Gr_d = 3.76e6 with the viscosity at the wall temperature (nu = 2.30e-5 m2/s).
+# Azimuth 90 deg from the lowest point. eta = n Gr^(1/4) g(x)/(r 8^(1/4)); g (and f) from table IV of the report. Digitised from the page image, reading error about 0.02 in eta and 0.004 in velocity.
+# P = u r 8^(1/2)/(nu Gr^(1/2) f g).
+eta,P
+0.192,0.1569
+0.377,0.2295
+0.581,0.2755
+0.766,0.3027
+0.952,0.3150
+1.162,0.3015
+1.533,0.2537
+1.922,0.2130
+2.305,0.1729
+2.689,0.1398
+3.078,0.1139
+3.844,0.0737
+4.629,0.0501

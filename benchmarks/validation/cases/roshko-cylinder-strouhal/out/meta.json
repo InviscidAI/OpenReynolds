@@ -1,0 +1,9 @@
+{
+ "St_100_half_dt": 0.16421185284935214,
+ "cells": 24000,
+ "dt": 0.02,
+ "far_radius_d": 100,
+ "max_courant": 1.477663838,
+ "mesh_ok": true,
+ "solver_version": "OpenFOAM v2512"
+}

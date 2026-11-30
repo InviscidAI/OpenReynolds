@@ -1,0 +1,23 @@
+{
+  "slug": "heave-decay-sphere",
+  "title": "Free heave decay of a floating sphere",
+  "family": "Free surface and multiphase",
+  "kind": "experiment",
+  "paper": {
+    "authors": "Kramer, M. B., Andersen, J., Thomas, S., Bendixen, F. B., Bingham, H. and others",
+    "year": 2021,
+    "title": "Highly Accurate Experimental Heave Decay Tests with a Floating Sphere: A Public Benchmark Dataset for Model Validation of Fluid-Structure Interaction",
+    "journal": "Energies 14(2), 269",
+    "doi": "10.3390/en14020269"
+  },
+  "reference": {
+    "url": "https://www.mdpi.com/1996-1073/14/2/269/s1",
+    "how": "The paper's own supplementary data files (01D, 03D and 05D CI95_Normalized: mean of four repetitions with 95% confidence bounds), thinned by six. The open-access paper was read for the geometry, mass, depth and gravity (Table 1). Time is over Te0 = 0.7561 s, the ratio between the raw and the normalised files.",
+    "primary_read": true,
+    "retrieved": "2026-12-01"
+  },
+  "conditions": {"Sphere": "diameter 300 mm, 7.056 kg, half submerged at rest", "Water": "rho 998.2 kg/m3, depth 900 mm, g = 9.82 m/s2", "Drop heights": "30, 90 and 150 mm above the floating position", "Domain": "axisymmetric wedge, radius 4.5 m"},
+  "solver": "interIsoFoam with sixDoFRigidBodyMotion (heave only)",
+  "model": "laminar, axisymmetric, geometric VOF",
+  "what": "Heave of a sphere released from rest above its floating position, through eight periods."
+}

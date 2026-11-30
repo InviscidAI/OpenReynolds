@@ -1,0 +1,27 @@
+{
+ "slug": "superpipe-smooth-pipe",
+ "title": "Smooth pipe, Re 3e4 to 3.5e7 (Princeton Superpipe)",
+ "family": "Laminar flow, wakes and pipes",
+ "kind": "experiment",
+ "paper": {
+  "authors": "Zagarola, M. V. and Smits, A. J.",
+  "year": 1998,
+  "title": "Mean-flow scaling of turbulent pipe flow",
+  "journal": "Journal of Fluid Mechanics 373, 33-79",
+  "doi": "10.1017/S0022112098002419"
+ },
+ "reference": {
+  "url": "https://torroja.dmt.upm.es/turbdata/agard/chapter5/PCH04/",
+  "how": "The experimenters' data files as distributed in the AGARD turbulence database (PCH04, hosted by UPM): friction factor from each file's header and the velocity profile in wall units, for twelve of the twenty-six Reynolds numbers, chosen before any run. The profiles carry no Pitot corrections. The paper was not opened.",
+  "primary_read": false,
+  "retrieved": "2026-12-01"
+ },
+ "conditions": {
+  "Re (diameter)": "3.2e4 to 3.5e7",
+  "Pipe": "129.36 mm bore, smooth, fully developed",
+  "Fluid": "air up to 187 atmospheres"
+ },
+ "solver": "simpleFoam",
+ "model": "k-omega SST to the wall, fully developed pipe",
+ "what": "Friction factor and velocity profiles of a smooth pipe over three decades of Reynolds number."
+}

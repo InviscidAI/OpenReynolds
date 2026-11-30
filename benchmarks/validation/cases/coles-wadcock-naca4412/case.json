@@ -1,0 +1,28 @@
+{
+  "slug": "coles-wadcock-naca4412",
+  "title": "NACA 4412 trailing-edge separation near maximum lift",
+  "family": "Turbulent boundary layers and separation",
+  "kind": "experiment",
+  "paper": {
+    "authors": "Coles, D. and Wadcock, A. J.",
+    "year": 1979,
+    "title": "Flying-Hot-Wire Study of Flow Past an NACA 4412 Airfoil at Maximum Lift",
+    "journal": "AIAA Journal 17(4), 321-329",
+    "doi": "10.2514/3.61127"
+  },
+  "reference": {
+    "url": "https://tmbwg.github.io/turbmodels/naca4412sep_val.html",
+    "how": "naca4412.cp.expt.dat and exp.profiles.new.dat from NASA's Turbulence Modeling Resource (flying hot-wire velocities interpolated by NASA onto six lines near the trailing edge; wall points, which NASA added as zeros, are removed). The measured velocities are on a reference speed taken about one chord below and behind the airfoil, which the page gives as 0.93 of the freestream; our velocities are divided by 0.93 for that reason and by nothing else. Cp is compared without any such correction, as the page recommends. The page itself rates the case as weak because of the tunnel size and trips. The grid is NASA's 897x257 C-grid with a 100 chord far field, with the spacing across the wake opened downstream of the trailing edge (see afoil.py), because NASA's wall-thin cells on the wake cut did not converge with this solver.",
+    "primary_read": false,
+    "retrieved": "2026-12-01"
+  },
+  "conditions": {
+    "Re (chord)": "1,520,000",
+    "Angle of attack": "13.87 degrees",
+    "Transition": "tripped at 2.5% (upper) and 10.3% (lower) chord in the experiment, fully turbulent here",
+    "Mach (experiment)": "low speed, solved incompressible"
+  },
+  "solver": "simpleFoam",
+  "model": "k-omega SST",
+  "what": "Surface pressure and velocity profiles through a separating trailing-edge boundary layer."
+}

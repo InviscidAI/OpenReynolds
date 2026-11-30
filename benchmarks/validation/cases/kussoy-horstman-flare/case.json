@@ -1,0 +1,28 @@
+{
+  "slug": "kussoy-horstman-flare",
+  "title": "Mach 7 cylinder and flare, 20 degrees",
+  "family": "Compressible flow",
+  "kind": "experiment",
+  "paper": {
+    "authors": "Kussoy, M. I. and Horstman, C. C.",
+    "year": 1989,
+    "title": "Documentation of Two- and Three-Dimensional Hypersonic Shock Wave Boundary Layer Interaction Flows",
+    "journal": "NASA TM 101075"
+  },
+  "reference": {
+    "url": "https://tmbwg.github.io/turbmodels/axiswblim7_val.html",
+    "how": "The measurements as distributed by NASA's Turbulence Modeling Resource (pw_exp.dat, qw_exp.dat, upstream_exp.dat). The conditions, the start of the domain at x = -78.39 cm and the Mach number of 7.11 are those of the same page.",
+    "primary_read": false,
+    "retrieved": "2026-12-01"
+  },
+  "conditions": {
+    "Mach": "7.11",
+    "Free-stream temperature": "80 K",
+    "Unit Reynolds number": "5.706 million per metre",
+    "Wall temperature": "311 K",
+    "Flare angle": "20 degrees"
+  },
+  "solver": "HiSA (implicit density-based, AUSM+up)",
+  "model": "k-omega SST",
+  "what": "Wall pressure and wall heat transfer through a hypersonic compression corner, and the incoming boundary layer."
+}

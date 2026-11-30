@@ -1,0 +1,28 @@
+{
+  "slug": "delville-mixing-layer",
+  "title": "Plane turbulent mixing layer behind a splitter plate",
+  "family": "Turbulent boundary layers and separation",
+  "kind": "experiment",
+  "paper": {
+    "authors": "Delville, J., Bellin, S., Garem, J. H. and Bonnet, J. P.",
+    "year": 1989,
+    "title": "Analysis of Structures in a Turbulent, Plane Mixing Layer by Use of a Pseudo Flow Visualization Method Based on Hot-Wire Anemometry",
+    "journal": "Advances in Turbulence 2, 251-256",
+    "doi": "10.1007/978-3-642-83822-4_38"
+  },
+  "reference": {
+    "url": "https://tmbwg.github.io/turbmodels/delvilleshear_val.html",
+    "how": "delville_exp_u.dat, delville_exp_turb.dat and delville_exp_delomega.dat from NASA's Turbulence Modeling Resource. The y positions carry NASA's correction y - 0.00688 x for the measured upward drift. Velocities are in m/s with streams of 41.54 and 22.40 m/s. Vorticity thickness is the velocity difference, 19.14 m/s, over the largest velocity gradient, in the source and here. The geometry (plate taper, contoured walls, run lengths) is NASA's 369-level grid; inflow total pressures are those that give the stated stream speeds at zero gauge pressure.",
+    "primary_read": false,
+    "retrieved": "2026-12-01"
+  },
+  "conditions": {
+    "Stream speeds": "41.54 and 22.40 m/s",
+    "Re (41.54 m/s, 1 mm)": "2,900",
+    "Free-stream turbulence": "0.3%",
+    "Plate trailing edge": "0.3 mm thick"
+  },
+  "solver": "simpleFoam",
+  "model": "k-omega SST",
+  "what": "Growth, velocity profiles and shear stress of a mixing layer from x = 1 mm to 1050 mm."
+}

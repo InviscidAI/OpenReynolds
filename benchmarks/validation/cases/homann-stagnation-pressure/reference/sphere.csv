@@ -1,0 +1,16 @@
+# Homann, NACA TM 1334 (1952), Fig. 9 test points, digitised from the page image.
+# Re = U0 R / nu on the RADIUS; eps = Re (cp0 - 1), cp0 = (p0 - p) / (rho U0^2 / 2) at the front stagnation point.
+# Corrected by the author for tunnel walls and hole size. Reading error about 2 pixels: 3% in Re, 0.03 in eps.
+Re_radius,eps
+1.6534,4.8148
+5.0921,5.2444
+6.9037,5.3037
+8.8772,5.0519
+13.183,5.4963
+16.853,5.4519
+23.263,5.6593
+23.263,6.0296
+28.84,5.3185
+33.625,5.6889
+62.135,6.3852
+70.253,6.0889
