@@ -2045,6 +2045,35 @@ def renders_cmd(study_id: str | None, open_it: bool) -> None:
         _open_folder(store.renders_dir, view)
 
 
+@main.command("verify", context_settings={"ignore_unknown_options": True})
+@click.argument("args", nargs=-1, type=click.UNPROCESSED, metavar="CASE [COARSER ...] --quantity NAME")
+def verify_cmd(args: tuple[str, ...]) -> None:
+    """Whether a finished case has the evidence an answer needs, judged by code.
+
+    Reads the case's own files and no picture, asks no model, and starts nothing: that a
+    solution was written, checkMesh's numbers, the y+ achieved, the continuity error, the
+    quantity settled, and the same quantity on two or more meshes with a discretisation
+    band. `--reference VALUE` adds a published number. A check that was not done is not a
+    pass, so one mesh exits 1: in CI this refuses an answer with no mesh study behind it.
+
+    The case directories are OpenFOAM cases on this machine (`openreynolds pull` brings a
+    study's down). `openreynolds verify --help-checks` lists every option.
+    """
+    import subprocess
+
+    words = ["--help" if a == "--help-checks" else a for a in args]
+    if not words:
+        raise click.UsageError("name a case directory")
+    done = subprocess.run([sys.executable, str(TOOLBOX_SOURCE / "verify.py"), *words],
+                          capture_output=True, text=True, encoding="utf-8", errors="replace")
+    if "ModuleNotFoundError" in done.stderr:
+        raise click.ClickException("this needs the toolbox's libraries: pip install 'openreynolds[toolbox]'")
+    click.echo(done.stdout, nl=False)
+    if done.stderr:
+        click.echo(done.stderr, nl=False, err=True)
+    raise SystemExit(done.returncode)
+
+
 @main.command("view")
 @click.option("--study", "study_id", default=None, help="Which study. Defaults to the newest.")
 @click.option("--out", "out_path", default=None, type=click.Path(path_type=Path),

@@ -11,6 +11,12 @@ There is no pipeline underneath choosing the order of those things. The agent de
 how to work. This repository is the plumbing that lets it, and the plumbing is
 deliberately not allowed to tell it what to do.
 
+What checks the answer is separate from the agent that produced it: a validation suite
+against published experiments, and `openreynolds verify`, which judges a finished case from
+its files, in code, and refuses one with no mesh study behind it.
+[Validated against experiments](#validated-against-experiments) and
+[How a wrong answer is caught](#how-a-wrong-answer-is-caught) are the two sections.
+
 **[tryreynolds.com](https://tryreynolds.com)** &middot;
 [Documentation](https://tryreynolds.com/docs) &middot;
 [Worked studies](https://tryreynolds.com/studies) &middot;
@@ -26,6 +32,115 @@ writing the dictionaries, sizing the mesh and reading the residuals is the agent
 <sub>A study in progress. What the agent says is on the left, what it did to the
 workspace is underneath, and what it built is on the right. The bar across the top is
 the solver's own numbers, read out of the log while the job runs.</sub>
+
+## Validated against experiments
+
+[![Measured points and our curves, for a sample of the replicated experiments.](benchmarks/validation/overview.png)](https://tryreynolds.com/validation)
+
+<sub>Markers are what was measured, lines are our runs. All of the charts:
+[tryreynolds.com/validation](https://tryreynolds.com/validation).</sub>
+
+<!-- validation:begin, written by benchmarks/validation/summarise.py from the results -->
+72 published experiments from 70 publications, replicated and compared with what was
+measured. The difference is each case's headline, every case counted:
+
+| Physics | Experiments | Median difference | Within 10% | Within 15% |
+|---|---|---|---|---|
+| Aerodynamics, wind and porous media | 10 | 4.9% | 8 | 9 |
+| Compressible flow | 9 | 8.4% | 7 | 7 |
+| Free surface and multiphase | 10 | 9.9% | 5 | 7 |
+| Heat transfer and buoyancy | 9 | 6.1% | 5 | 7 |
+| Internal, transitional and free-shear flow | 10 | 14.5% | 2 | 6 |
+| Laminar flow, wakes and pipes | 13 | 5.3% | 10 | 13 |
+| Turbulent boundary layers and separation | 11 | 3.8% | 10 | 11 |
+| **All** | 72 | 7.0% | 47 | 60 |
+<!-- validation:end -->
+
+How that is done, so it can be checked rather than believed:
+
+- **The measured data is in the repository.** Each case in
+  [`benchmarks/validation/cases`](benchmarks/validation/cases/) has the experiment's numbers
+  as CSV, and a `case.json` naming the paper, the file or table or figure they were read
+  from, and whether the paper itself was read.
+- **The setup is fixed before the comparison is seen.** Geometry, inflow and turbulence model
+  come from the experiment's description and standard practice. Nothing is adjusted because
+  of the error it gave. [`BRIEF.md`](benchmarks/validation/BRIEF.md) is the rule.
+- **The finest grid is what is graded,** with coarser ones beside it.
+- **Every comparison is listed,** the misses as well, in
+  [`benchmarks/validation/README.md`](benchmarks/validation/README.md).
+- **Every number is recomputed by the tests.** `tests/test_validation_suite.py` regrades each
+  case from the committed data on every pull request, on Linux and Windows, and fails if a
+  document quotes a number the data does not give.
+
+```bash
+python -m pytest tests/test_validation_suite.py                      # regrade every case; no solver needed
+python benchmarks/validation/run.py rae2822-case-6 --local           # solve one again, in Docker
+```
+
+Exact answers, benchmark solutions and worked studies, which are a different kind of
+evidence, are in [`benchmarks/`](benchmarks/README.md).
+
+---
+
+## How a wrong answer is caught
+
+CFD's classic failure is a run that finishes, looks right and is wrong: a mesh too coarse, a
+wall treatment outside its range, a boundary that is not the real one. A picture does not
+catch it, and the agent looking at its own picture does not either. So the judgement is made
+somewhere else.
+
+**`openreynolds verify`** reads a finished case's own files. It looks at no picture, asks no
+model, and starts nothing:
+
+| Check | Passes when |
+|---|---|
+| `solution` | a solution was written and the solver did not stop itself |
+| `mesh` | `checkMesh` passes this mesh |
+| `walls` | the y+ the run achieved is inside the range its wall treatment is written for |
+| `conservation` | the last net continuity error is closed |
+| `settled` | the quantity itself has stopped moving, whatever the residuals say |
+| `grid` | the quantity on two or more meshes, with a discretisation band (GCI) inside 5% |
+| `reference` | a published value is matched, when you give one |
+
+**A check that was not done is not a pass.** One mesh is `grid  NOT DONE` and exit code 1.
+
+This is it on OpenFOAM's own `pitzDaily` tutorial at three mesh densities. The solver met its
+own convergence criteria and stopped:
+
+```
+$ openreynolds verify fine medium coarse --quantity areaAverage_p
+  pass      solution      a solution was written, latest t = 477
+  pass      mesh          checkMesh: Mesh OK
+  FAIL      walls         lowerWall: nutkWallFunction, y+ 0.0738 to 15.2 (mean 8.6) ...
+  pass      conservation  last global continuity error 0.000443, limit 0.001
+  FAIL      settled       areaAverage_p moved 19% between the last two tenths of 477 rows, limit 1%
+  FAIL      grid          3 meshes, 4,380 cells -5.9508, 12,225 cells -5.5737, 31,240 cells -4.6335: GCI 16%, limit 5%
+
+  not verified: walls, settled, grid
+```
+
+**To require it** rather than remember it, put it in CI: the exit code is the gate.
+
+```yaml
+- run: openreynolds verify case/fine case/medium case/coarse --quantity Cd --reference 1.39 --within 5
+```
+
+Other things that do not rest on the agent's opinion of its own work:
+
+- **A mesh from the `cad` tool is accepted by code.** It is refused until `checkMesh` passes,
+  the shape measures up to what was asked for, the patches are named and a script rebuilds it.
+- **The mesh reviewer is a model that did not build it,** judging from a set of views without
+  the conversation (`mesh_review`).
+- **The numbers in figures are stamped into them** (`claims.py`), so a picture and the prose
+  can be compared by a program.
+- **You can hold the work for your approval**: `--mode structured` puts the plan and each stage
+  to you, and your standing preferences ("three meshes, always") reach the agent in your words.
+
+In the default mode the agent still chooses its own route, including whether to run a mesh
+study: nothing in the harness orders it to. What has changed is that skipping one is visible.
+`verify` says NOT DONE, and a job that requires it fails.
+
+---
 
 ## What comes out
 
@@ -108,17 +223,6 @@ what they are about to get.
 capture, sharing, the toolbox, the terminal and the video encoder, and on the service's
 workspace it writes nothing. Almost every confusing first session is one of those being wrong, and `doctor`
 says which in a sentence.
-
----
-
-## Compared with experiments
-
-[`benchmarks/validation`](benchmarks/validation/) replicates published experiments and
-compares the solution with what was measured: the backward-facing step, the NASA hump, the
-RAE 2822 aerofoil, the MARIN dam break, natural convection in a tall cavity, and the rest.
-Every case carries the measured data and where it was read, the script that builds and
-solves it, and a grader; the tests regrade each one from the committed data. The charts are
-at [tryreynolds.com/validation](https://tryreynolds.com/validation).
 
 ---
 
