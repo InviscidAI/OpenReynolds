@@ -679,5 +679,5 @@
   }
  ],
  "summary": "Lift at 10 degrees 1.0654 against 1.0628 (+0.2%), drag 0.01212 against 0.01169 (+3.7%), on 229,376 cells.",
- "difference": "The grid study bounds the discretisation part. The remainder is not established; the experiment's trip grit alone moves the drag by a few percent."
+ "difference": "Drag at 10 degrees still rises by 5.7% between the last two grids, and the three trip grits differ by a few percent. The drag excess grows with angle, to +18% at 15 degrees; its cause is not established."
 }

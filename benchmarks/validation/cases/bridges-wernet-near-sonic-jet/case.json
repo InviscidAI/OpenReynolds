@@ -1,0 +1,29 @@
+{
+  "slug": "bridges-wernet-near-sonic-jet",
+  "title": "Near-sonic round jet",
+  "family": "Compressible flow",
+  "kind": "experiment",
+  "paper": {
+    "authors": "Bridges, J. and Wernet, M. P.",
+    "year": 2011,
+    "title": "The NASA Subsonic Jet Particle Image Velocimetry (PIV) Dataset",
+    "journal": "NASA/TM-2011-216807"
+  },
+  "reference": {
+    "url": "https://tmbwg.github.io/turbmodels/jetnearsonic_val.html",
+    "how": "The consensus PIV data, set point 7, along the lines distributed by NASA's Turbulence Modeling Resource (ARN-jet-lines-expt-hi.dat). The nozzle contour is read from the grids on the same site.",
+    "primary_read": false,
+    "retrieved": "2026-12-01"
+  },
+  "conditions": {
+    "Acoustic Mach number": "0.9",
+    "Jet Mach number": "0.985",
+    "Nozzle total pressure over ambient": "1.861",
+    "Total temperature": "ambient, 294 K",
+    "Nozzle exit diameter": "50.8 mm",
+    "Ambient": "0.01 Mach co-flow, as in the benchmark; still air in the experiment"
+  },
+  "solver": "HiSA (implicit density-based, AUSM+up)",
+  "model": "k-omega SST",
+  "what": "Centreline and radial velocity in a cold jet just below the speed of sound."
+}

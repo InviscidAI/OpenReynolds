@@ -1,0 +1,23 @@
+{
+  "slug": "schmidt-beckmann-plate",
+  "title": "Laminar natural convection on a vertical plate",
+  "family": "Heat transfer and buoyancy",
+  "kind": "experiment",
+  "paper": {
+    "authors": "Schmidt, E. and Beckmann, W. (data as plotted by Ostrach, S.)",
+    "year": 1930,
+    "title": "Das Temperatur- und Geschwindigkeitsfeld vor einer Waerme abgebenden senkrechten Platte bei natuerlicher Konvektion",
+    "journal": "Technische Mechanik und Thermodynamik 1, 341-349 and 391-406; data from NACA Report 1111 (1953)",
+    "doi": ""
+  },
+  "reference": {
+    "url": "https://archive.org/details/NASA_NTRS_Archive_19930092147",
+    "how": "Measured points for the 12 cm plate in NACA Report 1111, figures 3 (velocity) and 4 (temperature), at four of the five heights, digitised from the page image at 420 dpi: reading error about 0.02 in eta, 0.002 in velocity, 0.01 in temperature. The velocity axis is printed ten times too large (its own theory curve shows it) and was corrected. Points hidden behind other symbols were left out. Temperatures of plate and room are in the report.",
+    "primary_read": false,
+    "retrieved": "2026-12-01"
+  },
+  "conditions": {"Room": "518.68 R (288.2 K)", "Plate": "95.22 R (52.9 K) hotter", "Heights": "0.787 to 4.331 in above the leading edge", "Local Grashof number": "up to about 1.1e7", "Plate thickness": "not given, taken as thin"},
+  "solver": "buoyantPimpleFoam marched to steady state, variable properties (Sutherland)",
+  "model": "laminar",
+  "what": "Velocity and temperature profiles in the boundary layer of a heated vertical plate in air."
+}

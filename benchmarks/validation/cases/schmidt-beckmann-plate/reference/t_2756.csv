@@ -1,0 +1,12 @@
+# Schmidt and Beckmann 1930, as plotted in NACA Report 1111 figure 4 for X = 2.756 in above the leading edge; digitised from the 420 dpi page image, reading error about 0.02 in eta and 0.01 in theta.
+# eta = 88.26 Y / X^(1/4) and U/(4.862 sqrt(X)) with feet and seconds (NACA 1111 eqs 63 to 65); theta = (T - 518.68 R)/95.22 R. Our solution is put in the same variables.
+# Symbols that overlap another station's were left out.
+eta,theta
+0.395,0.839
+0.844,0.647
+1.059,0.554
+1.239,0.477
+1.666,0.347
+2.084,0.231
+2.521,0.154
+3.358,0.059

@@ -22,7 +22,7 @@ The measured data in each `reference/` is its authors', not ours, and is not cov
 repository's licence: `case.json` names the paper and the collection it was read from, and
 that collection's terms apply (the ERCOFTAC Classic Collection, for one, is CC BY-NC-SA 4.0).
 
-63 cases, 63 of them against measured data.
+72 cases, 72 of them against measured data.
 
 
 ## Aerodynamics, wind and porous media
@@ -45,8 +45,11 @@ that collection's terms apply (the ERCOFTAC Classic Collection, for one, is CC B
 | Case | Paper | Quantity | Difference | Solved with |
 |---|---|---|---|---|
 | [Transonic axisymmetric bump](cases/bachalo-johnson-bump/) | Bachalo (1986) | Wall pressure coefficient, x/c = 0.5 to 1.62 | 3.3% rms | HiSA (implicit density-based, AUSM+up), k-omega SST |
+| [Near-sonic round jet](cases/bridges-wernet-near-sonic-jet/) | Bridges (2011) | Centreline velocity, x/D = 1 to 22 | 8.6% rms | HiSA (implicit density-based, AUSM+up), k-omega SST |
 | [Flat plate at Mach 4.5](cases/coles-mach-4-5-plate/) | Coles (1953) | Local skin friction, all trips, Re_x above 4 million | 8.9% rms | HiSA (implicit density-based, AUSM+up), k-omega SST |
+| [Mach 2.22 round jet](cases/eggers-mach-2-22-jet/) | Eggers (1966) | Centreline velocity, x/re = 0 to 150 | 15.9% rms | HiSA (implicit density-based, AUSM+up), k-omega SST |
 | [Mach 7 cylinder and flare, 20 degrees](cases/kussoy-horstman-flare/) | Kussoy (1989) | Wall pressure over its upstream level | 8.4% rms | HiSA (implicit density-based, AUSM+up), k-omega SST |
+| [Mach 2.5 axisymmetric impinging shock](cases/nasa-mach-2-5-impinging/) | Sasson (2023) | Peak wall pressure over reference | -3.0% | HiSA (implicit density-based, AUSM+up), k-omega SST |
 | [Transonic aerofoil RAE 2822, case 6](cases/rae2822-case-6/) | Cook (1979) | Normal force coefficient from the pressure taps | -5.0% | HiSA (implicit density-based, AUSM+up), k-omega SST |
 | [Transonic diffuser, strong shock](cases/sajben-diffuser-strong/) | Bogar (1983) | Shock position on the upper wall | -0.8% | HiSA (implicit density-based, AUSM+up), k-omega SST |
 | [Mach 5 impinging shock on a plate](cases/schulein-mach-5-impinging/) | Schulein (1996) | Length of the separation | +26.6% | HiSA (implicit density-based, AUSM+up), k-omega SST |
@@ -70,11 +73,15 @@ that collection's terms apply (the ERCOFTAC Classic Collection, for one, is CC B
 
 | Case | Paper | Quantity | Difference | Solved with |
 |---|---|---|---|---|
+| [Round jet impinging on a heated plate](cases/baughn-impinging-jet/) | Baughn (1989) | Stagnation Nu, H/D 2, Re 23,000 | +11.7% | simpleFoam, axisymmetric, with the temperature as a passive scalar, k-omega SST, turbulent Prandtl number 0.85 |
 | [Turbulent natural convection in a tall cavity](cases/betts-bokhari-cavity/) | Betts (2000) | Peak vertical velocity at mid-height, Ra 0.86e6 | +16.2% | buoyantBoussinesqPimpleFoam marched to steady state, properties at the mean plate temperature, k-omega SST, turbulent Prandtl number 0.85, no buoyancy production term |
 | [Thermal entrance of a pipe, turbulent air](cases/boelter-pipe-thermal-entrance/) | Boelter (1948) | Local conductance, Re 48,800, 17 sections | 6.1% rms | rhoSimpleFoam, variable properties (Sutherland), k-omega SST, turbulent Prandtl number 0.85 |
 | [Natural convection around a horizontal cylinder](cases/jodlbauer-cylinder/) | Jodlbauer (1933) | Temperature, six azimuths | 3.3% rms | buoyantPimpleFoam marched to steady state, variable properties (Sutherland), laminar, two-dimensional, symmetric about the vertical |
 | [Flat-plate Stanton number, turbulent, constant wall temperature](cases/reynolds-flat-plate-stanton/) | Reynolds (1958) | Stanton number, 127 ft/s, 22 strips | 3.8% rms | simpleFoam with the temperature as a passive scalar, k-omega SST, turbulent Prandtl number 0.85 |
 | [Turbulent boundary layer with an unheated starting length](cases/reynolds-step-wall-temperature/) | Reynolds (1958) | Stanton number, Re_l 0.506e6, 19 strips | 5.8% rms | simpleFoam with the temperature as a passive scalar, k-omega SST, turbulent Prandtl number 0.85 |
+| [Laminar natural convection on a vertical plate](cases/schmidt-beckmann-plate/) | Schmidt (1930) | Temperature, four heights | 2.6% rms | buoyantPimpleFoam marched to steady state, variable properties (Sutherland), laminar |
+| [Heat transfer around a cylinder in crossflow](cases/schmidt-wenner-cylinder/) | Schmidt (1941) | Mean Nu, Re 39,800 | +13.9% | pimpleFoam with the temperature as a passive scalar, two-dimensional, k-omega SST (unsteady RANS), turbulent Prandtl number 0.85 |
+| [Turbulent natural convection on a vertical plate](cases/tsuji-nagano-plate/) | Tsuji (1988) | Nusselt number, turbulent range, wall 60 C | 21.7% rms | buoyantBoussinesqPimpleFoam averaged over the last 20 of 40 s, film-temperature properties, k-omega SST, turbulent Prandtl number 0.85, no buoyancy production term; ambient k 1e-5 m2/s2 |
 
 ## Internal, transitional and free-shear flow
 
@@ -88,6 +95,7 @@ that collection's terms apply (the ERCOFTAC Classic Collection, for one, is CC B
 | [Bypass transition on a flat plate, T3A](cases/roach-brierley-t3a/) | Roach (1990) | Transition midpoint, Re_x | -13.6% | simpleFoam, k-omega SST with the Langtry-Menter gamma-Re_theta transition model |
 | [Bypass transition on a flat plate, T3B](cases/roach-brierley-t3b/) | Roach (1990) | Transition midpoint, Re_x | -14.7% | simpleFoam, k-omega SST with the Langtry-Menter gamma-Re_theta transition model |
 | [Flow over inclined backward-facing steps](cases/ruck-makiola-inclined-step/) | Ruck (1993) | Reattachment length, 25 degrees | +14.4% | simpleFoam, k-omega SST, resolved to the wall |
+| [Decay of swirl in a pipe](cases/steenbergen-swirling-pipe/) | Steenbergen (1995) | Swirl decay rate, S ~ exp(-beta x/D) | -22.2% | simpleFoam, k-omega SST, resolved to the wall |
 | [Turbulent flow through conical pipe expansions](cases/stieglmeier-axisymmetric-expansion/) | Stieglmeier (1989) | Mean axial velocity, 14 degree expansion, 9 stations | 8.0% rms | simpleFoam, k-omega SST, resolved to the wall |
 
 ## Laminar flow, wakes and pipes
@@ -112,6 +120,7 @@ that collection's terms apply (the ERCOFTAC Classic Collection, for one, is CC B
 
 | Case | Paper | Quantity | Difference | Solved with |
 |---|---|---|---|---|
+| [Subsonic round jet at acoustic Mach 0.5](cases/bridges-wernet-jet/) | Bridges (2011) | Centreline velocity, x/D = 1 to 25 | 5.4% rms | rhoSimpleFoam, k-omega SST |
 | [NACA 4412 trailing-edge separation near maximum lift](cases/coles-wadcock-naca4412/) | Coles (1979) | Surface pressure, both surfaces | 2.5% rms | simpleFoam, k-omega SST |
 | [Plane turbulent mixing layer behind a splitter plate](cases/delville-mixing-layer/) | Delville (1989) | Vorticity thickness at x = 950 mm | +3.8% | simpleFoam, k-omega SST |
 | [Axisymmetric boundary layer separating under an adverse pressure gradient](cases/driver-cs0/) | Driver (1991) | Wall pressure coefficient | 4.1% rms | simpleFoam, k-omega SST |

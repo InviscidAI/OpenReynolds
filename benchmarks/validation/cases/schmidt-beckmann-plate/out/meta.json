@@ -1,0 +1,14 @@
+{
+ "cells": 31680,
+ "check_mesh": true,
+ "probe_drift_last_quarter": 0.0019226128267068043,
+ "residuals": {
+  "Ux": 3.876710148e-05,
+  "Uy": 4.001890421e-06,
+  "h": 3.853903971e-07,
+  "p_rgh": 4.7227527e-06,
+  "rho": 0.0
+ },
+ "solver_version": "OpenFOAM v2512",
+ "steps": 2050
+}

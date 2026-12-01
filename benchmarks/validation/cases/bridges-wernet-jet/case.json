@@ -1,0 +1,28 @@
+{
+  "slug": "bridges-wernet-jet",
+  "title": "Subsonic round jet at acoustic Mach 0.5",
+  "family": "Turbulent boundary layers and separation",
+  "kind": "experiment",
+  "paper": {
+    "authors": "Bridges, J. and Wernet, M. P.",
+    "year": 2011,
+    "title": "The NASA Subsonic Jet Particle Image Velocimetry (PIV) Dataset",
+    "journal": "NASA/TM-2011-216807",
+    "doi": ""
+  },
+  "reference": {
+    "url": "https://tmbwg.github.io/turbmodels/jetsubsonic_val.html",
+    "how": "ARN-jet-lines-expt.dat from NASA's Turbulence Modeling Resource: the consensus PIV data for Set Point 3, extracted by NASA along the centreline and five cross sections. Lengths are on the exit diameter and velocities on the exit velocity; ours are on the computed centreline velocity at the exit plane. The nozzle (ARN2) and grid are NASA's (257-level), the total pressure ratio 1.19671 and total temperature ratio 1.0 are the page's, as is the 1% Mach coflow that stands in for still air.",
+    "primary_read": false,
+    "retrieved": "2026-12-01"
+  },
+  "conditions": {
+    "Acoustic Mach number": "0.5",
+    "Re (diameter)": "about 560,000",
+    "Nozzle": "ARN2, 50.8 mm exit",
+    "Coflow": "Mach 0.01 in the solution, still air in the experiment"
+  },
+  "solver": "rhoSimpleFoam",
+  "model": "k-omega SST",
+  "what": "Centreline decay and cross-stream velocity profiles of a round jet."
+}

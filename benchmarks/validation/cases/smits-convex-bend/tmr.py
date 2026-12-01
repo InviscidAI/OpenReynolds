@@ -1,5 +1,5 @@
 """Structured 2D grids (planar or axisymmetric) to OpenFOAM and back, and the one steady
-SST set-up the boundary-layer cases share. This file is the same in every case that has it.
+SST set-up the boundary-layer cases share. Copies in other cases may differ in the default relaxation only.
 
 A case keeps its grid as grid.xz: NASA's published PLOT3D points, rounded to 1e-10 and
 integer-coded. Cells are numbered (block, i, j) and never renumbered, so a solution reads

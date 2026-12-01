@@ -1,0 +1,17 @@
+{
+ "cells": 56144,
+ "continuity_global": 4.564491747e-14,
+ "iterations": 7140,
+ "mesh_ok": false,
+ "residuals": {
+  "Ux": 2.296433683e-11,
+  "Uy": 8.410413595e-09,
+  "Uz": 2.670459365e-09,
+  "k": 8.375281599e-11,
+  "omega": 7.577803246e-12,
+  "p": 1.398052879e-09
+ },
+ "solver_version": "OpenFOAM v2512",
+ "utau_inlet": 0.05756450684051595,
+ "yplus_max": 0.2906506322
+}

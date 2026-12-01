@@ -1,0 +1,20 @@
+# Schmidt and Beckmann 1930, as plotted in NACA Report 1111 figure 3 for X = 0.787 in above the leading edge; digitised from the 420 dpi page image, reading error about 0.02 in eta and 0.002 in velocity.
+# eta = 88.26 Y / X^(1/4) and U/(4.862 sqrt(X)) with feet and seconds (NACA 1111 eqs 63 to 65); theta = (T - 518.68 R)/95.22 R. Our solution is put in the same variables.
+# Symbols that overlap another station's were left out.
+# The figure axis is printed ten times too large: the theory curve drawn with the points peaks at 2.76 on it, and F (NACA 1111, Pr 0.72) peaks at 0.276. Values here are divided by 10.
+eta,F
+0.134,0.0603
+0.298,0.1449
+0.466,0.2113
+0.625,0.2563
+0.793,0.2740
+0.962,0.2902
+1.124,0.2946
+1.367,0.2901
+1.466,0.2789
+1.641,0.2605
+1.939,0.2235
+2.236,0.1947
+2.508,0.1546
+3.071,0.1103
+3.589,0.0733

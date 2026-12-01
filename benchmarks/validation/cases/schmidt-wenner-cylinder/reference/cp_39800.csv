@@ -1,0 +1,18 @@
+# NACA TM 1050 (Schmidt and Wenner) table III, d = 100 mm, Re = 39,800 (air speed 7.73 m/s, nu 19.4e-6 m2/s at the mean of 24 and 100 C).
+# The tap sits at 180 minus the tabulated angle; p - p0 over the 3.62 kg/m2 dynamic pressure, p0 the static pressure of the undisturbed stream.
+angle_deg,Cp
+0,0.997
+10,0.942
+20,0.699
+40,-0.058
+60,-0.749
+70,-0.859
+80,-0.801
+90,-0.743
+95,-0.721
+100,-0.735
+110,-0.735
+120,-0.743
+140,-0.779
+160,-0.845
+180,-0.823

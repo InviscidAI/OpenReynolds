@@ -1,0 +1,35 @@
+{
+ "cells": 57860,
+ "check_mesh": [
+  "High aspect ratio cells found, Max aspect ratio: 1380.938322, number of cells 34"
+ ],
+ "iterations": {
+  "2hr_g2": 5000,
+  "2hr_g3": 5000,
+  "2lr_g1": 2226,
+  "2lr_g2": 4383,
+  "2lr_g3": 5000,
+  "6lr_g2": 5000,
+  "6lr_g3": 5000
+ },
+ "pipe_centreline_over_bulk": 1.20217864,
+ "residuals": {
+  "T": 3.501511712e-05,
+  "Ux": 1.345042763e-06,
+  "Uy": 2.092222576e-06,
+  "Uz": 0.002460198749,
+  "k": 6.319531824e-06,
+  "omega": 9.082768304e-10,
+  "p": 4.245052271e-08
+ },
+ "solver_version": "OpenFOAM v2512",
+ "yplus_max": {
+  "2hr_g2": 0.4016695031,
+  "2hr_g3": 0.2924884842,
+  "2lr_g1": 0.7717354428,
+  "2lr_g2": 0.5166726847,
+  "2lr_g3": 0.373154547,
+  "6lr_g2": 0.4747548072,
+  "6lr_g3": 0.3563738823
+ }
+}

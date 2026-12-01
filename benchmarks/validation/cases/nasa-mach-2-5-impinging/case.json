@@ -1,0 +1,29 @@
+{
+  "slug": "nasa-mach-2-5-impinging",
+  "title": "Mach 2.5 axisymmetric impinging shock",
+  "family": "Compressible flow",
+  "kind": "experiment",
+  "paper": {
+    "authors": "Sasson, J., Reising, H. H., Davis, D. O. and Barnhart, P. J.",
+    "year": 2023,
+    "title": "Summary of Mach 2.5 Shock Wave Turbulent Boundary Layer Interaction Experiment In a Circular Test Section",
+    "journal": "AIAA 2023-0442; PIV by Reising and Davis, AIAA 2024-2554",
+    "doi": "10.2514/6.2023-0442"
+  },
+  "reference": {
+    "url": "https://tmbwg.github.io/turbmodels/sbli_tcfdve.html",
+    "how": "The measurements as distributed by NASA's Turbulence Modeling Resource (exp_wall_pressure.dat, exp_incoming_u.dat, exp_radial_profiles.zip). The nozzle contour and cone position are read from the medium grid on the same page.",
+    "primary_read": false,
+    "retrieved": "2026-12-01"
+  },
+  "conditions": {
+    "Mach": "2.5",
+    "Total pressure": "257.9 kPa",
+    "Total temperature": "311 K",
+    "Test section": "170 mm diameter",
+    "Cone": "16 degrees half angle, 50 mm shoulder diameter"
+  },
+  "solver": "HiSA (implicit density-based, AUSM+up)",
+  "model": "k-omega SST",
+  "what": "Wall pressure, incoming boundary layer and velocity profiles where a conical shock meets the wall of a round tunnel. The nozzle is part of the solution."
+}

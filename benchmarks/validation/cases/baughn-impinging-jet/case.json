@@ -1,0 +1,23 @@
+{
+  "slug": "baughn-impinging-jet",
+  "title": "Round jet impinging on a heated plate",
+  "family": "Heat transfer and buoyancy",
+  "kind": "experiment",
+  "paper": {
+    "authors": "Baughn, J. W. and Shimizu, S.; Baughn, J. W., Yan, X. and Masbah, M.; Cooper, D., Jackson, D. C., Launder, B. E. and Liao, G. X.",
+    "year": 1989,
+    "title": "Heat Transfer Measurements From a Surface With Uniform Heat Flux and an Impinging Jet (with the companion flow measurements of Cooper et al., 1993)",
+    "journal": "Journal of Heat Transfer 111, 1096-1098; ASME Winter Annual Meeting 1992; Int. J. Heat Mass Transfer 36, 2675-2684",
+    "doi": ""
+  },
+  "reference": {
+    "url": "http://cfd.mace.manchester.ac.uk/ercoftac/doku.php?id=cases:case025",
+    "how": "Data files of ERCOFTAC Classic Collection case 025 (ij-allfiles.zip): Nusselt number over Re^0.7 against r/D at H/D 2 and 6, Re 23,000 and 70,000 (three of the four used), and single-wire velocity profiles. The file ij6lr-nuss.dat carries the wrong heading; its name and place in the page's table were used. Velocity is quoted within 2 percent; no uncertainty is given with the Nusselt numbers.",
+    "primary_read": false,
+    "retrieved": "2026-12-01"
+  },
+  "conditions": {"Re (pipe bore)": "23,000 and 70,000", "Nozzle height": "2 bores at both Re, 6 bores at 23,000; the source's fourth condition (6 bores, 70,000) was not run, for cost", "Pr": "0.71", "Plate": "uniform heat flux", "Jet": "fully developed pipe flow at ambient temperature (pipe 80 bores or more; solved 95)"},
+  "solver": "simpleFoam, axisymmetric, with the temperature as a passive scalar",
+  "model": "k-omega SST, turbulent Prandtl number 0.85",
+  "what": "Nusselt number along the plate, and the wall jet's velocity profile."
+}

@@ -1,0 +1,21 @@
+# ERCOFTAC Classic Collection case 025, ij6lr-nuss.dat (Baughn et al. 1992): H/D=6, Re=23000, uniform wall heat flux.
+# Nu = q D / (k (Tw - Tjet)); D pipe bore, Re on bulk velocity and D. Ours is the same with Pr 0.71.
+# The file's own header says H/D=2, Re=70000; its name, its table cell on the page and its values say H/D=6, Re=23000.
+r_D,Nu_Re07
+0,0.128424
+0.32,0.123954
+0.62,0.106151
+0.94,0.0906055
+1.27,0.0763971
+1.57,0.06992
+1.88,0.0685284
+2.2,0.0655599
+2.53,0.0636722
+2.84,0.0615338
+3.15,0.0580602
+3.48,0.0539258
+3.8,0.0499561
+4.09,0.0475597
+4.42,0.045424
+4.74,0.0427886
+5.05,0.0403143
