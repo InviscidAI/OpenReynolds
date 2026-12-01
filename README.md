@@ -17,19 +17,7 @@ An open-source agent with a real OpenFOAM workspace. No OpenFOAM knowledge neede
 [Validation](https://tryreynolds.com/validation) &nbsp;·&nbsp;
 [Use it in the browser](https://app.tryreynolds.com)
 
-<table>
-<tr>
-<td><img src="https://raw.githubusercontent.com/InviscidAI/OpenReynolds/main/docs/images/wing.gif" width="400" alt="Pressure on the ONERA M6 wing at Mach 0.84, turning"></td>
-<td><img src="https://raw.githubusercontent.com/InviscidAI/OpenReynolds/main/docs/images/wind.gif" width="400" alt="Wind round a tower, with streamtubes"></td>
-</tr>
-<tr>
-<td><img src="https://raw.githubusercontent.com/InviscidAI/OpenReynolds/main/docs/images/rotor.gif" width="400" alt="The slipstream through a hovering propeller, turning"></td>
-<td><img src="https://raw.githubusercontent.com/InviscidAI/OpenReynolds/main/docs/images/heatsink.gif" width="400" alt="Temperature on a finned heat sink"></td>
-</tr>
-</table>
-
-<sub>A transonic wing, wind round a tower, a hovering propeller, a heat sink.<br>
-Solved by the agent, drawn from the solved fields. <a href="https://tryreynolds.com/studies">The studies, with every command it ran.</a></sub>
+<img src="https://raw.githubusercontent.com/InviscidAI/OpenReynolds/main/docs/images/pipeline.png" alt="One study, start to finish: the question, the geometry, the mesh, the solve, and the answer, 0.957 N of thrust.">
 
 </div>
 
@@ -66,20 +54,25 @@ Give it an STL, a STEP file, a sketch or just words. More in
 [writing a good request](https://tryreynolds.com/docs/guides/writing-a-good-request), and
 [everything it supports](https://tryreynolds.com/docs/physics).
 
-## How it works
+## What comes out
 
-```mermaid
-flowchart LR
-    Q["Your question"] --> A["Agent"]
-    A --> G["Geometry"] --> M["Mesh"] --> S["Solve"] --> R["Figures and numbers"]
-    M -. "checkMesh, and a reviewer<br/>that did not build it" .-> A
-    S -. "residuals, forces, balances" .-> A
-    R --> V["openreynolds verify<br/>judged in code"]
-    V --> Y["Your answer, and the case"]
-```
+<div align="center">
 
-The agent decides its own route; there is no script underneath it. What checks the answer is
-separate from the agent that produced it.
+<table>
+<tr>
+<td><img src="https://raw.githubusercontent.com/InviscidAI/OpenReynolds/main/docs/images/wing.gif" width="400" alt="Pressure on the ONERA M6 wing at Mach 0.84, turning"></td>
+<td><img src="https://raw.githubusercontent.com/InviscidAI/OpenReynolds/main/docs/images/wind.gif" width="400" alt="Wind round a tower, with streamtubes"></td>
+</tr>
+<tr>
+<td><img src="https://raw.githubusercontent.com/InviscidAI/OpenReynolds/main/docs/images/rotor.gif" width="400" alt="The slipstream through a hovering propeller, turning"></td>
+<td><img src="https://raw.githubusercontent.com/InviscidAI/OpenReynolds/main/docs/images/heatsink.gif" width="400" alt="Temperature on a finned heat sink"></td>
+</tr>
+</table>
+
+<sub>A transonic wing, wind round a tower, a hovering propeller, a heat sink.<br>
+Solved by the agent, drawn from the solved fields. <a href="https://tryreynolds.com/studies">The studies, with every command it ran.</a></sub>
+
+</div>
 
 ## Can you trust the number?
 
