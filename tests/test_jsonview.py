@@ -1008,7 +1008,7 @@ def test_every_object_this_puts_on_the_stream_is_named_in_the_readme():
     for name in ("jsonview.py", "cli.py"):
         source = (package / name).read_text(encoding="utf-8")
         emitted |= set(_re.findall(r'\.emit\(\s*"(\w+)"', source))
-    readme = (package.parent / "README.md").read_text(encoding="utf-8")
+    readme = (package.parent / "docs" / "guide.md").read_text(encoding="utf-8")
 
     missing = sorted(kind for kind in emitted if f"`{kind}`" not in readme)
-    assert not missing, f"on the stream and nowhere in the README: {missing}"
+    assert not missing, f"on the stream and nowhere in docs/guide.md: {missing}"
