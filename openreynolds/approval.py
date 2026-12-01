@@ -13,8 +13,8 @@ exceptions: commands answered locally (`/status`, `/files`, `/help`, `/mode`...)
 handled and the question stays open; a side question (`/btw <question>`) goes to the
 side chat and the question stays open, since a side question is by definition not an
 answer to anything in the conversation; and `/exit` declines and is put back for the
-prompt to act on. Words that are not a yes, a no or an "all" are steering, so they
-decline the call and travel back to the model verbatim.
+prompt to act on. Words that are not a yes, a no, an "all" or a "stage" are steering, so
+they decline the call and travel back to the model verbatim.
 """
 
 from __future__ import annotations
@@ -30,6 +30,7 @@ KINDS = ("job", "checkpoint", "ceiling")
 APPROVED = "approved"
 DECLINED = "declined"
 APPROVED_ALL = "approved_all"
+APPROVED_STAGE = "approved_stage"
 
 NOBODY = "nobody answered"
 LEAVING = "the person is leaving the session"
@@ -40,6 +41,7 @@ _YES = {"y", "yes", "ok", "okay", "go", "approve", "approved", "continue", "yes 
 continue?"), so typing it back is a yes, never a note that stops the study."""
 _NO = {"n", "no"}
 _ALL = {"a", "all"}
+_STAGE = {"s", "stage", "yes stage", "approve stage"}
 
 _LOCAL_KINDS = {
     commands.STATUS,
@@ -62,21 +64,30 @@ class Decision:
     """What the person said alongside the answer, verbatim. Goes back to the model."""
     all: bool = False
     """Approve this and stop asking: the session switches to full auto."""
+    stage: bool = False
+    """Approve this and the jobs after it that the agent puts in the same stage
+    (`Loop._consult` keeps which stage). Where the question has no stage, a plain yes."""
 
     @property
     def outcome(self) -> str:
         if not self.approved:
             return DECLINED
-        return APPROVED_ALL if self.all else APPROVED
+        if self.all:
+            return APPROVED_ALL
+        return APPROVED_STAGE if self.stage else APPROVED
 
 
-def choices_for(kind: str) -> list[str]:
+def choices_for(kind: str, stage: str = "") -> list[str]:
+    """What the question offers. A job the agent put in a stage (#217) offers the rest of
+    that stage too: less than "approve all", which is the whole study."""
     if kind == "checkpoint":
         return ["approve", "ask for changes", "approve all"]
     if kind == "ceiling":
         # A study paused at its spending ceiling (`ceiling.py`). Asked in every mode,
         # since it is the person's plan being used; "all" means no more than yes here.
         return ["continue", "stop the study"]
+    if kind == "job" and stage:
+        return ["approve", "decline", f"approve all {stage} jobs", "approve all"]
     return ["approve", "decline", "approve all"]
 
 
@@ -123,8 +134,9 @@ class Approver:
         command = commands.parse(line)
         kind = command.kind
         if kind == commands.YES:
-            # "/yes all" is the same answer as "/all".
-            return Decision(True, all=command.text.strip().lower() == "all")
+            # "/yes all" is the same answer as "/all"; "/yes stage" the same as "s".
+            rest = command.text.strip().lower()
+            return Decision(True, all=rest == "all", stage=rest == "stage")
         if kind == commands.NO:
             return Decision(False, command.text)
         if kind == commands.ALL:
@@ -153,6 +165,8 @@ class Approver:
                 return Decision(False)
             if word in _ALL or word in ("yes all", "approve all"):
                 return Decision(True, all=True)
+            if word in _STAGE:
+                return Decision(True, stage=True)
         # Anything else is the person steering: the call does not run, and their words
         # are what the model gets back.
         return Decision(False, text)

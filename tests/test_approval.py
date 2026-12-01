@@ -10,7 +10,7 @@ import pytest
 
 from conftest import RecordingView, ScriptedReader, install_model, message, text_block, tool_block
 from openreynolds import cli, commands, solvers
-from openreynolds.approval import LEAVING, NOBODY, Approver, Decision
+from openreynolds.approval import LEAVING, NOBODY, Approver, Decision, choices_for
 from openreynolds.backend.pending import PendingBackend
 from openreynolds.browse import Browser
 from openreynolds.config import Config
@@ -79,6 +79,22 @@ def test_outcomes_are_named():
     assert Decision(True).outcome == "approved"
     assert Decision(False).outcome == "declined"
     assert Decision(True, all=True).outcome == "approved_all"
+    assert Decision(True, stage=True).outcome == "approved_stage"
+
+
+@pytest.mark.parametrize("line", ["/yes stage", "/y Stage", "s", "stage", "S.", "approve stage"])
+def test_a_stage_answer_approves_this_and_the_rest_of_its_stage(line):
+    decision, view, _ = ask([line])
+    assert (decision.approved, decision.stage, decision.all) == (True, True, False)
+    assert view.answers[0][1] == "approved_stage"
+
+
+def test_a_job_with_a_stage_offers_approving_the_rest_of_it():
+    """#217: "approve all" is the whole study; this is the rest of one stage."""
+    assert choices_for("job", "mesh") == ["approve", "decline", "approve all mesh jobs",
+                                          "approve all"]
+    assert choices_for("job") == ["approve", "decline", "approve all"]
+    assert choices_for("checkpoint", "mesh") == choices_for("checkpoint")
 
 
 def test_local_commands_are_answered_and_the_question_stays_open():
@@ -129,6 +145,20 @@ def test_the_plain_terminal_shows_the_question_and_how_to_answer(console):
     assert "Start a job: solve" in text and "cmd: simpleFoam" in text
     assert "y approve" in text and "a approve all" in text
     assert "full auto" in text
+
+
+def test_the_plain_terminal_offers_the_stage_only_when_there_is_one(console):
+    out = io.StringIO()
+    from rich.console import Console
+
+    view = ConsoleView(Console(file=out, width=120))
+    view.approval("ab12", "job", "Start a job: blockMesh", "stage: mesh",
+                  choices_for("job", "mesh"))
+    view.approval_done("ab12", "approved_stage")
+    view.approval("cd34", "job", "Start a job: solve", "cmd: simpleFoam", choices_for("job"))
+    first, second = out.getvalue().split("Start a job: solve")
+    assert "s approve all mesh jobs" in first and "approved, and the rest of this stage" in first
+    assert "s approve" not in second
 
 
 class AnsweringView(AskingView):
@@ -331,6 +361,8 @@ def test_every_job_start_offers_a_stage_and_none_requires_it():
         schema = next(t for t in tools if t["name"] == "job_start")["input_schema"]
         assert schema["properties"]["stage"]["type"] == "string"
         assert "stage" not in schema["required"]
+        # One label for a whole stage, or a checkMesh retry ends a mesh approval (#217).
+        assert "checkMesh" in schema["properties"]["stage"]["description"]
 
 
 def test_the_session_reads_as_waiting_while_the_workspace_size_is_asked_for(
@@ -375,3 +407,63 @@ def test_a_felix_job_question_gives_no_workspace_size(ctx, store, backend):
 
     assert view.questions[0][3].splitlines()[0] == (
         "Runs on your Reynolds cloud workspace, not this computer.")
+
+
+def _partial(ctx, store, view, answers):
+    loop = Loop(Config(llm_api_key="k", model="claude-opus-5", mode="partial"), ctx, store, view)
+    ctx.mode = "partial"
+    loop.approver = Approver(view, ScriptedReader(answers))
+    return loop
+
+
+def test_an_approved_stage_lets_its_later_jobs_through_unasked(ctx, store, backend):
+    """#217: mesh iteration was one approval per blockMesh, snappyHexMesh and checkMesh
+    retry. The stage is matched as the agent spells it, give or take case and spaces."""
+    view = AskingView()
+    loop = _partial(ctx, store, view, ["s"])
+
+    assert loop._consult("job_start", {"cmd": "blockMesh", "stage": "mesh"}) is None
+    assert loop._consult("job_start", {"cmd": "snappyHexMesh", "stage": " Mesh"}) is None
+    assert loop._consult("job_start", {"cmd": "checkMesh", "stage": "mesh"}) is None
+
+    assert len(view.questions) == 1
+    assert "approve all mesh jobs" in view.questions[0][4]
+
+
+@pytest.mark.parametrize("other", [{"stage": "solve"}, {"stage": "  "}, {}])
+def test_a_job_of_another_stage_or_none_is_asked_and_ends_the_approval(
+        ctx, store, backend, other):
+    """A job without a stage is a change of stage too: the approval covered an unbroken
+    run of one stage, and asking is the safe side of a gate on compute."""
+    view = AskingView()
+    loop = _partial(ctx, store, view, ["s", "/yes", "/yes"])
+
+    assert loop._consult("job_start", {"cmd": "blockMesh", "stage": "mesh"}) is None
+    assert loop._consult("job_start", {"cmd": "simpleFoam", **other}) is None
+    assert loop._consult("job_start", {"cmd": "blockMesh", "stage": "mesh"}) is None
+
+    assert len(view.questions) == 3
+
+
+def test_switching_mode_ends_an_approved_stage(ctx, store, backend):
+    view = AskingView()
+    loop = _partial(ctx, store, view, ["s", "/yes"])
+
+    assert loop._consult("job_start", {"cmd": "blockMesh", "stage": "mesh"}) is None
+    loop.set_mode("auto")
+    loop.set_mode("partial")
+    assert loop._consult("job_start", {"cmd": "blockMesh", "stage": "mesh"}) is None
+
+    assert len(view.questions) == 2
+
+
+def test_a_stage_answer_where_there_is_no_stage_is_a_plain_yes(ctx, store, backend):
+    """Nothing is offered, but "s" is still a yes: it approves this job and no more."""
+    view = AskingView()
+    loop = _partial(ctx, store, view, ["s", "/yes"])
+
+    assert loop._consult("job_start", {"cmd": "simpleFoam"}) is None
+    assert loop._consult("job_start", {"cmd": "simpleFoam"}) is None
+
+    assert len(view.questions) == 2
+    assert view.questions[0][4] == ["approve", "decline", "approve all"]

@@ -529,7 +529,10 @@ class ConsoleView(View):
         for line in (detail or "").splitlines():
             self.console.print(f"  {line}", highlight=False, markup=False)
         answer = "y approve / n decline (or say why) / a approve all"
-        if kind == "checkpoint":
+        staged = [c for c in choices if c.startswith("approve all ") and c.endswith(" jobs")]
+        if kind == "job" and staged:
+            answer = f"y approve / n decline (or say why) / s {staged[0]} / a approve all"
+        elif kind == "checkpoint":
             answer = "y approve / n or say what to change / a approve all"
         elif kind == "ceiling":
             answer = "y continue / n stop the study"
@@ -538,7 +541,8 @@ class ConsoleView(View):
 
     def approval_done(self, request_id: str, outcome: str, note: str = "") -> None:
         said = {"approved": "approved", "declined": "declined",
-                "approved_all": "approved, and full auto from here on"}.get(outcome, outcome)
+                "approved_all": "approved, and full auto from here on",
+                "approved_stage": "approved, and the rest of this stage"}.get(outcome, outcome)
         self.console.print(f"[yellow]{escape(said + (f': {note}' if note else ''))}[/]",
                            highlight=False)
 

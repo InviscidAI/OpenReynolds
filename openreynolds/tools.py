@@ -190,6 +190,10 @@ class ToolContext:
     plan_approved: bool = False
     """Structured mode: whether a checkpoint has been approved since the session entered
     the mode. Until one has, `job_start` is held."""
+    approved_stage: str = ""
+    """Ask before compute: the stage, lowercased, whose jobs the person let through with
+    "approve all <stage> jobs" (#217). Ended by a job in another stage or none, and by a
+    mode switch (`Loop._consult`, `Loop.set_mode`)."""
     approver: Any = None
     """The `approval.Approver` that puts a question to the person. None when nobody can
     answer (a one-shot run), which is why a non-auto mode refuses to start there."""
@@ -335,13 +339,17 @@ cheaper to keep true than two that drift."""
 JOB_STAGE: dict[str, Any] = {
     "type": "string",
     "description": (
-        "The part of the study this job belongs to, such as `mesh` or `solve`. "
-        "Shown to the person when a job waits for their yes. Optional."
+        "The part of the study this job belongs to, such as `mesh` or `solve`. Give "
+        "every job of one stage the same label: `mesh` for blockMesh, snappyHexMesh and "
+        "checkMesh alike. Shown to the person when a job waits for their yes, and they "
+        "can approve the rest of that stage at once. Optional."
     ),
 }
 """`stage` on both `job_start` schemas. The agent's label and nothing more: the harness
 does not work a stage out from the command (#217), it only shows the person the one it
-was given, so an approval can later be scoped to it."""
+was given, so they can approve the rest of that stage in one answer (`Loop._consult`).
+One label per stage is asked for in words because the pipeline's own phases keep `mesh`
+and `checkMesh` apart, and a retry labelled apart would end the approval each time."""
 
 
 TOOLS: list[dict[str, Any]] = [

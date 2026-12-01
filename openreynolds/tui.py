@@ -704,6 +704,7 @@ class OpenReynoldsApp(App):
             "approved": "approved",
             "declined": "declined",
             "approved_all": "approved, and full auto from here on",
+            "approved_stage": "approved, and the rest of this stage",
         }.get(outcome, outcome.replace("_", " "))
         if note:
             said += f": {note}"

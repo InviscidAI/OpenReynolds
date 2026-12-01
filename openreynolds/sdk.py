@@ -137,8 +137,9 @@ class Study:
         core.send_words(self.host, self._deliveries, self.session_id, text, upload_ids)
 
     def answer(self, decision: str, note: str = "") -> str:
-        """Answer the open approval: `approve`, `decline` (the note says why) or
-        `approve_all`. Returns the line that was sent."""
+        """Answer the open approval: `approve`, `decline` (the note says why),
+        `approve_stage` (this job and the rest of its stage) or `approve_all`. Returns
+        the line that was sent."""
         line = core.approval_line(decision, note)
         self.host.say(self.session_id, line)
         return line

@@ -790,7 +790,9 @@ DESCRIPTIONS: dict[str, str] = {
     ),
     "answer_approval": (
         "Answer the open approval in a partial or structured study.\n"
-        "decision: \"approve\", \"decline\" (note says why or what to do instead) or "
+        "decision: \"approve\", \"decline\" (note says why or what to do instead), "
+        "\"approve_stage\" (approve this job and the rest of its stage, offered when the "
+        "question names one) or "
         "\"approve_all\" (approve this and stop asking: the study goes to auto).\n"
         "A study paused at its usage limit (about \"ceiling\", asked in every mode): ask the "
         "person, then approve to continue (the limit is doubled) or decline to stop."
@@ -1028,13 +1030,14 @@ def send_words(host: Host, deliveries: "Deliveries", session_id: str, text: str,
     deliveries.add(session_id, words, files)   # after any files still on their way
 
 
-APPROVAL_WORDS = {"approve": "/yes", "decline": "/no", "approve_all": "/all"}
+APPROVAL_WORDS = {"approve": "/yes", "decline": "/no", "approve_stage": "/yes stage",
+                  "approve_all": "/all"}
 
 
 def approval_line(decision: str, note: str = "") -> str:
     """The line that answers an open approval, from the decision a caller names."""
     if decision not in APPROVAL_WORDS:
-        raise McpError('decision is "approve", "decline" or "approve_all"')
+        raise McpError('decision is "approve", "decline", "approve_stage" or "approve_all"')
     return APPROVAL_WORDS[decision] + (f" {note.strip()}" if decision == "decline" and note.strip() else "")
 
 
