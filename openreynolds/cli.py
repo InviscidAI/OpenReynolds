@@ -247,6 +247,12 @@ class Cli(click.Group):
          "in plain language with the terms spelled out). Goes ahead of your own "
          "preferences.md and gates nothing.",
 )
+@click.option(
+    "--review",
+    is_flag=True,
+    help="Have two independent reviewers read every solved answer (OpenFOAM studies, two "
+         "model calls a review). Off by default; OPENREYNOLDS_RESULT_REVIEW=1 keeps it on.",
+)
 @click.option("--no-capture", is_flag=True, help="Keep this study's transcript on this machine: no copy on the service to see or resume in the web app. Sharing has its own switch (openreynolds sharing off).")
 @click.option(
     "--local",
@@ -294,6 +300,7 @@ def main(
     depth: str | None,
     mode: str | None,
     solver: str | None,
+    review: bool,
     no_capture: bool,
     local: bool,
     native: bool,
@@ -361,6 +368,8 @@ def main(
         # as it does over there, and a session started without the flag carries the
         # briefing it always did, byte for byte.
         cfg.preferences = study_style.preferences_for(depth.lower(), cfg.preferences)
+    if review:
+        cfg.result_review = True
     if no_capture:
         cfg.capture = False
 

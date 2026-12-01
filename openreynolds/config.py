@@ -298,10 +298,11 @@ class Config:
     `mesh_review` tool stays). The A/B knob, on the same argument as `mesh_tool`: the
     claim that a second pair of eyes catches what `checkMesh` cannot is settled by
     running the sweep both ways, not by preferring one."""
-    result_review: bool = True
+    result_review: bool = False
     """Whether a solved answer is read by two independent reviewers before the turn ends
-    (`result_review.py`). `OPENREYNOLDS_RESULT_REVIEW=0` or the config file's
-    `result_review`. Two model calls a review; `review_model` picks their model."""
+    (`result_review.py`). Off unless asked for: `--review`, `OPENREYNOLDS_RESULT_REVIEW=1`
+    or the config file's `result_review`. Two model calls a review; `review_model` picks
+    their model."""
     mode: str = "auto"
     """How much the person wants to be consulted: `auto`, `partial` or `structured`
     (`modes.py`). `OPENREYNOLDS_MODE` or the config file's `mode`; `--mode` for one
@@ -450,8 +451,8 @@ class Config:
             review_model=pick("OPENREYNOLDS_REVIEW_MODEL", "review_model"),
             cad_review=str(pick("OPENREYNOLDS_CAD_REVIEW", "cad_review", "1"))
             .strip().lower() not in ("0", "false", "no", "off"),
-            result_review=str(pick("OPENREYNOLDS_RESULT_REVIEW", "result_review", "1"))
-            .strip().lower() not in ("0", "false", "no", "off"),
+            result_review=str(pick("OPENREYNOLDS_RESULT_REVIEW", "result_review", ""))
+            .strip().lower() in ("1", "true", "yes", "on"),
             foamd_url=pick("FOAMD_URL", "foamd_url", DEFAULT_FOAMD_URL).rstrip("/"),
             foamd_api_key=pick("FOAMD_API_KEY", "foamd_api_key"),
             provider=provider,

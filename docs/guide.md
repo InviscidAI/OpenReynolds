@@ -85,10 +85,10 @@ Other things that do not rest on the agent's opinion of its own work:
 
 - **A mesh from the `cad` tool is accepted by code.** It is refused until `checkMesh` passes,
   the shape measures up to what was asked for, the patches are named and a script rebuilds it.
-- **Every solved answer is read by two independent reviewers** that did not produce it, one on
+- **`--review` has every solved answer read by two independent reviewers** that did not produce it, one on
   the numerics and one on the physics. They see the request, the answer and the case's files,
   and no picture. A defect goes back to the agent once and the verdict is shown beside the
-  answer (`review.md` in the study). On by default; `OPENREYNOLDS_RESULT_REVIEW=0` turns it off,
+  answer (`review.md` in the study). Off by default; `--review` or `OPENREYNOLDS_RESULT_REVIEW=1` turns it on,
   and `OPENREYNOLDS_REVIEW_MODEL` gives them a different model. It is two model calls a review,
   and it covers OpenFOAM studies. [What they catch, measured](../benchmarks/result_review/README.md).
 - **The mesh reviewer is a model that did not build it,** judging from a set of views without

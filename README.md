@@ -2,16 +2,17 @@
 
 # OpenReynolds
 
-**Describe a flow in plain English. Get a solved CFD case back, with the files.**
+**Find out if a design works before you build it.**
 
-An open-source agent with a real OpenFOAM workspace. No OpenFOAM knowledge needed.
+Cool a PC, heat a house, size a radiator, fly a drone. Describe it in plain English; an open-source
+agent runs a real simulation and hands back the answer with the files. No CFD knowledge needed.
 
 [![PyPI](https://img.shields.io/pypi/v/openreynolds?color=2d60b4)](https://pypi.org/project/openreynolds/)
 [![tests](https://github.com/InviscidAI/OpenReynolds/actions/workflows/tests.yml/badge.svg)](https://github.com/InviscidAI/OpenReynolds/actions/workflows/tests.yml)
 [![Python](https://img.shields.io/pypi/pyversions/openreynolds?color=2f8f5b)](https://pypi.org/project/openreynolds/)
 [![MIT](https://img.shields.io/badge/licence-MIT-black)](LICENSE)
 
-[Website](https://tryreynolds.com) &nbsp;·&nbsp;
+**[tryreynolds.com](https://tryreynolds.com)** &nbsp;·&nbsp;
 [Docs](https://tryreynolds.com/docs) &nbsp;·&nbsp;
 [Tutorials](https://tryreynolds.com/docs/tutorials) &nbsp;·&nbsp;
 [Validation](https://tryreynolds.com/validation) &nbsp;·&nbsp;
@@ -43,6 +44,9 @@ the numbers, the figures and the whole case directory. Type at any time to steer
 
 | | |
 |---|---|
+| **Your PC** | *"Two 120 mm fans in, one out. Does the GPU overheat, and is top or rear exhaust better?"* |
+| **Your home** | *"A 1.5 kW radiator under the window in this 4 x 5 m room. Is the far corner warm?"* |
+| **Will it work?** | *"Can these two ducted fans lift 900 g? If not, what would?"* |
 | **Lift and drag** | *"Lift and drag of this STL at 30 m/s, 0 to 12 degrees."* |
 | **Pressure drop** | *"Pressure drop through this manifold at 4 L/min of water. Which outlet starves?"* |
 | **Heat** | *"Will this heat sink keep a 15 W chip under 80 °C at 2 m/s?"* |
@@ -100,8 +104,8 @@ The measured data, the case and the grader for each are in [`benchmarks/validati
 **And your own case?** A converged run can look right and be wrong, so the agent is not the one
 who decides.
 
-**1. Two independent reviewers read every solved answer.** Fresh models that did not do the work
-and never see the conversation: one checks the numerics (mesh independence, y+, convergence,
+**1. `openreynolds --review` puts two independent reviewers on every solved answer.** Off by
+default (two extra model calls a review). Fresh models that did not do the work and never see the conversation: one checks the numerics (mesh independence, y+, convergence,
 domain), one the physics (boundary conditions, turbulence model, properties, normalisation).
 They read the case files, not the renders. A defect goes back to the agent to fix, the result is
 reviewed again, and you get the verdict beside the answer.
@@ -123,7 +127,7 @@ $ openreynolds verify fine medium coarse --quantity areaAverage_p
 ```
 
 A check nobody ran is not a pass: one mesh is refused, and the exit code makes it a gate in CI.
-[How results are checked](https://tryreynolds.com/docs/guides/independent-review). <sub>Both on `main`; in the next release.</sub>
+[How results are checked](https://tryreynolds.com/docs/guides/independent-review).
 
 ## Robots: the fluid inside Isaac Sim
 
@@ -150,7 +154,10 @@ openreynolds live cases                          # what can be run
 python -m openreynolds.live.isaac --steps 250    # the hover task
 ```
 
-[Isaac Sim setup, and what is not integrated yet](https://tryreynolds.com/docs/isaac-sim)
+**[The Isaac Sim docs](https://tryreynolds.com/docs/isaac-sim)**: [install](https://tryreynolds.com/docs/isaac-sim/install) ·
+[couple a robot](https://tryreynolds.com/docs/isaac-sim/coupling) ·
+[train with Isaac Lab](https://tryreynolds.com/docs/isaac-sim/isaac-lab) ·
+[what works today](https://tryreynolds.com/docs/isaac-sim/status)
 
 ## Where it runs
 
@@ -194,7 +201,7 @@ study = sdk.start("Pressure drop through a mitred 90 degree bend, 100 mm square 
 <summary><b>CI</b></summary>
 
 ```yaml
-- uses: InviscidAI/OpenReynolds@v0.5.1
+- uses: InviscidAI/OpenReynolds@v0.6.0
   with:
     task: Drag of hull.stl at 6 knots, SI units
     api-key: ${{ secrets.ANTHROPIC_API_KEY }}

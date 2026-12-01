@@ -1,4 +1,4 @@
-"""Two independent reviewers on every solved answer, by models that did not produce it.
+"""Two independent reviewers of a solved answer, by models that did not produce it.
 
 The failure that matters in CFD is a run that converges, looks right and is wrong, and the
 agent that set the case up is the worst-placed reader of it: it has a story. So when a turn
@@ -21,8 +21,8 @@ is reviewed again. After `MAX_ROUNDS` the answer stands either way and the perso
 what is still open, beside it. Nothing is hidden, held or rewritten, and a review that could
 not be done says it was not done: that is never a pass.
 
-It is on by default and it costs two model calls per review. `OPENREYNOLDS_RESULT_REVIEW=0`,
-or `result_review` in the config file, turns it off.
+It is off by default, because it costs two model calls per review. `--review`,
+`OPENREYNOLDS_RESULT_REVIEW=1`, or `result_review` in the config file, turns it on.
 """
 
 from __future__ import annotations
