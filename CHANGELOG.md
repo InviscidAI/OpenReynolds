@@ -6,16 +6,33 @@ All notable changes to this project are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-01
+
 ### Added
 
-- Independent reviewers on every solved answer: two fresh models, one on the numerics and one
+- Independent reviewers of a solved answer, with `--review`: two fresh models, one on the numerics and one
   on the physics, read the request, the answer and the case's files before the turn ends. A
-  defect goes back to the agent once and the verdict is shown beside the answer. On by default
-  for OpenFOAM studies, two model calls a review; `OPENREYNOLDS_RESULT_REVIEW=0` turns it off.
+  defect goes back to the agent once and the verdict is shown beside the answer. Off by
+  default, for OpenFOAM studies, two model calls a review; `OPENREYNOLDS_RESULT_REVIEW=1` or
+  `result_review` in the config file keeps it on.
 - `openreynolds verify`: whether a finished case has the evidence an answer needs, judged by
   code from the case's files. One mesh is not verified; the exit code is for CI.
 - `benchmarks/validation`: published experiments, replicated and compared with their
   measured data, regraded by the tests. `AGENTS.md` says how to check them.
+- `import_study`: a hosted study can copy in an earlier study's files, found by its id or by
+  words from its title.
+- A job whose disk is filling wakes the agent, once per job, instead of being found dead.
+- `openreynolds pull` fetches the files a sync left for their size from the workspace's copy.
+- MCP: `delete_study` on a host that deletes (the hosted app), and sizes in `list_studies`.
+
+### Fixed
+
+- A mesh or result reviewer's fail that stated no severities was read as a pass with notes.
+- `pull` no longer stops on a skipped path outside the study.
+- A workspace that failed to start no longer reads as starting.
+- The mirror doesn't bring back an earlier time once it is taken off the disk.
+- `panel.py` reads a NACA designation whatever case or separator its prefix has (#291).
+- The four coupled SPH cases read the settle CFL from the backend they load (#290).
 
 ## [0.5.1] - 2026-11-26
 

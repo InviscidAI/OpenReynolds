@@ -13,18 +13,19 @@ Yes, against measured data. You can verify it here without running a solver.
 <!-- validation:begin, written by benchmarks/validation/summarise.py from the results -->
 The solvers are validated against **88 published experiments** from 86 papers, replicated and compared
 with what was measured. Half land within 8% of the measurement and 70 within 15%;
-[every one is listed](https://github.com/InviscidAI/OpenReynolds/blob/main/benchmarks/validation/README.md), the misses as well.
+[every one is listed](https://github.com/InviscidAI/OpenReynolds/blob/main/benchmarks/validation/README.md), the misses as well,
+and the charts are at **[tryreynolds.com/validation](https://tryreynolds.com/validation)**.
 
 | | Measured | Ours | |
 |---|---|---|---|
-| Lift of a NACA 0012 at 10 degrees <br><sub>Ladson, 1988</sub> | 1.063 | 1.065 | **+0.2%** |
-| A floating sphere dropped in water, first trough <br><sub>Kramer, 2021</sub> | -0.8576 x/H0 | -0.8508 x/H0 | **+0.8%** |
-| Where the shock stands in a transonic diffuser <br><sub>Bogar, 1983</sub> | 2.156 throat heights | 2.14 throat heights | **-0.8%** |
-| How far a solitary wave runs up a beach <br><sub>Synolakis, 1987</sub> | 0.07575 | 0.07492 | **-1.1%** |
-| Reattachment behind a backward-facing step <br><sub>Driver, 1985</sub> | 6.26 H | 6.435 H | **+2.8%** |
-| Peak pressure under a Mach 2.5 shock <br><sub>Sasson, 2023</sub> | 2.306 | 2.236 | **-3.0%** |
+| [Lift of a NACA 0012 at 10 degrees](https://tryreynolds.com/validation/ladson-naca0012) <br><sub>Ladson, 1988</sub> | 1.063 | 1.065 | **+0.2%** |
+| [A floating sphere dropped in water, first trough](https://tryreynolds.com/validation/heave-decay-sphere) <br><sub>Kramer, 2021</sub> | -0.8576 x/H0 | -0.8508 x/H0 | **+0.8%** |
+| [Where the shock stands in a transonic diffuser](https://tryreynolds.com/validation/sajben-diffuser-strong) <br><sub>Bogar, 1983</sub> | 2.156 throat heights | 2.14 throat heights | **-0.8%** |
+| [How far a solitary wave runs up a beach](https://tryreynolds.com/validation/solitary-runup-synolakis) <br><sub>Synolakis, 1987</sub> | 0.07575 | 0.07492 | **-1.1%** |
+| [Reattachment behind a backward-facing step](https://tryreynolds.com/validation/driver-seegmiller-step) <br><sub>Driver, 1985</sub> | 6.26 H | 6.435 H | **+2.8%** |
+| [Peak pressure under a Mach 2.5 shock](https://tryreynolds.com/validation/nasa-mach-2-5-impinging) <br><sub>Sasson, 2023</sub> | 2.306 | 2.236 | **-3.0%** |
 | Drag of an airship hull <br><sub>Freeman, 1932</sub> | 0.019 | 0.01965 | **+3.4%** |
-| Drag of an Eppler 387 aerofoil <br><sub>McGhee, 1988</sub> | 0.0109 | 0.0114 | **+4.6%** |
+| [Drag of an Eppler 387 aerofoil](https://tryreynolds.com/validation/e387-langley) <br><sub>McGhee, 1988</sub> | 0.0109 | 0.0114 | **+4.6%** |
 
 The measured data, the case and the grader for each are in [`benchmarks/validation`](https://github.com/InviscidAI/OpenReynolds/tree/main/benchmarks/validation), and the tests regrade all of them.
 <!-- validation:end -->
@@ -55,13 +56,14 @@ moving, and the same quantity on two or more meshes with a GCI band; `--referenc
 published value. A check that was not done is not a pass: one mesh exits 1. Its tests
 ([`tests/test_toolbox_verify.py`](tests/test_toolbox_verify.py)) are the refusals.
 
-And every solved answer is read by two independent reviewers before the turn ends
+And with `--review` (off by default) every solved answer is read by two independent
+reviewers before the turn ends
 ([`openreynolds/result_review.py`](openreynolds/result_review.py), tests in
 [`tests/test_result_review.py`](tests/test_result_review.py)): fresh models that did not
 produce it, shown the request, the answer and the case's files, and no picture. One has the
 numerics (mesh independence, y+, settling, domain), one the physics (boundary conditions,
 turbulence model, properties, normalisation). A defect one would bet on goes back to the agent
-once, then the verdict is shown beside the answer. On by default for OpenFOAM studies. What
+once, then the verdict is shown beside the answer. For OpenFOAM studies. What
 they catch is measured: [`benchmarks/result_review`](benchmarks/result_review/README.md).
 
 Stated exactly, because summaries get it wrong in both directions: in the default mode the

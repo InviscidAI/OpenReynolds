@@ -47,6 +47,12 @@ that collection's terms apply (the ERCOFTAC Classic Collection, for one, is CC B
 """
 
 
+# The cases with a page on tryreynolds.com (the ones its 15% rule shows), so a row can link to
+# its charts. From the site's own list, when the site is synced.
+SITE = "https://tryreynolds.com/validation/"
+ON_SITE = set((HERE / "site.txt").read_text(encoding="utf-8").split())
+
+
 def load() -> list[dict]:
     return [json.loads(f.read_text(encoding="utf-8")) for f in sorted((HERE / "cases").glob("*/result.json"))]
 
@@ -63,8 +69,9 @@ def off_by(r: dict) -> float:
 def row(r: dict) -> str:
     c, h = r["case"], headline(r)
     diff = "%.1f%% rms" % h["rms_pct"] if h.get("kind") == "profile" else "%+.1f%%" % h["error_pct"]
-    return "| [%s](cases/%s/) | %s (%d) | %s | %s | %s, %s |" % (
-        c["title"], c["slug"], c["paper"]["authors"].split(",")[0], c["paper"]["year"],
+    charts = " ([charts](%s%s))" % (SITE, c["slug"]) if c["slug"] in ON_SITE else ""
+    return "| [%s](cases/%s/)%s | %s (%d) | %s | %s | %s, %s |" % (
+        c["title"], c["slug"], charts, c["paper"]["authors"].split(",")[0], c["paper"]["year"],
         h["name"].replace("|", "/"), diff, c["solver"], c["model"])
 
 
@@ -119,13 +126,16 @@ def block(results: list[dict]) -> str:
     by = {r["case"]["slug"]: r for r in results}
     out = ["The solvers are validated against **%d published experiments** from %d papers, replicated and compared\n"
            "with what was measured. Half land within %.0f%% of the measurement and %d within 15%%;\n"
-           "[every one is listed](https://github.com/InviscidAI/OpenReynolds/blob/main/benchmarks/validation/README.md), the misses as well.\n"
+           "[every one is listed](https://github.com/InviscidAI/OpenReynolds/blob/main/benchmarks/validation/README.md), the misses as well,\n"
+           "and the charts are at **[tryreynolds.com/validation](https://tryreynolds.com/validation)**.\n"
            % (len(results), papers(results), statistics.median(off), sum(o <= 15 for o in off)),
            "| | Measured | Ours | |", "|---|---|---|---|"]
     for slug, what in FRONT:
         r = by[slug]
         h, c = headline(r), r["case"]
         unit = (" " + h["unit"]) if h.get("unit") else ""
+        if slug in ON_SITE:
+            what = "[%s](%s%s)" % (what, SITE, slug)
         out.append("| %s <br><sub>%s, %d</sub> | %s%s | %s%s | **%+.1f%%** |" % (
             what, c["paper"]["authors"].split(",")[0], c["paper"]["year"], num(h["ref"]), unit, num(h["ours"]), unit, h["error_pct"]))
     out.append("\nThe measured data, the case and the grader for each are in [`benchmarks/validation`]"

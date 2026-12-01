@@ -232,7 +232,8 @@ def test_the_stamp_keeps_a_reviewed_case_from_being_reviewed_again(tmp_path, cap
     assert json.loads(capsys.readouterr().out.splitlines()[-1])["cases"] == ["fine"]
 
 
-def test_it_can_be_turned_off(monkeypatch):
-    assert Config.load().result_review is True
-    monkeypatch.setenv("OPENREYNOLDS_RESULT_REVIEW", "0")
+def test_it_is_off_until_asked_for(monkeypatch):
+    monkeypatch.delenv("OPENREYNOLDS_RESULT_REVIEW", raising=False)
     assert Config.load().result_review is False
+    monkeypatch.setenv("OPENREYNOLDS_RESULT_REVIEW", "1")
+    assert Config.load().result_review is True

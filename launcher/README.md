@@ -10,6 +10,10 @@ it is in the
 `npm install -g openreynolds` exists so people who live in Node get the same
 one-command install as everyone else.
 
+**[tryreynolds.com](https://tryreynolds.com)** · [Docs](https://tryreynolds.com/docs) ·
+[Install](https://tryreynolds.com/docs/install) · [Tutorials](https://tryreynolds.com/docs/tutorials) ·
+[Validation](https://tryreynolds.com/validation) · [Isaac Sim](https://tryreynolds.com/docs/isaac-sim)
+
 ## Install
 
 ```sh

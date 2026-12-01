@@ -1,5 +1,7 @@
 # Live sync: a GPU fluid in lockstep with Newton
 
+The user documentation is [tryreynolds.com/docs/isaac-sim](https://tryreynolds.com/docs/isaac-sim); this is the working record behind it.
+
 A robot simulator integrates rigid bodies. It does not know what the air or the water
 around them is doing, so a quadrotor in most simulators does not feel its own downwash,
 a drone near a wall does not feel the wall, and an underwater vehicle's drag is a
