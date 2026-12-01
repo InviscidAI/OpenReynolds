@@ -35,7 +35,7 @@ from . import casebundle
 from . import earlier as earlier_mod
 from .capture import Capture
 from . import cad, commands, images, switch
-from . import ceiling, convergence, modes, solvers, study_style
+from . import ceiling, convergence, modes, result_review, solvers, study_style
 from .compare import TOL as COMPARE_TOL, compare as compare_studies
 from .approval import Approver
 from .llm.presets import EFFORTS, context_window_for, desk_model_for, models_for, serves, successor
@@ -3259,6 +3259,12 @@ def session(
                                                         store=store, capture=capture),
                 )
             ctx.reviewer = reviewer
+            if cfg.result_review:
+                # Two more fresh models, on the answer rather than the mesh
+                # (`result_review.py`). The loop asks them where a turn would end.
+                loop.panel = result_review.Panel(
+                    cfg, backend, store.session.home,
+                    headers=getattr(loop, "study_headers", None))
         if openfoam_tools and cfg.mesh_tool and not cfg.model_key_missing():
             # `interject` is read late on purpose: the loop's own drain is attached a
             # few lines below, and the desk needs the same one. It is what lets a

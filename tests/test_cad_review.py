@@ -995,3 +995,15 @@ def test_both_briefs_tell_the_desk_a_reviewer_exists_and_what_it_may_do():
     assert "mesh_look" not in core.CORE_SYSTEM
     assert core.CORE_SYSTEM.count("# Finishing") == 1
     assert core.CORE_SYSTEM.index("independent reviewer") > core.CORE_SYSTEM.index("# Finishing")
+
+
+@pytest.mark.parametrize("severities, blocks", [
+    ((None, None), True), (("note", None), False), (("note", "note"), False), (("blocking", "note"), True)])
+def test_a_fail_that_leaves_every_severity_out_is_still_a_fail(severities, blocks):
+    """The schema says `severity` is required and the API does not enforce it."""
+    problems = [{"what": "a wall slips", "seen_in": "0/U", "why_it_matters": "", **({"severity": s} if s else {})}
+                for s in severities]
+    for verdict, expected in (("fail", blocks), ("pass", False)):
+        review = Review()
+        review_module._fill(review, {"verdict": verdict, "confidence": "sure", "problems": problems})
+        assert review.blocks_finish() is expected

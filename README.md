@@ -97,9 +97,21 @@ The measured data, the case and the grader for each are in [`benchmarks/validati
 
 [![Measured points and our curves.](https://raw.githubusercontent.com/InviscidAI/OpenReynolds/main/benchmarks/validation/overview.png)](https://tryreynolds.com/validation)
 
-**And your own case?** A run that finishes and looks right can still be wrong, and a picture
-will not tell you. `openreynolds verify` reads the case's files, looks at no picture and asks no
-model. Here it is on OpenFOAM's own `pitzDaily` tutorial, which its solver reports as converged:
+**And your own case?** A converged run can look right and be wrong, so the agent is not the one
+who decides.
+
+**1. Two independent reviewers read every solved answer.** Fresh models that did not do the work
+and never see the conversation: one checks the numerics (mesh independence, y+, convergence,
+domain), one the physics (boundary conditions, turbulence model, properties, normalisation).
+They read the case files, not the renders. A defect goes back to the agent to fix, the result is
+reviewed again, and you get the verdict beside the answer.
+
+> Given 13 solved studies with a planted mistake (wrong viscosity, a slip wall, laminar at
+> Re 67,000, y+ in the buffer layer, one mesh called "mesh independent", ...), **they sent back
+> all 13 and named the mistake each time**. They also sent back 2 of 6 sound ones, over mesh
+> uncertainty. [Every verdict](benchmarks/result_review/README.md).
+
+**2. `openreynolds verify` settles it in code**, with no model at all. Here it is on OpenFOAM's own `pitzDaily` tutorial, which its solver reports as converged:
 
 ```text
 $ openreynolds verify fine medium coarse --quantity areaAverage_p
@@ -110,9 +122,35 @@ $ openreynolds verify fine medium coarse --quantity areaAverage_p
   not verified: walls, settled, grid
 ```
 
-A check nobody ran is not a pass: one mesh is refused. The exit code makes it a gate in CI. The
-agent chooses its own route, so nothing orders it to run a mesh study; this is what refuses the
-answer without one. [How it works](https://tryreynolds.com/docs/cli/verify). <sub>On `main`; in the next release.</sub>
+A check nobody ran is not a pass: one mesh is refused, and the exit code makes it a gate in CI.
+[How results are checked](https://tryreynolds.com/docs/guides/independent-review). <sub>Both on `main`; in the next release.</sub>
+
+## Robots: the fluid inside Isaac Sim
+
+<div align="center">
+<table>
+<tr>
+<td><img src="https://raw.githubusercontent.com/InviscidAI/OpenReynolds/main/benchmarks/live/gallery/isaacsim-carry.gif" width="380" alt="A mug of water on a gripper, in Isaac Sim"></td>
+<td><img src="https://raw.githubusercontent.com/InviscidAI/OpenReynolds/main/benchmarks/live/gallery/isaacsim-freesurface.gif" width="380" alt="A dam break, in Isaac Sim"></td>
+</tr>
+<tr>
+<td><img src="https://raw.githubusercontent.com/InviscidAI/OpenReynolds/main/benchmarks/live/gallery/isaacsim-submarine.gif" width="380" alt="A submarine swimming, in Isaac Sim"></td>
+<td><img src="https://raw.githubusercontent.com/InviscidAI/OpenReynolds/main/benchmarks/live/gallery/isaacsim-boat.gif" width="380" alt="A hull driven through water, in Isaac Sim"></td>
+</tr>
+</table>
+</div>
+
+A GPU fluid in NVIDIA Warp, in lockstep with Newton, that runs inside a live Isaac Sim process and
+renders with RTX, so a drone feels its downwash and a cup on an arm spills. It comes with a
+quadrotor task on Isaac Lab's interface for training with the fluid on.
+
+```bash
+pip install 'openreynolds[live]'
+openreynolds live cases                          # what can be run
+python -m openreynolds.live.isaac --steps 250    # the hover task
+```
+
+[Isaac Sim setup, and what is not integrated yet](https://tryreynolds.com/docs/isaac-sim)
 
 ## Where it runs
 

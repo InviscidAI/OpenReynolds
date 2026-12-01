@@ -85,6 +85,12 @@ Other things that do not rest on the agent's opinion of its own work:
 
 - **A mesh from the `cad` tool is accepted by code.** It is refused until `checkMesh` passes,
   the shape measures up to what was asked for, the patches are named and a script rebuilds it.
+- **Every solved answer is read by two independent reviewers** that did not produce it, one on
+  the numerics and one on the physics. They see the request, the answer and the case's files,
+  and no picture. A defect goes back to the agent once and the verdict is shown beside the
+  answer (`review.md` in the study). On by default; `OPENREYNOLDS_RESULT_REVIEW=0` turns it off,
+  and `OPENREYNOLDS_REVIEW_MODEL` gives them a different model. It is two model calls a review,
+  and it covers OpenFOAM studies. [What they catch, measured](../benchmarks/result_review/README.md).
 - **The mesh reviewer is a model that did not build it,** judging from a set of views without
   the conversation (`mesh_review`).
 - **The numbers in figures are stamped into them** (`claims.py`), so a picture and the prose
@@ -93,8 +99,9 @@ Other things that do not rest on the agent's opinion of its own work:
   to you, and your standing preferences ("three meshes, always") reach the agent in your words.
 
 In the default mode the agent still chooses its own route, including whether to run a mesh
-study: nothing in the harness orders it to. What has changed is that skipping one is visible.
-`verify` says NOT DONE, and a job that requires it fails.
+study: nothing in the harness orders it to before it solves. Afterwards, an answer that claims
+more than its meshes support is sent back by the numerics reviewer, `verify` says NOT DONE, and
+a job that requires it fails.
 
 ---
 

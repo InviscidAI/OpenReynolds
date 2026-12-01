@@ -8,6 +8,10 @@ All notable changes to this project are recorded here. The format follows
 
 ### Added
 
+- Independent reviewers on every solved answer: two fresh models, one on the numerics and one
+  on the physics, read the request, the answer and the case's files before the turn ends. A
+  defect goes back to the agent once and the verdict is shown beside the answer. On by default
+  for OpenFOAM studies, two model calls a review; `OPENREYNOLDS_RESULT_REVIEW=0` turns it off.
 - `openreynolds verify`: whether a finished case has the evidence an answer needs, judged by
   code from the case's files. One mesh is not verified; the exit code is for CI.
 - `benchmarks/validation`: published experiments, replicated and compared with their
