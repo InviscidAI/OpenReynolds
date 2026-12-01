@@ -109,6 +109,17 @@ def test_nothing_solved_is_not_reviewed_and_nothing_run_is_not_even_looked_at(lo
     assert panel.collected == 1
 
 
+def test_an_answer_given_while_a_job_was_listed_is_what_is_reviewed(loop, store):
+    panel = FakePanel({"numerics": verdict("pass"), "physics": verdict("pass")})
+    store.record_job("j1", "simpleFoam", None)
+    run(loop, panel, "Cd is 1.39")
+    store.update_job("j1", status="exited")
+    install(loop, [message([text_block("late notice, nothing changes")])])
+    loop.say("job j1 exited")
+    loop.run()
+    assert "Cd is 1.39" in panel.asked[0][1] and "late notice" in panel.asked[0][1]
+
+
 def test_a_running_job_is_not_an_answer_yet(loop, store):
     panel = FakePanel()
     store.record_job("j1", "simpleFoam", None)

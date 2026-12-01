@@ -190,6 +190,8 @@ class Loop:
         self._review_seen: tuple[int, int] = (0, 0)
         """Tool calls and finished jobs when the reviewers last looked; unchanged means
         nothing can have been solved since, and the workspace is not asked."""
+        self._unreviewed: list[str] = []
+        """What the agent has said since the last review, the newest few turns."""
 
         headers = {"X-Study-Id": store.session.study_id}
         self.study_headers = headers
@@ -508,12 +510,16 @@ class Loop:
         the last review has nothing to read. An answer handed back is read once more and
         then stands, whatever they say (`result_review.MAX_ROUNDS`). Every failure in here is
         the review's own: it is said, as not done, and the turn ends as it would have."""
+        self._unreviewed = [*self._unreviewed, answer][-4:]
         live = len(self.store.live_jobs())
         seen = (self.ctx.calls, len(self.store.session.jobs) - live)
         if self.panel is None or self.leaving or live or (
                 seen == self._review_seen and not self._reviews):
             return False
         self._review_seen = seen
+        # All that was said since the last review: the answer may have come in a turn that
+        # ended with a job still listed, and the one that woke for the job only adds to it.
+        answer = "\n\n".join(self._unreviewed)
         from . import result_review as rr
 
         try:
@@ -538,6 +544,7 @@ class Loop:
                 still = "\nstill open after the agent answered it: treat the result as unconfirmed"
                 text, full = text + still, full + still
             self.view.notice(text)
+            self._unreviewed = []
             if again:
                 self.inform(rr.as_work(reviews))
                 self._reviews = reviews
