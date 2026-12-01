@@ -524,6 +524,7 @@ def sync(
     refused: dict[str, str] | None = None,
     gate: "Gate | None" = None,
     stopping: Callable[[], bool] | None = None,
+    taken: dict[tuple[str, str], tuple[int, float]] | None = None,
 ) -> MirrorReport:
     """Copy down what has changed under the study's directory, and say what it did not.
 
@@ -543,10 +544,19 @@ def sync(
     aside for it once, and only when its listing is a command on the workspace (see
     GATE_WAIT_S). `stopping` ends that wait early, so a mirror being stopped is not
     held by it.
+
+    `taken` is the session's memory of the earlier time directories it has had whole
+    on this disk: `(case, time)` to its bytes and the newest mtime the listing gave its
+    files. Read and written here, like `refused`. A time in it is not asked for again
+    when it is gone from the disk, unless the solver has written it again since (a run
+    restarted from the start rewrites `2/` with new fields), and its bytes
+    count against `EARLIER_BYTES` whether or not it is still here: the hosted runner
+    takes a superseded time off its disk once the bucket has it (#99), and without
+    this the next cycle would bring it straight back.
     """
     started = time.monotonic()
     report = _sync(browser, path, everything, live, background, max_file_bytes,
-                   max_total_bytes, refused, gate, stopping)
+                   max_total_bytes, refused, gate, stopping, taken)
     report.seconds = time.monotonic() - started
     return report
 
@@ -562,6 +572,7 @@ def _sync(
     refused: dict[str, str] | None,
     gate: "Gate | None",
     stopping: Callable[[], bool] | None = None,
+    taken: dict[tuple[str, str], tuple[int, float]] | None = None,
 ) -> MirrorReport:
     store = browser.store
     if store is None:
@@ -620,12 +631,14 @@ def _sync(
     if getattr(entries, "truncated", False):
         report.warnings.append(entries.notice)
 
+    whole: dict[tuple[str, str], tuple[int, float]] = {}
     now, times = _wanted(
         entries, root, report, everything, max_file_bytes, live=live, refused=refused,
-        earlier_times=gate is not None,
+        earlier_times=gate is not None, taken=taken, whole=whole,
     )
     wanted, backfill = _within_budget(now, times, report, max_total_bytes)
-    _pull(browser, wanted, backfill, report, refused=refused, gate=gate)
+    _pull(browser, wanted, backfill, report, refused=refused, gate=gate, taken=taken,
+          whole=whole)
     return report
 
 
@@ -676,11 +689,18 @@ def _wanted(
     live: bool = False,
     refused: dict[str, str] | None = None,
     earlier_times: bool = False,
-) -> tuple[list[Entry], list[tuple[str, list[Entry]]]]:
+    taken: dict[tuple[str, str], tuple[int, float]] | None = None,
+    whole: dict[tuple[str, str], tuple[int, float]] | None = None,
+) -> tuple[list[Entry], list[tuple[tuple[str, str], list[Entry]]]]:
     """Files worth asking for: not filtered out, not too big, not already here, and
     not refused by the service already this session. Returned in two parts: the rest,
     and apart from them a live cycle's earlier time directories, each one's name and
     files, newest first (`_earlier_within`), which go after the rest.
+
+    `taken` (see `sync`) is updated with each earlier time found whole here, and a time
+    in it that is no longer whole here is named and left behind rather than asked for.
+    `whole`, when given, is filled with each earlier time's bytes and newest listed
+    mtime, the files already here counted, so `_pull` can remember the whole of it.
 
     `earlier_times` is only for a background cycle, whose round trips are bounded
     (`LIVE_PULL_TIMEOUT_S`). The close-down sync is what the end of a session waits
@@ -689,7 +709,8 @@ def _wanted(
     newest = newest_times(entries, root) if live else {}
     earlier: dict[tuple[str, str], list[Entry]] = {}
     blocked: set[tuple[str, str]] = set()
-    earlier_here = 0
+    here_by_time: dict[tuple[str, str], int] = {}
+    written: dict[tuple[str, str], float] = {}         # each time's newest listed mtime
     for entry in entries:
         if entry.is_dir:
             continue
@@ -697,6 +718,8 @@ def _wanted(
         held = None
         if live:
             reason, held = _live_verdict(relative, newest)
+            if held is not None:
+                written[held] = max(written.get(held, 0.0), entry.mtime)
             if held is not None and _COLLATED_DIR.match(held[0].rsplit("/", 1)[-1]):
                 # One reason for all of them, so a long solve's report says it once.
                 reason, held = f"{EARLIER_TIME} {DECOMPOSED_EARLIER}", None
@@ -747,7 +770,7 @@ def _wanted(
         if _already_here(lands, entry):
             report.unchanged += 1
             if held is not None:
-                earlier_here += entry.size
+                here_by_time[held] = here_by_time.get(held, 0) + entry.size
             continue
         if held is not None:
             earlier.setdefault(held, []).append(entry)
@@ -759,14 +782,33 @@ def _wanted(
                 entry.path, f"{EARLIER_TIME} ({key[1]}/), held back with a file of it",
                 entry.size,
             ))
-    return wanted, _earlier_within(earlier, earlier_here, report)
+    if taken is None:
+        return wanted, _earlier_within(earlier, sum(here_by_time.values()), report)
+    for key, size in here_by_time.items():
+        if key not in earlier and key not in blocked:
+            taken[key] = (size, written[key])   # whole here: remembered for the session
+    for key in [key for key in earlier if key in taken and written[key] <= taken[key][1]]:
+        for entry in earlier.pop(key):
+            report.skipped.append(Skip(
+                entry.path,
+                f"{EARLIER_TIME} ({key[1]}/), here whole this session and since taken off this disk",
+                entry.size,
+            ))
+    if whole is not None:
+        for key, files in earlier.items():
+            whole[key] = (here_by_time.get(key, 0) + sum(entry.size for entry in files),
+                          written[key])
+    here = sum(size for key, size in here_by_time.items() if key not in taken)
+    return wanted, _earlier_within(
+        earlier, here + sum(size for size, _written in taken.values()), report
+    )
 
 
 def _earlier_within(
     earlier: dict[tuple[str, str], list[Entry]], here: int, report: MirrorReport
-) -> list[tuple[str, list[Entry]]]:
+) -> list[tuple[tuple[str, str], list[Entry]]]:
     """The earlier time directories this cycle copies, newest first, whole: each
-    one's name and files, so the sync budget can keep each one whole too.
+    one's `(case, time)` and files, so the sync budget can keep each one whole too.
 
     Whole, because a time with half its fields is one the viewer lists and cannot
     draw. Newest first, because those are the ones nearest what the user is looking
@@ -776,7 +818,7 @@ def _earlier_within(
     named in the report and asked for again next cycle."""
     cycle_left = EARLIER_BYTES_PER_CYCLE
     kept_left = EARLIER_BYTES - here
-    taken: list[tuple[str, list[Entry]]] = []
+    chosen: list[tuple[tuple[str, str], list[Entry]]] = []
     # Newest first within each case, and the cases taken in turn: a steady case's
     # times are iteration counts in the thousands and a transient one's are seconds,
     # so one order by value across cases would give the steady one everything.
@@ -796,29 +838,29 @@ def _earlier_within(
         if full or size > kept_left:
             full = True
             reason = f"{EARLIER_TIME} ({name}/), past the {human(EARLIER_BYTES)} kept of them"
-        elif waiting or (taken and size > cycle_left):
+        elif waiting or (chosen and size > cycle_left):
             # Stop at the first that does not fit, so the order holds: a smaller,
             # older time does not jump the one a later cycle will bring.
             waiting = True
             reason = f"{EARLIER_TIME} ({name}/), for a later cycle"
         else:
-            taken.append((name, files))
+            chosen.append(((case, name), files))
             cycle_left -= size
             kept_left -= size
             continue
         report.skipped.extend(Skip(entry.path, reason, entry.size) for entry in files)
-    return taken
+    return chosen
 
 
 def _within_budget(
     now: list[Entry],
-    times: list[tuple[str, list[Entry]]],
+    times: list[tuple[tuple[str, str], list[Entry]]],
     report: MirrorReport,
     max_total_bytes: int,
-) -> tuple[list[Entry], list[tuple[str, list[Entry]]]]:
+) -> tuple[list[Entry], list[tuple[tuple[str, str], list[Entry]]]]:
     """As much as fits, smallest first, and a live cycle's earlier times after that.
-    Returns the files, and separately the earlier times that fit, each one's name and
-    files, which `_pull` fetches last and a whole time at a time.
+    Returns the files, and separately the earlier times that fit, each one's
+    `(case, time)` and files, which `_pull` fetches last and a whole time at a time.
 
     Smallest first because of what running out should cost: one enormous log left
     behind is a sentence in the report, and three hundred dictionaries left behind
@@ -841,17 +883,17 @@ def _within_budget(
         budget -= entry.size
         wanted.append(entry)
 
-    backfill: list[tuple[str, list[Entry]]] = []
+    backfill: list[tuple[tuple[str, str], list[Entry]]] = []
     full = False
-    for name, files in times:
+    for key, files in times:
         size = sum(entry.size for entry in files)
         if full or size > budget:
             full = True
-            reason = f"{EARLIER_TIME} ({name}/), {over}, held back whole"
+            reason = f"{EARLIER_TIME} ({key[1]}/), {over}, held back whole"
             report.skipped.extend(Skip(entry.path, reason, entry.size) for entry in files)
             continue
         budget -= size
-        backfill.append((name, files))
+        backfill.append((key, files))
     return wanted, backfill
 
 
@@ -891,10 +933,12 @@ def _batches(wanted: list[Entry]) -> list[list[Entry]]:
 def _pull(
     browser: Browser,
     wanted: list[Entry],
-    backfill: list[tuple[str, list[Entry]]],
+    backfill: list[tuple[tuple[str, str], list[Entry]]],
     report: MirrorReport,
     refused: dict[str, str] | None = None,
     gate: "Gate | None" = None,
+    taken: dict[tuple[str, str], tuple[int, float]] | None = None,
+    whole: dict[tuple[str, str], tuple[int, float]] | None = None,
 ) -> None:
     """Fetch in batches, and treat a failed batch as a fact rather than an end.
 
@@ -903,14 +947,22 @@ def _pull(
     company, and losing the company with it is how a mirror comes back empty from a
     study that had plenty worth keeping -- which is exactly what a live run did.
 
+    `whole` is each earlier time's bytes and newest listed mtime, all its files
+    counted, for `taken`.
+
     `backfill` is a live cycle's earlier time directories, each whole
     (`_earlier_within`), fetched after everything else and one whole time at a time
     by `_pull_time`.
     """
     for batch in _batches(wanted):
         _pull_batch(browser, batch, report, refused, gate)
-    for name, files in backfill:
-        _pull_time(browser, name, files, report, refused, gate)
+    for key, files in backfill:
+        if _pull_time(browser, key[1], files, report, refused, gate) and taken is not None:
+            # Remembered as soon as it lands, not at the next cycle: the runner may
+            # take it off the disk in between, once the bucket has it. The whole time,
+            # as `_wanted` measured it, not only the files this cycle fetched.
+            taken[key] = (whole or {}).get(key) or (
+                sum(entry.size for entry in files), max(entry.mtime for entry in files))
 
 
 def _pull_time(
@@ -920,8 +972,9 @@ def _pull_time(
     report: MirrorReport,
     refused: dict[str, str] | None,
     gate: "Gate | None",
-) -> None:
+) -> bool:
     """Bring one earlier time directory home whole, or bring none of it (#103, #106).
+    Says whether it came.
 
     Staged beside the mirror rather than into it, and moved in only once every file
     asked for has landed. Downloading straight into the mirror and deleting what
@@ -957,7 +1010,7 @@ def _pull_time(
             except (BackendError, OSError) as exc:
                 report.warnings.append(f"could not copy {name}/: {exc}")
                 _held_back(name, files, report, refused, f"did not copy this session ({exc})")
-                return
+                return False
         # What landed, asked of the staging directory rather than of the paths
         # `get_tree` returned: the question is whether the file is there, and only
         # the directory can answer it. `local_for` is the same prediction the rest
@@ -972,13 +1025,14 @@ def _pull_time(
                 name, files, report, refused,
                 f"came back without {len(missing)} of its {len(files)} files",
             )
-            return
+            return False
         for source, entry in landed:
             target = local_for(report.local_dir, entry.path)
             target.parent.mkdir(parents=True, exist_ok=True)
             source.replace(target)
             report.pulled.append(target)
             report.bytes_pulled += entry.size
+        return True
     finally:
         shutil.rmtree(staging, ignore_errors=True)
 
@@ -1238,6 +1292,8 @@ class LiveMirror:
         """Paths the service has refused this session, and its reason for each. Read
         and written by every cycle (see `sync`), so a path that costs two minutes and
         yields nothing costs it once. `openreynolds pull` does not consult it."""
+        self.taken: dict[tuple[str, str], tuple[int, float]] = {}
+        """The earlier times this session has had whole on this disk (`sync`'s `taken`)."""
         self.gate = Gate()
         """Held by the session around each tool call. Cycles stand aside for it."""
         self._lock = threading.Lock()
@@ -1331,6 +1387,7 @@ class LiveMirror:
                 report = sync(
                     self.browser, live=True, background=background,
                     refused=self.refused,
+                    taken=self.taken,
                     # Only an unattended cycle stands aside for tool calls. A sync
                     # somebody asked for -- the close-down one -- is the thing being
                     # waited on, and nothing is in flight to wait for.

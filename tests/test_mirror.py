@@ -12,6 +12,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import shutil
+import time
 import pytest
 from click.testing import CliRunner
 
@@ -1191,6 +1192,98 @@ def test_earlier_times_stop_at_what_a_session_keeps(backend, store, monkeypatch)
     )
     assert [Path(s.path).parent.name for s in second.skipped] == ["3"]
     assert "kept of them" in second.skipped[0].reason
+
+
+def _remove_here(report, *paths: str) -> None:
+    """Take files off the mirror's disk, as the hosted runner does once the bucket has them."""
+    for path in paths:
+        mirror.local_for(report.local_dir, path).unlink()
+
+
+def test_an_earlier_time_taken_off_the_disk_is_not_brought_back(backend, store):
+    """The hosted runner takes a superseded time off its disk once the bucket has it
+    (#99, ui#143). Asked for again, the next cycle would bring it back, the sync would
+    upload it and take it off again, and so on every cycle of the session. Both ways a
+    time is had whole are remembered: brought as an earlier time (`1/`), and seen
+    whole here once it stopped being the newest (`2/`)."""
+    whole(backend, (f"{HOME}/case/2/U", 3_000), (f"{HOME}/case/1/U", 3_000))
+    browser = browser_for(backend, store)
+    taken: dict = {}
+    first = cycle(browser, taken=taken)
+    assert [Path(p).parent.name for p in first.pulled] == ["2", "1"]
+
+    whole(backend, (f"{HOME}/case/3/U", 3_000), (f"{HOME}/case/2/U", 3_000),
+          (f"{HOME}/case/1/U", 3_000))
+    second = cycle(browser, taken=taken)
+    assert [Path(p).parent.name for p in second.pulled] == ["3"]
+
+    _remove_here(second, f"{HOME}/case/2/U", f"{HOME}/case/1/U")
+    third = cycle(browser, taken=taken)
+    assert third.pulled == [], "both were here whole this session; neither comes again"
+    assert sorted(Path(s.path).parent.name for s in third.skipped) == ["1", "2"]
+    assert all("since taken off this disk" in s.reason for s in third.skipped)
+
+    # The memory is what holds them back: a sync without it asks for both again.
+    assert sorted(Path(p).parent.name for p in cycle(browser).pulled) == ["1", "2"]
+
+
+def test_a_time_written_again_after_it_was_taken_off_the_disk_comes_again(backend, store):
+    """A solve restarted from the start writes `1/` again with new fields; the copy the
+    bucket has is the old run's, so the memory must not hold the new one back."""
+    whole(backend, (f"{HOME}/case/2/U", 3_000), (f"{HOME}/case/1/U", 3_000))
+    browser = browser_for(backend, store)
+    taken: dict = {}
+    first = cycle(browser, taken=taken)
+    _remove_here(first, f"{HOME}/case/1/U")
+
+    later = time.time() + 3600                  # after the copy made above, as a rerun is
+    rows = [(f"{HOME}/case/2/U", 3_000, later), (f"{HOME}/case/1/U", 3_000, later)]
+    backend.exec_result = ExecResult(
+        0, "".join(f"-\t{size}\t{mtime}\t{path}\n" for path, size, mtime in rows), False, None
+    )
+    second = cycle(browser, taken=taken)
+    assert sorted(Path(p).parent.name for p in second.pulled) == ["1", "2"]
+
+
+def test_a_time_finished_by_the_backfill_is_remembered_whole(backend, store):
+    """Half of `1/` was here and the backfill brought the rest: the memory holds the
+    whole time, so the budget counts all of it and a deleted copy is not re-fetched
+    as though it had been rewritten (review)."""
+    whole(backend, (f"{HOME}/case/2/U", 3_000), (f"{HOME}/case/1/U", 3_000),
+          (f"{HOME}/case/1/p", 2_000))
+    browser = browser_for(backend, store)
+    first = mirror.sync(browser, live=True)                 # close-down sync: newest only
+    assert [Path(p).parent.name for p in first.pulled] == ["2"]
+    target = mirror.local_for(first.local_dir, f"{HOME}/case/1/U")
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_bytes(b"x" * 3_000)                        # half of 1/ is already here
+    taken: dict = {}
+    second = cycle(browser, taken=taken)
+    assert [Path(p).name for p in second.pulled] == ["p"]
+    assert taken[("case", "1")][0] == 5_000, "both files of 1/, not only the one fetched"
+
+
+def test_a_time_taken_off_the_disk_still_counts_against_what_a_session_keeps(
+    backend, store, monkeypatch
+):
+    """`EARLIER_BYTES` bounds what a session brings, not only what is on the disk now.
+    Counted from the disk alone, every time the runner took away would free room for
+    another, and a resumed study would bring its whole history down a time at a time."""
+    monkeypatch.setattr(mirror, "EARLIER_BYTES", 7_000)
+    whole(backend, (f"{HOME}/a/3/U", 3_000), (f"{HOME}/a/2/U", 3_000), (f"{HOME}/a/1/U", 3_000))
+    browser = browser_for(backend, store)
+    taken: dict = {}
+    first = cycle(browser, taken=taken)
+    assert [Path(p).parent.name for p in first.pulled] == ["3", "2", "1"]
+    _remove_here(first, f"{HOME}/a/2/U", f"{HOME}/a/1/U")
+
+    whole(backend, (f"{HOME}/a/3/U", 3_000), (f"{HOME}/a/2/U", 3_000), (f"{HOME}/a/1/U", 3_000),
+          (f"{HOME}/b/2/U", 3_000), (f"{HOME}/b/1/U", 3_000))
+    second = cycle(browser, taken=taken)
+    assert [p.relative_to(second.local_dir).parts[-3:-1] for p in second.pulled] == [
+        ("b", "2")
+    ], "6 KB of the 7 KB were brought this session, so b/1 does not fit"
+    assert any("b/1" in s.path and "kept of them" in s.reason for s in second.skipped)
 
 
 def test_the_close_down_sync_brings_the_newest_time_and_leaves_the_backlog(backend, store):
