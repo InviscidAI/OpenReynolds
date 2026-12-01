@@ -57,6 +57,7 @@ LEFT_MID_TURN = (
 the model. In the harness's voice (`tell`): the person did not say it, and the model
 did not decide it."""
 
+REVIEWING_STAGE = "having the result reviewed"
 ROUTING_STAGE = "choosing the solver"
 """What the view and the bar say while an open solver is being routed (`Loop._route`)."""
 
@@ -178,6 +179,17 @@ class Loop:
         """The study's trace, when this machine shares (`sharing.Recorder`, wired by
         `cli.session`): told every model turn, tool call and recorded message. It hears
         and never speaks -- nothing it does reaches the thread or the model."""
+
+        self.panel: Any | None = None
+        """The independent reviewers of a solved answer (`result_review.Panel`, wired by
+        `cli.session`), or None when they are off or there is no key to run them with."""
+        self._reviews: dict[str, Any] = {}
+        """What the reviewers last handed back, until the answer is closed. On the session
+        and not the turn: the fix is often a background solve, so the answer to a review
+        can be several turns later and is still its second round, not a new first one."""
+        self._review_seen: tuple[int, int] = (0, 0)
+        """Tool calls and finished jobs when the reviewers last looked; unchanged means
+        nothing can have been solved since, and the workspace is not asked."""
 
         headers = {"X-Study-Id": store.session.study_id}
         self.study_headers = headers
@@ -487,6 +499,56 @@ class Loop:
             self.view.stage("")
         self.router = None
 
+    def _reviewed(self, answer: str) -> bool:
+        """Put a newly solved answer past the independent reviewers. True when they handed
+        it back to the agent as work, so the turn goes on.
+
+        Asked only where a turn would end. A study with a job still running is not answered
+        yet -- the turn that wakes for it is -- and a study where nothing was solved since
+        the last review has nothing to read. An answer handed back is read once more and
+        then stands, whatever they say (`result_review.MAX_ROUNDS`). Every failure in here is
+        the review's own: it is said, as not done, and the turn ends as it would have."""
+        live = len(self.store.live_jobs())
+        seen = (self.ctx.calls, len(self.store.session.jobs) - live)
+        if self.panel is None or self.leaving or live or (
+                seen == self._review_seen and not self._reviews):
+            return False
+        self._review_seen = seen
+        from . import result_review as rr
+
+        try:
+            found = self.panel.collect()
+            if not found["cases"]:
+                return False
+            self.view.working(REVIEWING_STAGE)
+            self._busy(REVIEWING_STAGE)
+            try:
+                said = [m["content"] for m in self.store.recent_messages(60, roles=("user",))
+                        if isinstance(m["content"], str)]
+                reviews = self.panel.review(said, answer, found["text"], self._reviews)
+            finally:
+                self._unbusy()
+                self.view.stage("")
+            for r in reviews.values():
+                self.add_tokens(r.tokens)
+            text, full = rr.report(reviews), rr.report(reviews, full=True)
+            failed = any(r.blocks_finish() for r in reviews.values())
+            again = failed and max(r.round for r in reviews.values()) < rr.MAX_ROUNDS
+            if failed and not again:
+                still = "\nstill open after the agent answered it: treat the result as unconfirmed"
+                text, full = text + still, full + still
+            self.view.notice(text)
+            if again:
+                self.inform(rr.as_work(reviews))
+                self._reviews = reviews
+                return True
+            self._reviews = {}
+            self._record("event", text)
+            self.panel.close(full)
+        except Exception as exc:  # noqa: BLE001 - the review, never the turn
+            self.view.notice(f"independent review: NOT DONE, {type(exc).__name__}: {exc}")
+        return False
+
     def _turns(self) -> Turn:
         step = 0
         while True:
@@ -521,6 +583,8 @@ class Loop:
             tool_uses = response.tool_calls
             if not tool_uses:
                 self.view.step(step, time.monotonic() - started, 0)
+                if response.stop_reason != "max_tokens" and self._reviewed(response.text or ""):
+                    continue
                 return response
 
             results: list[Any] = []

@@ -460,9 +460,18 @@ class _CannotRender(Exception):
 class Reviewer:
     """Renders a case, shows it to a fresh model with the request, reads the verdict.
 
+    `system`, `tool` and `_configured` are what `result_review.ResultReviewer` replaces: the
+    same fresh thread, retries and verdict, asked about a solved result instead of a mesh.
+
     One instance per session, like the desk; `review` is one look. It holds nothing
     between looks but the provider client, so every review is a clean thread.
     """
+
+    system = REVIEW_SYSTEM
+    tool = VERDICT_TOOL
+
+    def _configured(self) -> str:
+        return self.cfg.review_model or self.cfg.mesher_model or self.cfg.model
 
     def __init__(self, cfg: Any, backend: Any,
                  on_step: Callable[[Any], None] | None = None,
@@ -476,7 +485,7 @@ class Reviewer:
         self.on_step = on_step
         """Told one synthetic `Step` per review, so the progress line that renders the
         desk's cells shows the review too. Reports; never consulted."""
-        self.model = cfg.review_model or cfg.mesher_model or cfg.model
+        self.model = self._configured()
         """`OPENREYNOLDS_REVIEW_MODEL`, else the desk's model. A different model is the
         interesting arm of the experiment; the same model in a fresh thread is the
         cheaper one, and still not the same eyes that built it."""
@@ -488,7 +497,7 @@ class Reviewer:
 
     def _follow(self) -> None:
         """Pick up a mid-study `/model`, as the desk does (`CadDesk._follow`)."""
-        model = self.cfg.review_model or self.cfg.mesher_model or self.cfg.model
+        model = self._configured()
         built = (model, endpoint_key(self.cfg, model))
         if built == self._built_for:
             return
@@ -665,8 +674,8 @@ class Reviewer:
         for attempt in (1, 2):
             try:
                 return self.provider.stream(
-                    model=self.model, system=REVIEW_SYSTEM, messages=messages,
-                    tools=[VERDICT_TOOL], effort=self.effort,
+                    model=self.model, system=self.system, messages=messages,
+                    tools=[self.tool], effort=self.effort,
                     max_tokens=MAX_REPLY_TOKENS, listener=Listener(),
                 )
             except ProviderError as exc:
@@ -736,6 +745,15 @@ def _fill(review: Review, payload: dict[str, Any]) -> None:
     review.problems = [Problem.from_dict(p) for p in (payload.get("problems") or [])
                        if p]
     review.problems = [p for p in review.problems if p.what]
+    if verdict == "fail":
+        # A fail whose problems carry no severity at all is the model leaving out a field
+        # the schema calls required, which the API does not enforce. Read as notes it turned
+        # a confident fail into a pass: 8 of 13 planted defects, found and named, went
+        # through (`benchmarks/result_review`). A severity that was stated is kept.
+        stated = [bool(str(p.get("severity") or "").strip()) if isinstance(p, dict) else False
+                  for p in (payload.get("problems") or []) if p]
+        for problem in review.problems if not any(stated) else ():
+            problem.severity = "blocking"
     review.looked_fine = [str(x).strip() for x in (payload.get("looked_fine") or [])
                          if str(x).strip()]
 

@@ -28,6 +28,8 @@ from openreynolds.view import View
 BENCHMARKS = Path(__file__).resolve().parents[1] / "benchmarks"
 
 NOT_A_CASE_FAMILY = {
+    "result_review": "planted mistakes shown to the result reviewers: it grades a model's "
+                     "reading of a solved case, and costs model calls",
     "tutorials": "this directory: the index itself, and the tier 3 prompts",
     "deliverables": "a model-behaviour eval -- it plays a transcript to the configured "
                     "model and has a judge bin the reply, so it grades the agent and not "

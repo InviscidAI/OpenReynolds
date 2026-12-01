@@ -55,6 +55,15 @@ moving, and the same quantity on two or more meshes with a GCI band; `--referenc
 published value. A check that was not done is not a pass: one mesh exits 1. Its tests
 ([`tests/test_toolbox_verify.py`](tests/test_toolbox_verify.py)) are the refusals.
 
+And every solved answer is read by two independent reviewers before the turn ends
+([`openreynolds/result_review.py`](openreynolds/result_review.py), tests in
+[`tests/test_result_review.py`](tests/test_result_review.py)): fresh models that did not
+produce it, shown the request, the answer and the case's files, and no picture. One has the
+numerics (mesh independence, y+, settling, domain), one the physics (boundary conditions,
+turbulence model, properties, normalisation). A defect one would bet on goes back to the agent
+once, then the verdict is shown beside the answer. On by default for OpenFOAM studies. What
+they catch is measured: [`benchmarks/result_review`](benchmarks/result_review/README.md).
+
 Stated exactly, because summaries get it wrong in both directions: in the default mode the
 harness does **not** order the agent to run a mesh study (design.md, section 1). `verify` is
 run by the person or by CI, and it is what refuses an answer without one. `--mode structured`
