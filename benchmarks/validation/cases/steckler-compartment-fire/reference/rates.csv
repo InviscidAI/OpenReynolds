@@ -1,0 +1,5 @@
+# Steckler, Quintiere and Rinkinen 1982 (NBSIR 82-2520), table B-8, test 14: 6/6 door (0.74 x 1.83 m), 62.9 kW, burner at the centre of the room (location A)
+# z = 0.057 + 0.114 k m above the floor (figure B-1)
+# mass flow out and in through the door (kg/s) and neutral-plane height (m)
+out_kgs,in_kgs,zn_m
+0.571,0.554,1.027

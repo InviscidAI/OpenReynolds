@@ -1,0 +1,7 @@
+{
+ "cells": 45290,
+ "jobs": 8,
+ "mesh_ok": true,
+ "runs": 8,
+ "solver_version": "OpenFOAM v2512"
+}

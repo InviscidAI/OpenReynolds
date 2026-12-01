@@ -1,0 +1,7 @@
+# ten Cate et al. 2002, tables I and II: 15 mm sphere, 1120 kg/m3, settling in silicone oil in a 100 x 100 x 160 mm box
+# rho kg/m3 and mu N s/m2 of the oil; u_inf_ms is the terminal velocity in an unbounded fluid from Abraham's drag relation (the paper's normaliser); ratio is the measured maximum velocity over u_inf; u_max_ms = ratio * u_inf
+case,rho,mu,u_inf_ms,Re,ratio,u_max_ms
+1,970,0.373,0.038,1.5,0.947,0.03599
+2,965,0.212,0.060,4.1,0.953,0.05718
+3,962,0.113,0.091,11.6,0.959,0.08727
+4,960,0.058,0.128,31.9,0.955,0.12224

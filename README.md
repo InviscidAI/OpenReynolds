@@ -60,12 +60,12 @@ Give it an STL, a STEP file, a sketch or just words. More in
 
 <table>
 <tr>
-<td><img src="https://raw.githubusercontent.com/InviscidAI/OpenReynolds/main/docs/images/wing.gif" width="400" alt="Pressure on the ONERA M6 wing at Mach 0.84, turning"></td>
-<td><img src="https://raw.githubusercontent.com/InviscidAI/OpenReynolds/main/docs/images/wind.gif" width="400" alt="Wind round a tower, with streamtubes"></td>
+<td><img src="https://raw.githubusercontent.com/InviscidAI/OpenReynolds/main/docs/images/wing.gif" width="380" alt="Pressure on the ONERA M6 wing at Mach 0.84, turning"></td>
+<td><img src="https://raw.githubusercontent.com/InviscidAI/OpenReynolds/main/docs/images/wind.gif" width="380" alt="Wind round a tower, with streamtubes"></td>
 </tr>
 <tr>
-<td><img src="https://raw.githubusercontent.com/InviscidAI/OpenReynolds/main/docs/images/rotor.gif" width="400" alt="The slipstream through a hovering propeller, turning"></td>
-<td><img src="https://raw.githubusercontent.com/InviscidAI/OpenReynolds/main/docs/images/heatsink.gif" width="400" alt="Temperature on a finned heat sink"></td>
+<td><img src="https://raw.githubusercontent.com/InviscidAI/OpenReynolds/main/docs/images/rotor.gif" width="380" alt="The slipstream through a hovering propeller, turning"></td>
+<td><img src="https://raw.githubusercontent.com/InviscidAI/OpenReynolds/main/docs/images/heatsink.gif" width="380" alt="Temperature on a finned heat sink"></td>
 </tr>
 </table>
 
@@ -77,8 +77,8 @@ Solved by the agent, drawn from the solved fields. <a href="https://tryreynolds.
 ## Can you trust the number?
 
 <!-- validation:begin, written by benchmarks/validation/summarise.py from the results -->
-The solvers are validated against **72 published experiments** from 70 papers, replicated and compared
-with what was measured. Half land within 7% of the measurement and 60 within 15%;
+The solvers are validated against **88 published experiments** from 86 papers, replicated and compared
+with what was measured. Half land within 8% of the measurement and 70 within 15%;
 [every one is listed](https://github.com/InviscidAI/OpenReynolds/blob/main/benchmarks/validation/README.md), the misses as well.
 
 | | Measured | Ours | |

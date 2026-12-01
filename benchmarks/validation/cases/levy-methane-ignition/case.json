@@ -1,0 +1,23 @@
+{
+  "slug": "levy-methane-ignition",
+  "title": "Methane ignition behind reflected shocks",
+  "family": "Combustion and fire",
+  "kind": "experiment",
+  "paper": {
+    "authors": "Levy, Y., Olchanski, E., Sherbaum, V., Erenburg, V. and Burcat, A.",
+    "year": 2006,
+    "title": "Shock-Tube Ignition Study of Methane in Air and Recirculating Gases Mixture",
+    "journal": "Journal of Propulsion and Power 22, 669-676",
+    "doi": "10.2514/1.12511"
+  },
+  "reference": {
+    "url": "https://github.com/pr-omethe-us/ChemKED-database/tree/master/methane/Levy_2006",
+    "how": "The measured ignition delays (temperature, pressure, delay for every shock) as tabulated in the ChemKED database, which converted them from the ReSpecTh files of ELTE Budapest. Four of the paper's mixtures are used, all of them without added CO2 or H2O: 94 shocks. The database defines the delay as the steepest pressure rise extrapolated back to the pressure before ignition, and gives a relative standard deviation for each point (16 to 33 percent).",
+    "primary_read": false,
+    "retrieved": "2026-12-01"
+  },
+  "conditions": {"Temperature": "1,344 to 1,873 K", "Pressure": "5 to 10 atm", "Mixtures": "equivalence ratios 0.3, 0.4, 1.0 and 1.33 in argon and nitrogen", "Reactor": "adiabatic, constant volume"},
+  "solver": "chemFoam",
+  "model": "GRI-Mech 3.0 (53 species, 325 reactions), as shipped with OpenFOAM",
+  "what": "Time from shock heating to ignition of methane, oxygen and diluent."
+}

@@ -11,8 +11,8 @@ workspace, checks the answer, and hands back the files. The product site is
 Yes, against measured data. You can verify it here without running a solver.
 
 <!-- validation:begin, written by benchmarks/validation/summarise.py from the results -->
-The solvers are validated against **72 published experiments** from 70 papers, replicated and compared
-with what was measured. Half land within 7% of the measurement and 60 within 15%;
+The solvers are validated against **88 published experiments** from 86 papers, replicated and compared
+with what was measured. Half land within 8% of the measurement and 70 within 15%;
 [every one is listed](https://github.com/InviscidAI/OpenReynolds/blob/main/benchmarks/validation/README.md), the misses as well.
 
 | | Measured | Ours | |

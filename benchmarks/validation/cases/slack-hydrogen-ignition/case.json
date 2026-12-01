@@ -1,0 +1,23 @@
+{
+  "slug": "slack-hydrogen-ignition",
+  "title": "Hydrogen ignition in air at 2 atm",
+  "family": "Combustion and fire",
+  "kind": "experiment",
+  "paper": {
+    "authors": "Slack, M. W.",
+    "year": 1977,
+    "title": "Rate coefficient for H + O2 + M = HO2 + M evaluated from shock tube measurements of induction times",
+    "journal": "Combustion and Flame 28, 241-249",
+    "doi": "10.1016/0010-2180(77)90031-1"
+  },
+  "reference": {
+    "url": "https://github.com/pr-omethe-us/ChemKED-database/tree/master/hydrogen/Slack_1977",
+    "how": "The 16 measured ignition delays at 2 atm as tabulated in the ChemKED database, which converted them from the ReSpecTh files of ELTE Budapest, with a relative standard deviation of 17 percent estimated there from the scatter. The database defines the delay by the steepest rise of OH; ours is the steepest rise of pressure.",
+    "primary_read": false,
+    "retrieved": "2026-12-01"
+  },
+  "conditions": {"Mixture": "stoichiometric hydrogen and air", "Temperature": "984 to 1,184 K", "Pressure": "2 atm", "Reactor": "adiabatic, constant volume"},
+  "solver": "chemFoam",
+  "model": "Marinov 1995 hydrogen mechanism (10 species, 27 reactions), as shipped with OpenFOAM",
+  "what": "Time to ignition of hydrogen in air across the extended second explosion limit."
+}

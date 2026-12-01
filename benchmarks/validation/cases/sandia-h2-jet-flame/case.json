@@ -1,0 +1,23 @@
+{
+  "slug": "sandia-h2-jet-flame",
+  "title": "Hydrogen jet flame in air",
+  "family": "Combustion and fire",
+  "kind": "experiment",
+  "paper": {
+    "authors": "Barlow, R. S. and Carter, C. D.",
+    "year": 1994,
+    "title": "Raman/Rayleigh/LIF measurements of nitric oxide formation in turbulent hydrogen jet flames",
+    "journal": "Combustion and Flame 97, 261-280",
+    "doi": "10.1016/0010-2180(94)90020-5"
+  },
+  "reference": {
+    "url": "https://tnfworkshop.org/data-archives/simplejet/h2he/",
+    "how": "The authors' data release 2.0 (SANDH2_A.zip and SandH2He.pdf): Favre-averaged temperature, mixture fraction and species on the centreline and at 1/4, 1/2 and 3/4 of the visible flame length of the undiluted hydrogen flame. Axial velocities are the ETH Zurich LDV data for the same flame (ETHZH2.zip on the same page). Stated systematic uncertainty 3 percent in temperature and 3 to 4 percent in the major species and mixture fraction.",
+    "primary_read": false,
+    "retrieved": "2026-12-01"
+  },
+  "conditions": {"Fuel": "hydrogen, 296 m/s, 295 K, 3.75 mm tube", "Re": "10,000", "Coflow": "air at 1 m/s, 294 K, 0.72 percent water by mass", "Not modelled": "radiation and buoyancy"},
+  "solver": "reactingFoam, local time stepping",
+  "model": "k-epsilon (C1 = 1.6), eddy dissipation concept, Marinov 1995 hydrogen mechanism (27 reactions) as shipped with OpenFOAM",
+  "what": "Mean temperature, mixture fraction and species along and across a turbulent hydrogen jet flame."
+}

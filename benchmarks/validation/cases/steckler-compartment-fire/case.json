@@ -1,0 +1,23 @@
+{
+  "slug": "steckler-compartment-fire",
+  "title": "Fire in a room with an open door",
+  "family": "Combustion and fire",
+  "kind": "experiment",
+  "paper": {
+    "authors": "Steckler, K. D., Quintiere, J. G. and Rinkinen, W. J.",
+    "year": 1982,
+    "title": "Flow Induced by Fire in a Compartment",
+    "journal": "NBSIR 82-2520, National Bureau of Standards",
+    "doi": "10.6028/NBS.IR.82-2520"
+  },
+  "reference": {
+    "url": "https://nvlpubs.nist.gov/nistpubs/Legacy/IR/nbsir82-2520.pdf",
+    "how": "Table B-8, test 14, read from the page image: doorway temperature and velocity on the centreline, the aspirated thermocouple column in the front corner, mass flow rates and neutral-plane height. Sensor positions from figure B-1, room from figures 1 to 3. Stated errors: +1/-3 C for the room column, 1 to 9 C for the bare doorway thermocouples in the cold inflow.",
+    "primary_read": true,
+    "retrieved": "2026-12-01"
+  },
+  "conditions": {"Room": "2.8 x 2.8 x 2.18 m, ceramic fibre lining, taken as adiabatic", "Door": "0.74 x 1.83 m", "Fire": "62.9 kW methane, 0.30 m burner at the centre", "Heat to the gas": "70 percent of the fire, uniform over the burner up to the Heskestad flame height (assumed)", "Outdoors": "28.4 C"},
+  "solver": "buoyantPimpleFoam",
+  "model": "Buoyancy-extended k-epsilon, volumetric heat source, no radiation transport, averaged over the last 60 of 150 s",
+  "what": "Temperature and velocity in the doorway and the hot layer of a fire room."
+}

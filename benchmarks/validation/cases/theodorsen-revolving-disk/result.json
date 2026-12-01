@@ -1,0 +1,496 @@
+{
+ "case": {
+  "slug": "theodorsen-revolving-disk",
+  "title": "Torque of a disk revolving in still air",
+  "family": "Rotating machinery",
+  "kind": "experiment",
+  "paper": {
+   "authors": "Theodorsen, T. and Regier, A.",
+   "year": 1944,
+   "title": "Experiments on Drag of Revolving Disks, Cylinders, and Streamline Rods at High Speeds",
+   "journal": "NACA ACR L4F16 (later NACA Report 793)"
+  },
+  "reference": {
+   "url": "https://archive.org/details/NASA_NTRS_Archive_19930093609",
+   "how": "The wartime report itself. Moment coefficients digitised from its Fig. 2 (log scales with a printed fine grid), about 0.005 in log10 or 1.2 percent. Kept: small disks on a synchronous motor, the 24-inch disk in air, and the same disk tripped by an air jet. Left out: the sand-roughened disk and the 12-inch disk, whose crosses cannot be told from the grid.",
+   "primary_read": true,
+   "retrieved": "2026-12-01"
+  },
+  "conditions": {
+   "Re (omega a^2/nu)": "4,000 to 1.36 million",
+   "Coefficient": "torque of both faces over 0.5 rho omega^2 a^5",
+   "Flow": "solved laminar below Re 310,000, the transition value the report gives, and turbulent from the centre outward above it",
+   "Domain": "thin disk, mirror plane outside the rim, open boundaries at 6 radii"
+  },
+  "solver": "simpleFoam",
+  "model": "laminar, and k-omega SST resolved to the wall; axisymmetric wedge with swirl",
+  "what": "Frictional torque of a disk spinning in open air, through the laminar and turbulent ranges."
+ },
+ "run": {
+  "wall_s": 3581,
+  "cores": 8,
+  "where": "modal",
+  "image": "ghcr.io/inviscidai/reynolds-workspace:2512",
+  "rc": 0
+ },
+ "meta": {
+  "cells": 29260,
+  "iterations": {
+   "lam_3.6_2": 4000,
+   "lam_3.75_2": 4000,
+   "lam_3.9_2": 4000,
+   "lam_4.05_0": 3480,
+   "lam_4.05_1": 4000,
+   "lam_4.05_2": 4000,
+   "lam_4.4_2": 4000,
+   "lam_4.8_2": 4000,
+   "lam_5.1_2": 4000,
+   "lam_5.3_2": 4000,
+   "lam_5.5_2": 4000,
+   "tur_5.5_2": 6000,
+   "tur_5.6_2": 6000,
+   "tur_5.7_2": 6000,
+   "tur_5.8_2": 6000,
+   "tur_5.9_2": 6000,
+   "tur_6.07_2": 6000,
+   "tur_6.0_0": 6000,
+   "tur_6.0_1": 6000,
+   "tur_6.0_2": 6000,
+   "tur_6.14_2": 6000
+  },
+  "mesh_ok": false,
+  "residuals": {
+   "lam_3.6_2": {
+    "Ux": 0.0001135796521,
+    "Uy": 1.544785589e-05,
+    "Uz": 1.456140041e-05,
+    "p": 6.983429933e-06
+   },
+   "lam_3.75_2": {
+    "Ux": 0.0001201300514,
+    "Uy": 1.639158593e-05,
+    "Uz": 1.398199743e-05,
+    "p": 6.12304333e-06
+   },
+   "lam_3.9_2": {
+    "Ux": 0.0001196347328,
+    "Uy": 1.654669981e-05,
+    "Uz": 1.377520869e-05,
+    "p": 4.536836707e-06
+   },
+   "lam_4.05_0": {
+    "Ux": 1.991222211e-07,
+    "Uy": 2.291110456e-08,
+    "Uz": 5.297412307e-08,
+    "p": 2.986626498e-08
+   },
+   "lam_4.05_1": {
+    "Ux": 2.01284168e-05,
+    "Uy": 2.911322378e-06,
+    "Uz": 3.951077886e-06,
+    "p": 1.233849852e-06
+   },
+   "lam_4.05_2": {
+    "Ux": 0.0001190658698,
+    "Uy": 1.684482594e-05,
+    "Uz": 1.362393974e-05,
+    "p": 3.628082448e-06
+   },
+   "lam_4.4_2": {
+    "Ux": 0.0001288355036,
+    "Uy": 1.881325706e-05,
+    "Uz": 1.328913275e-05,
+    "p": 2.495596812e-06
+   },
+   "lam_4.8_2": {
+    "Ux": 0.0001184678783,
+    "Uy": 1.889446782e-05,
+    "Uz": 1.017155318e-05,
+    "p": 1.286734013e-06
+   },
+   "lam_5.1_2": {
+    "Ux": 0.0001167199531,
+    "Uy": 1.929069673e-05,
+    "Uz": 9.485318094e-06,
+    "p": 1.031658063e-06
+   },
+   "lam_5.3_2": {
+    "Ux": 0.0001135359641,
+    "Uy": 1.941264068e-05,
+    "Uz": 9.362476287e-06,
+    "p": 8.985029245e-07
+   },
+   "lam_5.5_2": {
+    "Ux": 0.0001102646692,
+    "Uy": 1.955781653e-05,
+    "Uz": 9.061053086e-06,
+    "p": 7.94047051e-07
+   },
+   "tur_5.5_2": {
+    "Ux": 2.22320228e-05,
+    "Uy": 5.133873685e-06,
+    "Uz": 1.047874175e-06,
+    "k": 1.146836533e-05,
+    "omega": 5.506700513e-10,
+    "p": 1.033438954e-06
+   },
+   "tur_5.6_2": {
+    "Ux": 2.048478329e-05,
+    "Uy": 4.721954598e-06,
+    "Uz": 9.106049506e-07,
+    "k": 1.111634489e-05,
+    "omega": 5.144278971e-10,
+    "p": 7.251599334e-07
+   },
+   "tur_5.7_2": {
+    "Ux": 1.894991494e-05,
+    "Uy": 4.318824032e-06,
+    "Uz": 7.790300001e-07,
+    "k": 1.119905174e-05,
+    "omega": 4.893157774e-09,
+    "p": 1.067987232e-06
+   },
+   "tur_5.8_2": {
+    "Ux": 1.688162218e-05,
+    "Uy": 3.787189336e-06,
+    "Uz": 6.11894401e-07,
+    "k": 1.06471275e-05,
+    "omega": 4.019429223e-10,
+    "p": 2.808554023e-07
+   },
+   "tur_5.9_2": {
+    "Ux": 1.562408174e-05,
+    "Uy": 3.479681258e-06,
+    "Uz": 5.194356377e-07,
+    "k": 1.049484059e-05,
+    "omega": 7.149086632e-10,
+    "p": 2.091670906e-07
+   },
+   "tur_6.07_2": {
+    "Ux": 1.365489546e-05,
+    "Uy": 2.996508719e-06,
+    "Uz": 4.004076755e-07,
+    "k": 1.055267971e-05,
+    "omega": 4.770201874e-10,
+    "p": 1.779461156e-07
+   },
+   "tur_6.0_0": {
+    "Ux": 2.115407015e-05,
+    "Uy": 4.107428041e-06,
+    "Uz": 3.455775057e-07,
+    "k": 9.593342385e-06,
+    "omega": 5.147487872e-10,
+    "p": 6.377240887e-07
+   },
+   "tur_6.0_1": {
+    "Ux": 1.734287919e-05,
+    "Uy": 3.596230301e-06,
+    "Uz": 3.878923495e-07,
+    "k": 9.975441244e-06,
+    "omega": 3.386052462e-10,
+    "p": 4.5542932e-07
+   },
+   "tur_6.0_2": {
+    "Ux": 1.442252168e-05,
+    "Uy": 3.183002121e-06,
+    "Uz": 4.469862615e-07,
+    "k": 1.058298088e-05,
+    "omega": 9.440776127e-10,
+    "p": 6.284689221e-07
+   },
+   "tur_6.14_2": {
+    "Ux": 1.29771042e-05,
+    "Uy": 2.830451758e-06,
+    "Uz": 3.573417017e-07,
+    "k": 1.018746529e-05,
+    "omega": 2.976736793e-10,
+    "p": 9.946825454e-08
+   }
+  },
+  "solver_version": "OpenFOAM v2512",
+  "yplus_max": 0.5460045199
+ },
+ "metrics": [
+  {
+   "name": "Torque coefficient, turbulent, Re above 700,000",
+   "kind": "profile",
+   "points": 7,
+   "dropped": 0,
+   "rms": 0.00021756027186321892,
+   "rms_pct": 2.38,
+   "scale": 0.009153067357311582,
+   "scale_name": "mean measured value",
+   "note": "Three grids: 7,410 cells 0.00930, 14,960 cells 0.00942, 28,500 cells 0.00948 at Re 1 million",
+   "headline": true
+  },
+  {
+   "name": "Torque coefficient, laminar, small disks, Re 4,000 to 11,000",
+   "kind": "profile",
+   "points": 5,
+   "dropped": 0,
+   "rms": 0.0007286819685106001,
+   "rms_pct": 1.54,
+   "scale": 0.04731053356622307,
+   "scale_name": "mean measured value",
+   "note": "Three grids: 4,750 cells 0.03668, 9,520 cells 0.03668, 18,050 cells 0.03669 at Re 11,200"
+  },
+  {
+   "name": "Torque coefficient, laminar, 24-inch disk, Re 119,000 to 300,000",
+   "kind": "profile",
+   "points": 10,
+   "dropped": 0,
+   "rms": 0.0006337093193679415,
+   "rms_pct": 6.79,
+   "scale": 0.00933741754420998,
+   "scale_name": "mean measured value",
+   "note": "The measured points scatter upward from the laminar line by up to 14%."
+  },
+  {
+   "name": "Torque coefficient, tripped disk, Re 314,000 to 578,000",
+   "kind": "profile",
+   "points": 3,
+   "dropped": 1,
+   "rms": 0.00017379442974659425,
+   "rms_pct": 1.58,
+   "scale": 0.01101836295763586,
+   "scale_name": "mean measured value",
+   "note": "Tripped by an air jet in the experiment; solved turbulent."
+  },
+  {
+   "name": "Torque coefficient at Re 1 million",
+   "ours": 0.009485158762028167,
+   "ref": 0.009268298233793494,
+   "unit": "",
+   "error_pct": 2.34
+  }
+ ],
+ "panels": [
+  {
+   "title": "Torque of a disk in still air",
+   "x": "Re = omega a^2 / nu",
+   "y": "C_M, both faces",
+   "exp": [
+    {
+     "label": "small disks",
+     "x": [
+      3981.1,
+      5495.4,
+      7277.8,
+      9141.1,
+      11220.0
+     ],
+     "y": [
+      0.061376,
+      0.051168,
+      0.04592,
+      0.04102,
+      0.037068
+     ]
+    },
+    {
+     "label": "24-in disk",
+     "x": [
+      118580.0,
+      118850.0,
+      133350.0,
+      181550.0,
+      181970.0,
+      199990.0,
+      238230.0,
+      266690.0,
+      287080.0,
+      299920.0,
+      331130.0,
+      401790.0,
+      429540.0,
+      472060.0,
+      545760.0,
+      647140.0,
+      769130.0,
+      837530.0,
+      997700.0,
+      1124600.0,
+      1276400.0,
+      1342800.0,
+      1355200.0
+     ],
+     "y": [
+      0.01219,
+      0.010471,
+      0.011143,
+      0.0098175,
+      0.0090573,
+      0.0088716,
+      0.0090782,
+      0.007709,
+      0.0076913,
+      0.0073451,
+      0.0075162,
+      0.0086497,
+      0.0089125,
+      0.0093541,
+      0.0099312,
+      0.0097275,
+      0.0096383,
+      0.0095719,
+      0.0092683,
+      0.0091201,
+      0.0088716,
+      0.0088716,
+      0.0087297
+     ]
+    },
+    {
+     "label": "24-in disk, tripped",
+     "x": [
+      314050.0,
+      385480.0,
+      453940.0,
+      578100.0
+     ],
+     "y": [
+      0.011143,
+      0.011376,
+      0.010814,
+      0.01074
+     ]
+    }
+   ],
+   "sim": [
+    {
+     "label": "ours, laminar",
+     "x": [
+      3981.1,
+      5623.4,
+      7943.3,
+      11220.0,
+      25119.0,
+      63096.0,
+      125890.0,
+      199530.0,
+      316230.0
+     ],
+     "y": [
+      0.061919,
+      0.051978,
+      0.043661,
+      0.036688,
+      0.024468,
+      0.015419,
+      0.01091,
+      0.0086647,
+      0.0068817
+     ]
+    },
+    {
+     "label": "ours, SST",
+     "x": [
+      316230.0,
+      398110.0,
+      501190.0,
+      630960.0,
+      794330.0,
+      1000000.0,
+      1174900.0,
+      1380400.0
+     ],
+     "y": [
+      0.011812,
+      0.011275,
+      0.010778,
+      0.010327,
+      0.0098919,
+      0.0094811,
+      0.0092059,
+      0.0089414
+     ]
+    }
+   ],
+   "logx": true,
+   "logy": true
+  },
+  {
+   "title": "Turbulent range",
+   "x": "Re = omega a^2 / nu",
+   "y": "C_M, both faces",
+   "exp": [
+    {
+     "label": "24-in disk",
+     "x": [
+      331130.0,
+      401790.0,
+      429540.0,
+      472060.0,
+      545760.0,
+      647140.0,
+      769130.0,
+      837530.0,
+      997700.0,
+      1124600.0,
+      1276400.0,
+      1342800.0,
+      1355200.0
+     ],
+     "y": [
+      0.0075162,
+      0.0086497,
+      0.0089125,
+      0.0093541,
+      0.0099312,
+      0.0097275,
+      0.0096383,
+      0.0095719,
+      0.0092683,
+      0.0091201,
+      0.0088716,
+      0.0088716,
+      0.0087297
+     ]
+    },
+    {
+     "label": "24-in disk, tripped",
+     "x": [
+      314050.0,
+      385480.0,
+      453940.0,
+      578100.0
+     ],
+     "y": [
+      0.011143,
+      0.011376,
+      0.010814,
+      0.01074
+     ]
+    }
+   ],
+   "sim": [
+    {
+     "label": "ours, SST",
+     "x": [
+      316230.0,
+      398110.0,
+      501190.0,
+      630960.0,
+      794330.0,
+      1000000.0,
+      1174900.0,
+      1380400.0
+     ],
+     "y": [
+      0.011812,
+      0.011275,
+      0.010778,
+      0.010327,
+      0.0098919,
+      0.0094811,
+      0.0092059,
+      0.0089414
+     ]
+    }
+   ],
+   "logx": true
+  }
+ ],
+ "summary": "Turbulent torque within 2.4% of the measured points above Re 700,000 (RMS), and laminar torque within 1.5% for the small disks. At Re 1 million the coefficient is 0.00949 against 0.00927.",
+ "difference": "The natural transition between Re 310,000 and 700,000 is not modelled, so the two branches bracket the rising part of the data. The laminar points of the 24-inch disk scatter above the line in the experiment itself, and the disks' own thickness and drive are not in the model. What is left in the turbulent range is not established."
+}

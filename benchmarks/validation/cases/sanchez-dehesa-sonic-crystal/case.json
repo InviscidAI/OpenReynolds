@@ -1,0 +1,23 @@
+{
+  "slug": "sanchez-dehesa-sonic-crystal",
+  "title": "Sonic-crystal noise barrier",
+  "family": "Acoustics",
+  "kind": "experiment",
+  "paper": {
+    "authors": "Sanchez-Dehesa, J., Garcia-Chocano, V. M., Torrent, D., Cervera, F., Cabrera, S. and Simon, F.",
+    "year": 2011,
+    "title": "Noise control by sonic crystal barriers made of recycled materials",
+    "journal": "Journal of the Acoustical Society of America 129(3), 1173-1183",
+    "doi": "10.1121/1.3531815"
+  },
+  "reference": {
+    "url": "https://arxiv.org/abs/1004.2570",
+    "how": "Measured reflectance and transmittance of samples 1 and 2 (rigid cylinders), the dots of figures 5 and 6, taken as the dot centres in the vector drawing of the arXiv PDF. Points from 200 to 2800 Hz are used: below the diffraction limit the authors discuss their data within, and above the lowest readings where the reflectance formula is ill-conditioned. The sound speed, 340 m/s, is the one implied by the figure's own a/lambda axis.",
+    "primary_read": true,
+    "retrieved": "2026-12-01"
+  },
+  "conditions": {"Barrier": "three rows of nine rigid cylinders, square lattice", "Lattice constant": "11 cm", "Cylinder diameter": "4 cm and 2 cm", "Frequency": "0.2 to 2.8 kHz", "Incidence": "normal, loudspeaker 4 m away"},
+  "solver": "2D Helmholtz finite elements (P2, PML, scipy sparse direct)",
+  "model": "Linear, lossless, plane incident wave, infinitely long cylinders",
+  "what": "Sound power transmitted and reflected by a barrier of rigid cylinders against frequency."
+}

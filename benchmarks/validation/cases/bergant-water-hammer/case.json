@@ -1,0 +1,23 @@
+{
+  "slug": "bergant-water-hammer",
+  "title": "Water hammer",
+  "family": "Acoustics",
+  "kind": "experiment",
+  "paper": {
+    "authors": "Bergant, A., Simpson, A. R. and Vitkovsky, J.",
+    "year": 2001,
+    "title": "Developments in unsteady pipe flow friction modelling",
+    "journal": "Journal of Hydraulic Research 39(3), 249-257",
+    "doi": "10.1080/00221680109499828"
+  },
+  "reference": {
+    "url": "https://digital.library.adelaide.edu.au/dspace/bitstream/2440/997/2/hdl_997.pdf",
+    "how": "Measured head at the valve, solid line of figure 2(a) (V0 = 0.10 m/s, Re = 1870), read by eye from a 7x enlargement of the accepted manuscript's figure: the middle of 17 half waves (0.3 m, 4 ms reading error) and the 17 times at which the head passes the static value (3 ms). Opened through the Internet Archive's copy of the repository file, which the repository itself now serves behind a script. Pipe, wave speed (measured by the authors), closure time and Reynolds number are the paper's; the valve's closing law is not given and is taken as linear.",
+    "primary_read": true,
+    "retrieved": "2026-12-01"
+  },
+  "conditions": {"Pipe": "copper, 37.2 m long, 22.1 mm bore", "Flow": "water, 0.10 m/s, Re = 1870 (laminar)", "Wave speed": "1319 m/s, measured", "Valve closure": "9 ms, at the downstream end", "Static head": "32 m"},
+  "solver": "sonicLiquidFoam",
+  "model": "Laminar, axisymmetric, barotropic liquid",
+  "what": "Head at a suddenly closed valve over nine pressure waves: the decay and the timing."
+}

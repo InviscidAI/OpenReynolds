@@ -1,0 +1,10 @@
+# Hutcheson, Brooks, Lockard, Choudhari & Stead 2014, figure 13 left (upstream cylinder tripped): Strouhal number f D / U of the dominant tone in the noise spectrum
+# the plotted lines read at M = 0.13; the figure's values are rounded to 0.01 (tick spacing 0.05, reading error 0.003)
+# at M = 0.15 and above the L/D = 3 tone drops to 0.15: the authors describe a change of flow regime at that spacing
+L_over_D,St
+1.435,0.14
+2.0,0.15
+2.5,0.15
+3.0,0.21
+3.4,0.23
+3.7,0.23

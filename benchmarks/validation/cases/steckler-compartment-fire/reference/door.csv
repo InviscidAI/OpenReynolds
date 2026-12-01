@@ -1,0 +1,20 @@
+# Steckler, Quintiere and Rinkinen 1982 (NBSIR 82-2520), table B-8, test 14: 6/6 door (0.74 x 1.83 m), 62.9 kW, burner at the centre of the room (location A)
+# z = 0.057 + 0.114 k m above the floor (figure B-1)
+# fourth of the seven columns: on the centreline of the doorway. T in C, bare thermocouple (errors in the cold inflow 1 to 9 C, correction in table B-2); v in m/s, positive out of the room
+z_m,T_C,v_ms
+0.057,33.4,-0.82
+0.171,32.84,-0.79
+0.285,30.66,-0.77
+0.399,30.57,-0.74
+0.513,31.75,-0.73
+0.627,31.9,-0.64
+0.741,30.88,-0.6
+0.855,31.61,-0.47
+0.969,43.44,-0.2
+1.083,75.98,0.39
+1.197,108.55,0.76
+1.311,117.03,0.91
+1.425,120.48,1.15
+1.539,122.18,1.37
+1.653,124.36,1.62
+1.767,128.58,2.15

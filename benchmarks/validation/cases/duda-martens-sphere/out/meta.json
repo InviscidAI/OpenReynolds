@@ -1,0 +1,6 @@
+{
+ "cells": 24239,
+ "max_error_vs_series_db": 0.1203694431986149,
+ "rms_error_vs_series_db": 0.009601472392958768,
+ "solver_version": "scipy sparse LU, gmsh P2 triangles"
+}

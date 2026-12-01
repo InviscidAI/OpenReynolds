@@ -1,0 +1,178 @@
+{
+ "case": {
+  "slug": "ten-cate-settling-sphere",
+  "title": "Sphere settling in a box of silicone oil",
+  "family": "Particles, porous media and complex fluids",
+  "kind": "experiment",
+  "paper": {
+   "authors": "ten Cate, A., Nieuwstad, C. H., Derksen, J. J. and Van den Akker, H. E. A.",
+   "year": 2002,
+   "title": "Particle imaging velocimetry experiments and lattice-Boltzmann simulations on a single sphere settling under gravity",
+   "journal": "Physics of Fluids 14(11), 4012-4025",
+   "doi": "10.1063/1.1512918"
+  },
+  "reference": {
+   "url": "https://sites.ualberta.ca/~jos/pbl/phfl14p4012.pdf",
+   "how": "The measured maximum settling velocity of experiments E1 to E4, as the ratio to the unbounded terminal velocity in table II, times that velocity in table I (given to two or three figures, so the product carries up to about 1 percent of rounding). Fluid properties and box from the text and table I. All measurements were made twice and the repeats practically coincide; the paper gives no figure for the uncertainty of the sphere velocity.",
+   "primary_read": true,
+   "retrieved": "2026-12-01"
+  },
+  "conditions": {
+   "Reynolds number": "1.5 to 31.9",
+   "Sphere": "15 mm nylon, 1120 kg/m3",
+   "Box": "100 x 100 x 160 mm",
+   "Oil": "silicone oil, 58 to 373 mPa s"
+  },
+  "solver": "simpleFoam",
+  "model": "Laminar, steady in the sphere's frame at mid height, drag balanced against the submerged weight",
+  "what": "Largest settling speed of a sphere hindered by the walls of its box."
+ },
+ "run": {
+  "wall_s": 1456,
+  "cores": 4,
+  "where": "modal",
+  "image": "ghcr.io/inviscidai/reynolds-workspace:2512",
+  "rc": 0
+ },
+ "meta": {
+  "cells": 222588,
+  "mesh_ok": true,
+  "residuals": {
+   "Ux": 2.660744016e-07,
+   "Uy": 2.660643038e-07,
+   "Uz": 1.626481633e-07,
+   "p": 5.79277973e-08
+  },
+  "solver_version": "OpenFOAM v2512"
+ },
+ "metrics": [
+  {
+   "name": "Maximum settling speed, four oils",
+   "kind": "profile",
+   "points": 4,
+   "dropped": 0,
+   "rms": 0.7457665811096678,
+   "rms_pct": 0.99,
+   "scale": 75.67,
+   "scale_name": "mean measured speed, mm/s",
+   "headline": true
+  },
+  {
+   "name": "Maximum settling speed, E1 (Re 1.5)",
+   "ours": 34.54058,
+   "ref": 35.99,
+   "unit": "mm/s",
+   "error_pct": -4.03,
+   "note": "Three grids: 18,992 cells 34.56, 65,952 cells 34.55, 222,588 cells 34.54"
+  },
+  {
+   "name": "Maximum settling speed, E2 (Re 4.1)",
+   "ours": 57.3375,
+   "ref": 57.18,
+   "unit": "mm/s",
+   "error_pct": 0.28,
+   "note": "Three grids: 18,992 cells 57.32, 65,952 cells 57.31, 222,588 cells 57.34"
+  },
+  {
+   "name": "Maximum settling speed, E3 (Re 11.6)",
+   "ours": 87.27324,
+   "ref": 87.27,
+   "unit": "mm/s",
+   "error_pct": 0.0,
+   "note": "Three grids: 18,992 cells 87.31, 65,952 cells 87.26, 222,588 cells 87.27"
+  },
+  {
+   "name": "Maximum settling speed, E4 (Re 31.9)",
+   "ours": 122.5547,
+   "ref": 122.24,
+   "unit": "mm/s",
+   "error_pct": 0.26,
+   "note": "Three grids: 18,992 cells 122.57, 65,952 cells 122.57, 222,588 cells 122.55"
+  }
+ ],
+ "panels": [
+  {
+   "title": "Sphere settling in a box",
+   "x": "Re on the unbounded speed",
+   "y": "maximum settling speed (mm/s)",
+   "exp": [
+    {
+     "label": "ten Cate et al. 2002",
+     "x": [
+      1.5,
+      4.1,
+      11.6,
+      31.9
+     ],
+     "y": [
+      35.99,
+      57.18,
+      87.27,
+      122.24
+     ]
+    }
+   ],
+   "sim": [
+    {
+     "label": "ours, steady balance",
+     "x": [
+      1.5,
+      4.1,
+      11.6,
+      31.9
+     ],
+     "y": [
+      34.541,
+      57.337,
+      87.273,
+      122.55
+     ]
+    }
+   ],
+   "logx": true
+  },
+  {
+   "title": "Speed over the unbounded value",
+   "x": "Re on the unbounded speed",
+   "y": "u max / u unbounded",
+   "exp": [
+    {
+     "label": "ten Cate et al. 2002",
+     "x": [
+      1.5,
+      4.1,
+      11.6,
+      31.9
+     ],
+     "y": [
+      0.947,
+      0.953,
+      0.959,
+      0.955
+     ]
+    }
+   ],
+   "sim": [
+    {
+     "label": "ours",
+     "x": [
+      1.5,
+      4.1,
+      11.6,
+      31.9
+     ],
+     "y": [
+      0.90896,
+      0.95563,
+      0.95905,
+      0.95746
+     ]
+    }
+   ],
+   "note": "The unbounded speeds are table I's, rounded to two or three figures.",
+   "logx": true
+  }
+ ],
+ "summary": "Maximum settling speeds in the three thinner oils come within 0.3 percent of the measured ones; in the thickest oil the computed speed is 4.0 percent low.",
+ "difference": "The three grids agree to 0.1 percent. The comparison assumes the sphere reaches a steady speed at mid height. Of the 4 percent at Re 1.5, up to 1.3 percent is the rounding of the 0.038 m/s the paper normalises by; the rest was not established."
+}

@@ -1,0 +1,9 @@
+# ETH Zurich LDV of the same flame (Flury and Schlatter, ETHZH2.zip at tnfworkshop.org, files *00co.dat, coflow seeded): mean axial velocity at the innermost measured point (r up to 1 mm); Reynolds averages
+x_mm,u_ms
+42,183.054
+84,96.2681
+168,45.564
+253,30.0757
+337,21.7126
+506,13.404
+675,9.7046

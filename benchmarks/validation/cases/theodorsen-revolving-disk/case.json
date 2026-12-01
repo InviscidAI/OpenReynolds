@@ -1,0 +1,27 @@
+{
+  "slug": "theodorsen-revolving-disk",
+  "title": "Torque of a disk revolving in still air",
+  "family": "Rotating machinery",
+  "kind": "experiment",
+  "paper": {
+    "authors": "Theodorsen, T. and Regier, A.",
+    "year": 1944,
+    "title": "Experiments on Drag of Revolving Disks, Cylinders, and Streamline Rods at High Speeds",
+    "journal": "NACA ACR L4F16 (later NACA Report 793)"
+  },
+  "reference": {
+    "url": "https://archive.org/details/NASA_NTRS_Archive_19930093609",
+    "how": "The wartime report itself. Moment coefficients digitised from its Fig. 2 (log scales with a printed fine grid), about 0.005 in log10 or 1.2 percent. Kept: small disks on a synchronous motor, the 24-inch disk in air, and the same disk tripped by an air jet. Left out: the sand-roughened disk and the 12-inch disk, whose crosses cannot be told from the grid.",
+    "primary_read": true,
+    "retrieved": "2026-12-01"
+  },
+  "conditions": {
+    "Re (omega a^2/nu)": "4,000 to 1.36 million",
+    "Coefficient": "torque of both faces over 0.5 rho omega^2 a^5",
+    "Flow": "solved laminar below Re 310,000, the transition value the report gives, and turbulent from the centre outward above it",
+    "Domain": "thin disk, mirror plane outside the rim, open boundaries at 6 radii"
+  },
+  "solver": "simpleFoam",
+  "model": "laminar, and k-omega SST resolved to the wall; axisymmetric wedge with swirl",
+  "what": "Frictional torque of a disk spinning in open air, through the laminar and turbulent ranges."
+}

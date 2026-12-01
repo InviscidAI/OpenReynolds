@@ -1,0 +1,23 @@
+{
+  "slug": "davis-expansion-chamber",
+  "title": "Expansion-chamber mufflers",
+  "family": "Acoustics",
+  "kind": "experiment",
+  "paper": {
+    "authors": "Davis, D. D., Stokes, G. M., Moore, D. and Stevens, G. L.",
+    "year": 1954,
+    "title": "Theoretical and Experimental Investigation of Mufflers with Comments on Engine-Exhaust Muffler Design",
+    "journal": "NACA Report 1192",
+    "doi": ""
+  },
+  "reference": {
+    "url": "https://archive.org/details/NASA_NTRS_Archive_19930092208",
+    "how": "The measured points of figure 9(a) and 9(b), mufflers 1 to 7, read off a 500 dpi scan of the report by matching the circle marker. Reading error about 2 Hz and 0.3 dB. Chamber lengths are read from the scale sketches in the same figure and agree with the report's theoretical curves; the pipe is 3 inches in diameter and the area ratios are printed. The report corrects each measured level drop with its Table I; the same correction is applied to the computed field, so like is compared with like.",
+    "primary_read": true,
+    "retrieved": "2026-12-01"
+  },
+  "conditions": {"Pipe": "3 in diameter, no flow, anechoic tailpipe", "Area ratio": "4 to 64", "Chamber length": "6 to 48 in", "Frequency": "40 to 700 Hz", "Sound speed": "1,140 ft/s (the report's)"},
+  "solver": "Axisymmetric Helmholtz finite elements (P2, scipy sparse direct)",
+  "model": "Linear, lossless",
+  "what": "Attenuation of seven single-chamber mufflers against frequency."
+}

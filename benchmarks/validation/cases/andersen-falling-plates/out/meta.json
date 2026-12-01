@@ -1,0 +1,69 @@
+{
+ "cells": 27930,
+ "runs": [
+  {
+   "cells": 27930,
+   "courant_max": 3.990954224,
+   "courant_median": 2.439488579,
+   "dt_s": 0.0001701,
+   "job": "b14_f",
+   "ok": true,
+   "steps": 23516
+  },
+  {
+   "cells": 24780,
+   "courant_max": 2.850135474,
+   "courant_median": 1.3957975770000002,
+   "dt_s": 9.719999999999999e-05,
+   "job": "b8_f",
+   "ok": true,
+   "steps": 30864
+  },
+  {
+   "cells": 22680,
+   "courant_max": 1.346185014,
+   "courant_median": 0.9128670666,
+   "dt_s": 0.00012149999999999999,
+   "job": "b5_f",
+   "ok": true,
+   "steps": 18107
+  },
+  {
+   "cells": 18080,
+   "courant_max": 3.876024447,
+   "courant_median": 2.401023054,
+   "dt_s": 0.0002209090909090909,
+   "job": "b14_m",
+   "ok": true,
+   "steps": 18107
+  },
+  {
+   "cells": 15680,
+   "courant_max": 2.59711418,
+   "courant_median": 1.350137074,
+   "dt_s": 0.00012623376623376622,
+   "job": "b8_m",
+   "ok": true,
+   "steps": 23765
+  },
+  {
+   "cells": 13920,
+   "courant_max": 1.363869315,
+   "courant_median": 0.87360670245,
+   "dt_s": 0.00015779220779220778,
+   "job": "b5_m",
+   "ok": true,
+   "steps": 13942
+  },
+  {
+   "cells": 9804,
+   "courant_max": 2.286863118,
+   "courant_median": 1.201852983,
+   "dt_s": 0.0001296,
+   "job": "b8_c",
+   "ok": true,
+   "steps": 23148
+  }
+ ],
+ "solver_version": "OpenFOAM v2512"
+}

@@ -1,0 +1,23 @@
+{
+  "slug": "ten-cate-settling-sphere",
+  "title": "Sphere settling in a box of silicone oil",
+  "family": "Particles, porous media and complex fluids",
+  "kind": "experiment",
+  "paper": {
+    "authors": "ten Cate, A., Nieuwstad, C. H., Derksen, J. J. and Van den Akker, H. E. A.",
+    "year": 2002,
+    "title": "Particle imaging velocimetry experiments and lattice-Boltzmann simulations on a single sphere settling under gravity",
+    "journal": "Physics of Fluids 14(11), 4012-4025",
+    "doi": "10.1063/1.1512918"
+  },
+  "reference": {
+    "url": "https://sites.ualberta.ca/~jos/pbl/phfl14p4012.pdf",
+    "how": "The measured maximum settling velocity of experiments E1 to E4, as the ratio to the unbounded terminal velocity in table II, times that velocity in table I (given to two or three figures, so the product carries up to about 1 percent of rounding). Fluid properties and box from the text and table I. All measurements were made twice and the repeats practically coincide; the paper gives no figure for the uncertainty of the sphere velocity.",
+    "primary_read": true,
+    "retrieved": "2026-12-01"
+  },
+  "conditions": {"Reynolds number": "1.5 to 31.9", "Sphere": "15 mm nylon, 1120 kg/m3", "Box": "100 x 100 x 160 mm", "Oil": "silicone oil, 58 to 373 mPa s"},
+  "solver": "simpleFoam",
+  "model": "Laminar, steady in the sphere's frame at mid height, drag balanced against the submerged weight",
+  "what": "Largest settling speed of a sphere hindered by the walls of its box."
+}

@@ -1,0 +1,23 @@
+{
+  "slug": "duda-martens-sphere",
+  "title": "Sound on a rigid sphere",
+  "family": "Acoustics",
+  "kind": "experiment",
+  "paper": {
+    "authors": "Duda, R. O. and Martens, W. L.",
+    "year": 1997,
+    "title": "Range-Dependence of the HRTF for a Spherical Head",
+    "journal": "IEEE Workshop on Applications of Signal Processing to Audio and Acoustics",
+    "doi": "10.1109/ASPAA.1997.625620"
+  },
+  "reference": {
+    "url": "https://escholarship.org/uc/item/48m5k072",
+    "how": "Measured markers of figure 9 (probe microphone in a bowling ball, source at 20 radii), read by eye from a 900 dpi enlargement; reading error about 0.2 dB. The dense markers above mu = 10 are read at intervals. The authors smoothed the squared magnitude with a 10% bandwidth filter; the computed response is averaged over the same 10% band, taken as rectangular.",
+    "primary_read": true,
+    "retrieved": "2026-12-01"
+  },
+  "conditions": {"Sphere": "10.9 cm radius, rigid", "Source": "point source at 20 radii", "Angles of incidence": "0, 90, 150 and 180 degrees", "ka": "0.7 to 45 (340 Hz to 22 kHz)"},
+  "solver": "Axisymmetric Helmholtz finite elements (P2, PML, scipy sparse direct)",
+  "model": "Linear, lossless, rigid sphere",
+  "what": "Level at the surface of a sphere, relative to the free field, against frequency at four angles."
+}

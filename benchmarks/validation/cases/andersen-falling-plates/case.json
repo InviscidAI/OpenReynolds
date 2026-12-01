@@ -1,0 +1,29 @@
+{
+  "slug": "andersen-falling-plates",
+  "title": "Plates tumbling and fluttering down through water",
+  "family": "Moving bodies and vibration",
+  "kind": "experiment",
+  "paper": {
+    "authors": "Andersen, A., Pesavento, U. and Wang, Z. J.",
+    "year": 2005,
+    "title": "Unsteady aerodynamics of fluttering and tumbling plates",
+    "journal": "Journal of Fluid Mechanics 541, 65-90",
+    "doi": "10.1017/S002211200500594X"
+  },
+  "reference": {
+    "url": "https://dragonfly.tam.cornell.edu/publications/2005_JFM_Andersen_Pesavento_Wang_a.pdf",
+    "how": "The paper itself, from an author's page: average velocities in Table 1, and the measured velocity histories of Figs. 3 and 5, read from the vector curves in the PDF. The plate with thickness ratio 1/6, whose motion the authors call chaotic, is left out.",
+    "primary_read": true,
+    "retrieved": "2026-12-01"
+  },
+  "conditions": {
+    "Plates": "aluminium (2.7 g/cm3), rectangular section, thickness over width 1/5, 1/8 and 1/14, thickness 1.62, 0.81 and 0.81 mm",
+    "Water": "kinematic viscosity 0.0089 cm2/s, density 1 g/cm3; Re from 737 to 1,147",
+    "Release": "from rest at 60 degrees (1/5) and 45 degrees (1/8), as in the paper; 45 degrees for 1/14, which the paper does not give",
+    "Section": "corners rounded at a tenth of the thickness",
+    "Domain": "two-dimensional open water moving with the plate, 25 plate widths in radius; the tank walls are not modelled"
+  },
+  "solver": "pimpleFoam with a coded rigid-body mesh motion",
+  "model": "laminar, two-dimensional",
+  "what": "Free fall of three plates: velocity histories and average descent, drift and rotation."
+}
