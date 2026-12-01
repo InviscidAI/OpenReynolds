@@ -1,0 +1,15 @@
+# NACA TM 1050 table IV: cylinder diameter in mm, Reynolds number, and the Nusselt number averaged over the front half, the back half and the whole circumference.
+d_mm,Re,Nu_front,Nu_back,Nu
+50,8290,71,32.1,51.4
+100,15550,91,60,76
+50,21200,111,77,94
+50,33920,136,117,126
+250,39200,139,97,118
+100,39800,146,134,141
+50,52800,174,171,173
+100,64450,199,193,196
+100,101300,246,283,264
+250,102000,246,220,233
+100,170000,342,425,384
+250,257600,412,531,472
+250,426000,596,826,711

@@ -1,0 +1,33 @@
+{
+ "Uj": 539.36678832825,
+ "cells": 49000,
+ "mesh": "***High aspect ratio cells found, Max aspect ratio: 3489.93, number of cells 420",
+ "residuals": {
+  "first": 0.000132204925,
+  "iterations": 5300,
+  "last": 0.0001706996606,
+  "peak": 0.0005538875919
+ },
+ "residuals_all": [
+  {
+   "first": 0.003638358461,
+   "iterations": 8000,
+   "last": 0.0001270806161,
+   "peak": 0.003734293936
+  },
+  {
+   "first": 0.0002941565816,
+   "iterations": 5300,
+   "last": 0.000122341956,
+   "peak": 0.0004245111362
+  },
+  {
+   "first": 0.000132204925,
+   "iterations": 5300,
+   "last": 0.0001706996606,
+   "peak": 0.0005538875919
+  }
+ ],
+ "solver_version": "HiSA 1.13 on OpenFOAM v2512",
+ "yplus_nozzle": 1.413865503
+}

@@ -1,0 +1,27 @@
+{
+ "slug": "steenbergen-swirling-pipe",
+ "title": "Decay of swirl in a pipe",
+ "family": "Internal, transitional and free-shear flow",
+ "kind": "experiment",
+ "paper": {
+  "authors": "Steenbergen, W.",
+  "year": 1995,
+  "title": "Turbulent pipe flow with swirl",
+  "journal": "PhD thesis, Eindhoven University of Technology"
+ },
+ "reference": {
+  "url": "http://cfd.mace.manchester.ac.uk/ercoftac/doku.php?id=cases:case072",
+  "how": "Laser-Doppler profiles of the wall-jet swirl series at Re = 50,000 as distributed by the ERCOFTAC Classic Collection, case 072 (w5m*.dat, w5r044.dat), with the two sides of each traverse averaged. The run starts from the measured profile at x/D = 4.4. The swirl number at each station is computed here from the profiles, 2 int(U W r^2 dr)/(Ub^2 R^3), the same way for both.",
+  "primary_read": false,
+  "retrieved": "2026-12-01"
+ },
+ "conditions": {
+  "Re (bulk velocity, diameter)": "50,000",
+  "Swirl type": "wall jet",
+  "Inlet": "measured profiles at x/D = 4.4",
+  "Range compared": "x/D = 7.6 to 96"
+ },
+ "solver": "simpleFoam",
+ "model": "k-omega SST, resolved to the wall",
+ "what": "Decay of the swirl number and the mean velocity profiles along a smooth pipe."
+}

@@ -1,0 +1,15 @@
+# Tsuji and Nagano 1988, Nagoya data base file NW_BL004 (ERCOFTAC Classic Collection case 009).
+# Wall minus ambient 46.33 to 48.97 C. Nu = q x/((Tw-Ta) k), Gr = g B (Tw-Ta) x^3/nu^2; properties at the film temperature, B = 1/Ta. Uncertainty 6 percent on Nu.
+GrPr,Nu
+6.744E+06,1.952E+01
+1.205E+08,4.132E+01
+4.972E+08,6.053E+01
+1.417E+09,8.905E+01
+3.126E+09,1.801E+02
+8.776E+09,2.490E+02
+2.101E+10,3.278E+02
+2.918E+10,3.595E+02
+5.311E+10,4.366E+02
+9.216E+10,5.539E+02
+1.471E+11,6.046E+02
+2.156E+11,7.038E+02

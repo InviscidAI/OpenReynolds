@@ -1,0 +1,28 @@
+{
+  "slug": "eggers-mach-2-22-jet",
+  "title": "Mach 2.22 round jet",
+  "family": "Compressible flow",
+  "kind": "experiment",
+  "paper": {
+    "authors": "Eggers, J. M.",
+    "year": 1966,
+    "title": "Velocity Profiles and Eddy Viscosity Distributions Downstream of a Mach 2.22 Nozzle Exhausting to Quiescent Air",
+    "journal": "NASA TN D-3601"
+  },
+  "reference": {
+    "url": "https://www.grc.nasa.gov/www/wind/valid/axinoz/axinoz.html",
+    "how": "The report was read (NASA-TN-D-3601.pdf on the same page) for the nozzle, the pressure ratio and the normalisation; the numbers are its appendix B as tabulated by the NPARC archive (axial.dat, profile.dat). Nozzle contour from the archive's grid.",
+    "primary_read": true,
+    "retrieved": "2026-12-01"
+  },
+  "conditions": {
+    "Nozzle Mach number": "2.22",
+    "Ambient over total pressure": "0.09064",
+    "Total temperature": "292 K, ambient",
+    "Nozzle exit diameter": "25.6 mm",
+    "Ambient": "0.01 Mach co-flow; still air in the experiment"
+  },
+  "solver": "HiSA (implicit density-based, AUSM+up)",
+  "model": "k-omega SST",
+  "what": "Centreline velocity decay, spreading and velocity profiles of a perfectly expanded supersonic jet."
+}

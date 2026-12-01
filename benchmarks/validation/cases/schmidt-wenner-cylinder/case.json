@@ -1,0 +1,23 @@
+{
+  "slug": "schmidt-wenner-cylinder",
+  "title": "Heat transfer around a cylinder in crossflow",
+  "family": "Heat transfer and buoyancy",
+  "kind": "experiment",
+  "paper": {
+    "authors": "Schmidt, E. and Wenner, K.",
+    "year": 1941,
+    "title": "Heat Transfer over the Circumference of a Heated Cylinder in Transverse Flow",
+    "journal": "Forschung auf dem Gebiete des Ingenieurwesens 12(2), 65-73; NACA Technical Memorandum 1050 (1943)",
+    "doi": ""
+  },
+  "reference": {
+    "url": "https://archive.org/details/NASA_NTRS_Archive_20000043165",
+    "how": "Table III (local Nusselt number and pressure around the 100 mm cylinder at Re 39,800) and table IV (front, back and mean Nusselt numbers of 13 tests), read off the page images of NACA TM 1050. Local values are averages over a strip 14.3 degrees wide. The report gives no uncertainty.",
+    "primary_read": true,
+    "retrieved": "2026-12-01"
+  },
+  "conditions": {"Re": "8,290, 39,800 and 101,300", "Wall": "100 C steam-heated, isothermal", "Air": "about 21 C; properties at the mean temperature", "Free-stream turbulence": "not given; 0.5 percent taken", "Pr": "0.71"},
+  "solver": "pimpleFoam with the temperature as a passive scalar, two-dimensional",
+  "model": "k-omega SST (unsteady RANS), turbulent Prandtl number 0.85",
+  "what": "Local Nusselt number and pressure around a heated cylinder, and its mean over a range of Reynolds numbers."
+}

@@ -19,9 +19,10 @@ A = np.concatenate([r["alpha"] for r in refs.values()]); CL = np.concatenate([r[
 inside = (A >= 0) & (A <= a.max())
 m.append(v.profile("Lift curve, all grits, 0 to 16 degrees", v.at(A[inside], a, cl), CL[inside], CL[inside].max(), "largest measured lift in range"))
 m.append(v.profile("Drag curve, all grits, 0 to 16 degrees", v.at(A[inside], a, cd), CD[inside], CD[inside].max(), "largest measured drag in range", note="Our eight angles are joined by straight lines."))
+grid_cd = F["cd"][F["alpha"] == 10]
 lim = lambda r: r["alpha"] < 17.5
 pan = [v.panel("Lift", "angle of attack, degrees", "CL", [(f"Ladson 1988, {g} grit", r["alpha"][lim(r)], r["cl"][lim(r)]) for g, r in refs.items()], [("ours, SST", a, cl)]),
        v.panel("Drag polar", "CL", "CD", [(f"Ladson 1988, {g} grit", r["cl"][lim(r)], r["cd"][lim(r)]) for g, r in refs.items()], [("ours, SST", cl, cd)]),
        v.panel("Drag", "angle of attack, degrees", "CD", [(f"Ladson 1988, {g} grit", r["alpha"][lim(r)], r["cd"][lim(r)]) for g, r in refs.items()], [("ours, SST", a, cd)])]
 v.finish(m, pan, f"Lift at 10 degrees {m[0]['ours']:.4f} against {m[0]['ref']:.4f} ({m[0]['error_pct']:+.1f}%), drag {m[1]['ours']:.5f} against {m[1]['ref']:.5f} ({m[1]['error_pct']:+.1f}%), on {int(F['cells'].max()):,} cells.",
-         "The grid study bounds the discretisation part. The remainder is not established; the experiment's trip grit alone moves the drag by a few percent.")
+         f"Drag at 10 degrees still rises by {100 * (grid_cd[-1] / grid_cd[-2] - 1):.1f}% between the last two grids, and the three trip grits differ by a few percent. The drag excess grows with angle, to {m[4]['error_pct']:+.0f}% at 15 degrees; its cause is not established.")

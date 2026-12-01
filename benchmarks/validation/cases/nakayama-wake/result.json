@@ -3016,5 +3016,5 @@
   }
  ],
  "summary": "Lowest wake velocity at seven stations within 2.2% of the freestream speed, on 265,216 cells.",
- "difference": "The wake velocity at x/c = 1.40 still falls by 1.8% between the last two grids, because NASA's grid is coarse along the wake. The measured speed outside the wake is about 1% below ours at the last two stations. The boundary layers are tripped at 16% and 5% chord in the experiment and turbulent throughout here. The split between these is not established."
+ "difference": "The wake velocity at x/c = 1.40 still falls by 1.8% between the last two grids, so it is not fully grid-converged there. The measured speed outside the wake is about 1% below ours at the last two stations. The boundary layers are tripped at 16% and 5% chord in the experiment and turbulent throughout here. The split between these is not established."
 }

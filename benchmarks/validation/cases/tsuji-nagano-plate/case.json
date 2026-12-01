@@ -1,0 +1,23 @@
+{
+  "slug": "tsuji-nagano-plate",
+  "title": "Turbulent natural convection on a vertical plate",
+  "family": "Heat transfer and buoyancy",
+  "kind": "experiment",
+  "paper": {
+    "authors": "Tsuji, T. and Nagano, Y.",
+    "year": 1988,
+    "title": "Characteristics of a turbulent natural convection boundary layer along a vertical flat plate",
+    "journal": "International Journal of Heat and Mass Transfer 31(8), 1723-1734",
+    "doi": ""
+  },
+  "reference": {
+    "url": "http://cfd.mace.manchester.ac.uk/ercoftac/doku.php?id=cases:case009",
+    "how": "File NW_BL004 of the Nagoya data base, distributed as ERCOFTAC Classic Collection case 009: Nusselt number, wall shear, and mean profiles at four heights. Uncertainties are in the file: 6 percent on Nu, 4 percent on wall shear. One viscosity in the file (x = 2.535 m) is inconsistent with its own Grashof number and was replaced, as noted in the CSV.",
+    "primary_read": false,
+    "retrieved": "2026-12-01"
+  },
+  "conditions": {"Plate": "4 m high, 60 C (second series 100 C); section starts at the leading edge over a slip floor, the room below it is not modelled", "Ambient": "16.5 C (20 C); the measured rise of about 0.6 C/m with height is not modelled", "Gr Pr": "6.7e6 to 2.8e11", "Pr": "0.71"},
+  "solver": "buoyantBoussinesqPimpleFoam averaged over the last 20 of 40 s, film-temperature properties",
+  "model": "k-omega SST, turbulent Prandtl number 0.85, no buoyancy production term; ambient k 1e-5 m2/s2",
+  "what": "Nusselt number, wall shear and profiles in a turbulent natural convection boundary layer."
+}

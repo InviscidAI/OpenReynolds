@@ -1,0 +1,17 @@
+# NACA TM 1050 (Schmidt and Wenner) table III, d = 100 mm, Re = 39,800 (air speed 7.73 m/s, nu 19.4e-6 m2/s at the mean of 24 and 100 C).
+# Nu = alpha d/lambda, lambda at the mean temperature; average over a heated strip 14.3 degrees wide (table I gives 14.3 for the 100 mm cylinder). Angle from the front stagnation point. Our Re and Nu use the same length and one constant viscosity and conductivity.
+angle_deg,Nu
+0,195
+20,193
+40,175
+60,140
+70,103
+80,52.1
+85,51.6
+90,65.3
+100,86.1
+120,105
+140,139
+160,177
+170,195
+180,202

@@ -3704,5 +3704,5 @@
   }
  ],
  "summary": "Vorticity thickness at 950 mm 52.5 mm against 50.5 mm (+3.8%), on 168,704 cells.",
- "difference": "Partly the start: at the plate's end (x = -10 mm) the computed layers have momentum thickness 1.17 mm on the fast side and 0.97 mm on the slow side, against about 1.0 and 0.73 mm in the experiment, so the computed layer begins with a deeper wake. The measured positions also carry a correction for an upward drift. Beyond that, not established."
+ "difference": "At the plate's end (x = -10 mm) the computed layers have momentum thickness 1.17 mm on the fast side and 0.97 mm on the slow side, against about 1.0 and 0.73 mm in the experiment, so the two layers do not start alike. The measured positions carry a correction for an upward drift that the computation does not have. How much of the difference either accounts for is not established."
 }
