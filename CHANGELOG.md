@@ -6,6 +6,11 @@ All notable changes to this project are recorded here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- With `--review`, an answer given while a job was still listed is what the reviewers read,
+  and not only the short turn that followed when the job's notice arrived.
+
 ## [0.6.0] - 2026-12-01
 
 ### Added
