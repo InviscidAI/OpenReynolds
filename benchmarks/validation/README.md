@@ -2,18 +2,22 @@
 
 Each directory under `cases/` replicates one published experiment: the geometry and
 conditions it describes, meshed and solved in the workspace image (OpenFOAM v2512), and
-compared with the numbers that were measured. The same comparisons, with their charts, are
-at [tryreynolds.com/validation](https://tryreynolds.com/validation).
+compared with the numbers that were measured. The charts are at
+[tryreynolds.com/validation](https://tryreynolds.com/validation).
+
+![A sample of the comparisons: measured points and our curves.](overview.png)
 
 ```bash
 python benchmarks/validation/run.py driver-seegmiller-step --local        # solve in Docker, then grade
 python benchmarks/validation/run.py driver-seegmiller-step --grade-only   # regrade the committed data
+python -m pytest tests/test_validation_suite.py                           # regrade all of them
 ```
 
 [BRIEF.md](BRIEF.md) is the rule a case is held to: the reference comes from a source that
 was opened, the setup is fixed before the comparison is seen, the finest grid is what is
-graded, and the difference is reported as it came out. `tests/test_validation_suite.py`
-regrades every case from the committed data.
+graded, and the difference is reported as it came out. **Every case that compares is listed
+below, whatever its error.** The site shows the ones whose headline is within 15%; this list
+is the whole set.
 
 A profile's difference is the root-mean-square gap between our curve and the measured
 points, as a percentage of the scale its `result.json` names.
@@ -22,8 +26,18 @@ The measured data in each `reference/` is its authors', not ours, and is not cov
 repository's licence: `case.json` names the paper and the collection it was read from, and
 that collection's terms apply (the ERCOFTAC Classic Collection, for one, is CC BY-NC-SA 4.0).
 
-72 cases, 72 of them against measured data.
+72 experiments from 70 publications.
 
+| Physics | Experiments | Median difference | Within 10% | Within 15% |
+|---|---|---|---|---|
+| Aerodynamics, wind and porous media | 10 | 4.9% | 8 | 9 |
+| Compressible flow | 9 | 8.4% | 7 | 7 |
+| Free surface and multiphase | 10 | 9.9% | 5 | 7 |
+| Heat transfer and buoyancy | 9 | 6.1% | 5 | 7 |
+| Internal, transitional and free-shear flow | 10 | 14.5% | 2 | 6 |
+| Laminar flow, wakes and pipes | 13 | 5.3% | 10 | 13 |
+| Turbulent boundary layers and separation | 11 | 3.8% | 10 | 11 |
+| **All** | 72 | 7.0% | 47 | 60 |
 
 ## Aerodynamics, wind and porous media
 

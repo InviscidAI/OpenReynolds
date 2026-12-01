@@ -61,8 +61,16 @@ def test_no_two_cases_share_a_slug_or_a_claim_to_the_same_experiment_and_quantit
         seen[key] = case.name
 
 
-def test_the_readme_lists_every_case():
-    readme = (SUITE / "README.md").read_text(encoding="utf-8")
-    for case in CASES:
-        assert f"cases/{case.name}/" in readme, f"{case.name}: run benchmarks/validation/summarise.py"
-        assert "NaN" not in (case / "result.json").read_text(encoding="utf-8"), case.name
+def test_every_document_says_what_the_results_say():
+    """The README, AGENTS.md and the suite's own list, against a fresh write of each."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("validation_summarise", SUITE / "summarise.py")
+    summarise = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(summarise)
+    for path, text in summarise.documents(summarise.load()).items():
+        assert path.read_text(encoding="utf-8") == text, f"{path.name}: run benchmarks/validation/summarise.py"
+
+
+@pytest.mark.parametrize("case", CASES, ids=lambda p: p.name)
+def test_a_result_holds_no_nan(case):
+    assert "NaN" not in (case / "result.json").read_text(encoding="utf-8")

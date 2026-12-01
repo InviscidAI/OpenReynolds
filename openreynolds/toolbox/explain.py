@@ -209,7 +209,7 @@ def mesh(case: Path) -> list[dict[str, str]]:
     if not worst:
         return [note(CAVEAT, "no checkMesh numbers in this case, so the mesh is "
                              "ungraded here", "mesh_quality.py")]
-    grade = str(worst.get("grade") or "").lower()
+    grade = str(worst.get("status") or "").lower()
     level = STOP if grade == "fail" else (CAVEAT if grade == "warn" else CLEAR)
     return [note(level, f"worst mesh metric: {worst.get('metric')} = "
                         f"{worst.get('value')} ({grade or 'ungraded'})",

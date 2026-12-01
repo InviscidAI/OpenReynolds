@@ -6,6 +6,13 @@ All notable changes to this project are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `openreynolds verify`: whether a finished case has the evidence an answer needs, judged by
+  code from the case's files. One mesh is not verified; the exit code is for CI.
+- `benchmarks/validation`: published experiments, replicated and compared with their
+  measured data, regraded by the tests. `AGENTS.md` says how to check them.
+
 ## [0.5.1] - 2026-11-26
 
 ### Added
