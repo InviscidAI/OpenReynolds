@@ -113,25 +113,6 @@ def num(v: float) -> str:
     return "%.4g" % v
 
 
-# What the front page names: one per kind of physics, a number a reader can picture. Which
-# ones is a choice; what is printed beside them is read from the results, and the line above
-# them counts every case.
-FRONT = [
-    ("ladson-naca0012", "Lift of a NACA 0012 at 10 degrees"),
-    ("heave-decay-sphere", "A floating sphere dropped in water, first trough"),
-    ("sajben-diffuser-strong", "Where the shock stands in a transonic diffuser"),
-    ("solitary-runup-synolakis", "How far a solitary wave runs up a beach"),
-    ("driver-seegmiller-step", "Reattachment behind a backward-facing step"),
-    ("nasa-mach-2-5-impinging", "Peak pressure under a Mach 2.5 shock"),
-    ("akron-hull", "Drag of an airship hull"),
-    ("e387-langley", "Drag of an Eppler 387 aerofoil"),
-]
-
-
-def num(v: float) -> str:
-    return "%.4g" % v
-
-
 def block(results: list[dict]) -> str:
     """What goes between the markers. The counts are of every case, the misses included."""
     off = [off_by(r) for r in results]

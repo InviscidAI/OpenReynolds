@@ -106,11 +106,11 @@ The measured data, the case and the grader for each are in [`benchmarks/validati
 
 **And your own case?** A run that finishes and looks right can still be wrong, and a picture
 will not tell you. `openreynolds verify` reads the case's files, looks at no picture and asks no
-model:
+model. Here it is on OpenFOAM's own `pitzDaily` tutorial, which its solver reports as converged:
 
 ```text
-$ openreynolds verify fine medium coarse --quantity areaAverage_p      # OpenFOAM's own pitzDaily tutorial,
-  pass      mesh          checkMesh: Mesh OK                            # where the solver reports "converged"
+$ openreynolds verify fine medium coarse --quantity areaAverage_p
+  pass      mesh          checkMesh: Mesh OK
   FAIL      walls         nutkWallFunction, y+ 0.0738 to 15.2 (mean 8.6)
   FAIL      settled       areaAverage_p moved 19% between the last two tenths of 477 rows, limit 1%
   FAIL      grid          4,380 / 12,225 / 31,240 cells: GCI 16%, limit 5%
@@ -119,7 +119,7 @@ $ openreynolds verify fine medium coarse --quantity areaAverage_p      # OpenFOA
 
 A check nobody ran is not a pass: one mesh is refused. The exit code makes it a gate in CI. The
 agent chooses its own route, so nothing orders it to run a mesh study; this is what refuses the
-answer without one. [How it works](https://tryreynolds.com/docs/cli/verify).
+answer without one. [How it works](https://tryreynolds.com/docs/cli/verify). <sub>On `main`; in the next release.</sub>
 
 ## Where it runs
 
