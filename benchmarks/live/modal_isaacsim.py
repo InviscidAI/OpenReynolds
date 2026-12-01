@@ -194,10 +194,20 @@ _base = (
     )
     .pip_install("pillow>=10", "numpy>=1.24")
     .env(KIT_ENV)
+    .apt_install("fonts-inter")
+    .pip_install("imageio-ffmpeg>=0.5")
+    .run_commands(
+        "mkdir /opt/oidn && curl -sL https://github.com/RenderKit/oidn/releases/download/"
+        "v2.3.3/oidn-2.3.3.x86_64.linux.tar.gz | tar xz -C /opt/oidn --strip-components 1")
 )
 """Everything expensive, and nothing that changes. Both images below derive from it, so
 the 7.5 GiB layer is built once and neither the test dependencies nor the repository
-mount can invalidate it."""
+mount can invalidate it. What `liquid_draw` needs is last because it is small.
+
+Open Image Denoise is one of them because Kit's own denoiser is OptiX's, its weights are
+`/usr/share/nvidia/nvoptix.bin`, and Modal's driver mount does not carry that file: the
+path tracer says `Failed to update the denoiser. Skipping denoising` and returns the raw
+samples."""
 
 # Not `copy=True`, unlike `modal_run.py`. There the repository is baked in so that a
 # benchmark image is a single immutable thing; here the layer under it takes five minutes
@@ -1507,424 +1517,118 @@ def cases_a10g() -> dict:
 # -- 5. the free surface, solved by our kernels and rendered by RTX ---------------------
 
 
-def _freesurface_demo(cells: int = 144, frames: int = 44, seconds: float = 0.52,
-                      width: int = 1280, height: int = 720) -> dict:
-    """A dam break in a closed tank, solved by `FreeSurfaceWorld`, rendered by Isaac Sim.
+def _liquid(tag: str, scene: str, solver: str, options: dict, drawing: dict) -> dict:
+    """One demo: start Kit, solve, draw, and hand back the numbers and the pictures.
 
-    This is the join the whole file exists to find: our Warp kernels advancing a free
-    surface, and Kit's RTX renderer drawing it, in one process, on one GPU, with one copy
-    of Warp between them -- Kit's own `omni.warp.core`, not the pip `warp-lang`.
+    The solve is `liquid_solve` and knows nothing of the picture; the picture is
+    `liquid_draw` and adds nothing to the state. Both run in this one process, so the water
+    is solved on Kit's own Warp.
 
-    ## What is drawn, and why a heightfield
-
-    `FreeSurfaceWorld.surface_height(axis=2)` returns the depth of water over each
-    column of the lattice, in metres, sub-cell accurate because a partly filled
-    interface cell contributes its fill fraction, and `nan` where a column is dry. That
-    is exactly a heightfield, so the water is **one `UsdGeom.Mesh` whose `points` are
-    rewritten every frame** and whose topology never changes.
-
-    The alternatives were considered and are worse here. A `UsdGeomPointInstancer` over
-    the interface cells draws the surface as beads and needs tens of thousands of
-    instances to stop looking like beads. A `UsdVol` OpenVDB volume is the only way to
-    draw the interior, and the USD schema animates it by time-sampling a `filePath`, one
-    `.vdb` per frame, so a live loop would be writing files to a container filesystem and
-    reading them back. Marching cubes over `world.fill` would give a true isosurface with
-    overturning waves, which a heightfield cannot represent -- but it rebuilds the
-    topology every frame and nothing in this repository needs it yet.
-
-    So: a heightfield, stated plainly, with the limitation stated too. **A heightfield
-    cannot show a wave that curls over itself.** It shows one depth per column. For a dam
-    break against a wall that is most of the motion and all of the readable part.
-
-    ## The two things that make it look like water rather than a graph
-
-    **Vertex normals, computed from the height field.** Without a `normals` primvar the
-    renderer uses face normals and 9,000 quads read as 9,000 facets. The normal of a
-    heightfield is `(-dh/dx, -dh/dy, 1)` normalised, which numpy gradients give for the
-    whole grid in two lines, and with it the surface shades smoothly.
-
-    **Dry columns are pushed below the floor, not flattened to it.** `surface_height` is
-    `nan` on a dry column. Setting those to zero puts a sheet of water in the same plane
-    as the tank floor, which z-fights and reads as a wet film over the entire bed. They
-    go to a small negative height instead, inside the floor slab, where they are simply
-    not seen -- which is what a dry bed looks like.
+    Three things every blank render here has come down to, in the order they happened:
+    nothing ticked the application after the stage was written; the near plane was a metre
+    in front of a 0.3 m scene; and a lit material was overexposed and read as unbound.
+    `render_stddev` is per channel and averaged, with the colour count beside it, because a
+    flat teal frame scored 51.32 on the whole-array deviation with one colour in it.
     """
-    import io
-    import json
     import os
-    import sys
     import time
     import traceback
 
-    out: dict = {"gpu": _gpu_name(), "cells": cells, "frames": frames}
+    out: dict = {"gpu": _gpu_name(), "scene": scene, **options, **drawing}
     blobs: dict[str, bytes] = {}
 
     def emit(key: str, value) -> None:
         out[key] = value
         try:
-            print("FSDEMO " + json.dumps({key: value}, default=str), flush=True)
+            print(tag.upper() + " " + json.dumps({key: value}, default=str), flush=True)
         except Exception as exc:
-            print(f'FSDEMO {{"{key}": "unserialisable: {exc}"}}', flush=True)
+            print(f'{tag.upper()} {{"{key}": "unserialisable: {exc}"}}', flush=True)
 
-    emit("gpu", out["gpu"])
     os.environ.setdefault("OMNI_KIT_ACCEPT_EULA", "YES")
+    width, height = int(drawing.get("width", 1920)), int(drawing.get("height", 1080))
     started = time.time()
     try:
         import isaacsim  # noqa: F401  -- registers extension paths; must precede the app
         from isaacsim.simulation_app import SimulationApp
 
-        sim_app = SimulationApp({  # noqa: F841  -- keeps Kit alive
-            "headless": True, "width": width, "height": height,
-            "renderer": "RaytracedLighting",
-        })
+        sim_app = SimulationApp({"headless": True, "width": width, "height": height,
+                                 "renderer": "PathTracing"})
         emit("kit_startup_seconds", round(time.time() - started, 1))
-    except Exception:
-        emit("error", traceback.format_exc()[-4000:])
-        return {"result": out, "blobs": blobs}
-
-    sys.path.insert(0, "/repo")
-    try:
+        sys.path[:0] = ["/repo", "/repo/benchmarks/live"]
         import numpy as np
-        import omni.replicator.core as rep
-        import omni.usd
         import warp as wp
-        from pxr import Gf, Sdf, UsdGeom, UsdLux, UsdShade, Vt
+
+        import liquid_draw
+        import liquid_solve
 
         emit("warp_version", wp.config.version)
         emit("warp_file", wp.__file__)
-
-        # -- the solver ----------------------------------------------------------------
-        #
-        # Built through `cases._free_surface_world`, the repository's own helper, rather
-        # than by constructing `FreeSurfaceWorld` here. The Froude scaling, the tau, the
-        # "a zero in `size` means thin and thin means periodic" rule and the gravity sign
-        # are all decisions that live in `cases.py` with the argument for each, and a
-        # demo that re-derived them would be a second opinion nobody asked for. This tank
-        # is fully three dimensional, so no axis is thin and that rule does not fire.
-        from openreynolds.live.cases import _free_surface_world
-
-        tank = (0.36, 0.16, 0.16)
-        column_height = 0.12
-        fluid, scaling = _free_surface_world(
-            cells=cells, size=tank, depth=0.06, faces="wall",
-            collision="trt", smagorinsky=0.0, device="cuda:0", gravity=9.81)
-        fluid.initialise_column((0.0, 0.0, 0.0), (0.12, tank[1], column_height))
-        emit("lattice_shape", list(fluid.shape))
-        emit("dx", fluid.dx)
-        emit("dt", scaling.dt)
-        emit("initial_water_volume_m3", float(fluid.water_volume()))
-
-        # How many solver steps between rendered frames, from the physical time asked
-        # for rather than from a guessed stride. `scaling.dt` is seconds per lattice
-        # step, so this is arithmetic and not a tuning knob.
-        total_steps = max(int(seconds / scaling.dt), frames)
-        stride = max(total_steps // frames, 1)
-        emit("steps_per_frame", stride)
-        emit("total_steps", stride * frames)
-        emit("physical_seconds", round(stride * frames * scaling.dt, 4))
-
-        # -- the stage -----------------------------------------------------------------
-        stage = omni.usd.get_context().get_stage()
-        # Metres and Z up, stated rather than assumed. Kit's own default stage is
-        # centimetres and Y up; `_demo` never had to care because
-        # `World(stage_units_in_meters=1.0)` sets both for you, and this demo has no
-        # `World`. A tank authored in metres on a centimetre stage is a tank 100 times
-        # too small for every length that does not scale with it -- of which the camera's
-        # clipping range is one. See the camera below.
-        UsdGeom.SetStageMetersPerUnit(stage, 1.0)
-        UsdGeom.SetStageUpAxis(stage, UsdGeom.Tokens.z)
-        world_prim = UsdGeom.Xform.Define(stage, "/World")  # noqa: F841
-
-        nx, ny, _ = fluid.shape
-        xs = (np.arange(nx) + 0.5) * fluid.dx
-        ys = (np.arange(ny) + 0.5) * fluid.dx
-        grid_x, grid_y = np.meshgrid(xs, ys, indexing="ij")
-
-        water = UsdGeom.Mesh.Define(stage, "/World/water")
-        # Topology once. Only `points` and `normals` are rewritten per frame, which is
-        # the whole reason a heightfield is the cheap choice: the renderer never has to
-        # rebuild an acceleration structure for changed connectivity.
-        counts, indices = [], []
-        for i in range(nx - 1):
-            for j in range(ny - 1):
-                counts.append(4)
-                indices += [i * ny + j, (i + 1) * ny + j,
-                            (i + 1) * ny + j + 1, i * ny + j + 1]
-        water.CreateFaceVertexCountsAttr(counts)
-        water.CreateFaceVertexIndicesAttr(indices)
-        water.CreateSubdivisionSchemeAttr().Set(UsdGeom.Tokens.none)
-        water.CreateDoubleSidedAttr(True)
-        emit("mesh_vertices", nx * ny)
-        emit("mesh_faces", len(counts))
-
-        def water_material() -> UsdShade.Material:
-            """Blue, glossy, slightly translucent. Water, not a surface plot."""
-            material = UsdShade.Material.Define(stage, "/World/looks/water")
-            shader = UsdShade.Shader.Define(stage, "/World/looks/water/surface")
-            shader.CreateIdAttr("UsdPreviewSurface")
-            shader.CreateInput("diffuseColor", Sdf.ValueTypeNames.Color3f).Set(
-                Gf.Vec3f(0.06, 0.26, 0.45))
-            shader.CreateInput("roughness", Sdf.ValueTypeNames.Float).Set(0.12)
-            shader.CreateInput("metallic", Sdf.ValueTypeNames.Float).Set(0.0)
-            shader.CreateInput("opacity", Sdf.ValueTypeNames.Float).Set(0.88)
-            shader.CreateInput("ior", Sdf.ValueTypeNames.Float).Set(1.33)
-            material.CreateSurfaceOutput().ConnectToSource(
-                shader.ConnectableAPI(), "surface")
-            return material
-
-        UsdShade.MaterialBindingAPI(water).Bind(water_material())
-
-        # The tank: a floor slab and three low walls, visual only -- the solver's walls
-        # are its boundary conditions and owe nothing to this geometry. The slab has real
-        # thickness so that the dry columns, which sit just below z = 0, are inside it.
-        floor = UsdGeom.Cube.Define(stage, "/World/floor")
-        floor.CreateSizeAttr(1.0)
-        floor_xform = UsdGeom.Xformable(floor.GetPrim())
-        floor_xform.AddTranslateOp().Set(
-            Gf.Vec3d(tank[0] / 2, tank[1] / 2, -0.012))
-        floor_xform.AddScaleOp().Set(Gf.Vec3f(tank[0] * 1.06, tank[1] * 1.06, 0.024))
-        # The Material first and the Shader second, which is not a style point. Defining
-        # `/World/looks/floor/surface` before `/World/looks/floor` creates the shader
-        # under an implicit typeless parent, and typing that parent as a Material
-        # afterwards left the binding inert: the bed rendered as the default white, which
-        # under a dome light is a blown-out tabletop and is where most of the frame went.
-        floor_material = UsdShade.Material.Define(stage, "/World/looks/floor")
-        floor_shader = UsdShade.Shader.Define(stage, "/World/looks/floor/surface")
-        floor_shader.CreateIdAttr("UsdPreviewSurface")
-        # A mid grey, not a pale one. The bed is most of the frame once the water has
-        # spread, and a near-white bed under a bright dome clips and takes the surge's
-        # shadow with it.
-        floor_shader.CreateInput("diffuseColor", Sdf.ValueTypeNames.Color3f).Set(
-            Gf.Vec3f(0.22, 0.215, 0.205))
-        floor_shader.CreateInput("roughness", Sdf.ValueTypeNames.Float).Set(0.5)
-        floor_material.CreateSurfaceOutput().ConnectToSource(
-            floor_shader.ConnectableAPI(), "surface")
-        UsdShade.MaterialBindingAPI(floor).Bind(floor_material)
-
-        sun = UsdLux.DistantLight.Define(stage, "/World/sun")
-        # 2600, down from 4200. The bed is a horizontal face and the key light hits it
-        # near normal, so at 4200 a 0.40 grey diffuse still saturated to white: the
-        # material was bound and correct, and the exposure was wrong. The symptom reads
-        # as an unbound material, which is the wrong thing to go and fix.
-        sun.CreateIntensityAttr(2600.0)
-        sun.CreateAngleAttr(0.8)
-        UsdGeom.Xformable(sun.GetPrim()).AddRotateXYZOp().Set(
-            Gf.Vec3f(-50.0, 20.0, 20.0))
-        sky = UsdLux.DomeLight.Define(stage, "/World/sky")
-        # 240, not 420. At 420 the dome alone takes the pale floor to very near white,
-        # the key light has nothing left to add and the water loses the specular that is
-        # most of what makes it read as water rather than as blue plastic.
-        sky.CreateIntensityAttr(300.0)
-
-        # -- tick Kit before asking it to draw ------------------------------------
-        #
-        # The first version of this demo authored the whole scene, stepped the solver,
-        # and rendered 44 frames in 137.9 s -- every one of them a single flat colour,
-        # `render_stddev` 0.0 and exactly one distinct colour in the frame. The solver
-        # was fine in that run: 168.5 MLUPS, mass drift -1.7e-2, zero fluid cells
-        # touching gas, and a trace showing the column collapsing and the bed wetting
-        # from 0.34 to 1.00.
-        #
-        # What was missing is that **nothing ticked the application**. `_demo` never hit
-        # this because it drives `isaacsim.core.api.World`, whose `step(render=True)` and
-        # `render()` call `SimulationApp.update()` underneath; this demo has no PhysX
-        # scene and no `World`, so the only thing moving was Replicator's graph. USD
-        # authoring does not reach Hydra by itself -- the stage's change notices are
-        # processed on an app update -- so the renderer was faithfully drawing the empty
-        # scene it had been given.
-        for _ in range(8):
-            sim_app.update()
-
-        # `clipping_range` is the whole reason the second attempt rendered a frame of
-        # one single colour, mean RGB (191.6, 191.6, 191.6) and `render_stddev` exactly
-        # 0.0 -- not black, so the lights worked and the renderer drew its background,
-        # with nothing at all in front of it.
-        #
-        # The default near plane is **1.0 stage unit**. This tank is 0.36 m across and
-        # the camera sits about 0.59 m from what it is aimed at, so in metres the entire
-        # scene lies nearer than the near plane and every triangle is clipped before it
-        # is shaded. A benchtop-scale scene in SI units is exactly the case the default
-        # is wrong for, and it fails silently: a clipped scene and an empty scene produce
-        # the same picture.
-        # Raised and pulled back from the first framing, which put the camera 0.59 m out
-        # at a shallow angle: the un-collapsed column filled the left of the frame, the
-        # dry bed ran off to the right with nothing on it, and half the picture was sky.
-        # From here the whole tank is in shot and the surge crosses it.
-        camera = rep.create.camera(
-            position=(0.62, -0.46, 0.30), look_at=(0.17, 0.08, 0.045),
-            focal_length=32.0, clipping_range=(0.01, 100.0))
-        product = rep.create.render_product(camera, (width, height))
-        annotator = rep.AnnotatorRegistry.get_annotator("rgb")
-        annotator.attach([product])
-
-        points_attr = water.GetPointsAttr()
-        normals_attr = water.CreateNormalsAttr()
-        water.SetNormalsInterpolation(UsdGeom.Tokens.vertex)
-
-        def push_surface() -> float:
-            """Read the solver's surface onto the mesh. Returns the wet-column fraction."""
-            depth = fluid.surface_height(axis=2)
-            wet = np.isfinite(depth)
-            # Dry columns go below the floor slab rather than to zero. See the docstring.
-            z = np.where(wet, np.nan_to_num(depth), -0.006).astype(np.float64)
-            pts = np.stack([grid_x, grid_y, z], axis=-1).reshape(-1, 3)
-            points_attr.Set(Vt.Vec3fArray.FromNumpy(pts.astype(np.float32)))
-            # Vertex normals from the height gradient: n = (-dh/dx, -dh/dy, 1).
-            dzdx, dzdy = np.gradient(z, fluid.dx, fluid.dx)
-            normals = np.stack([-dzdx, -dzdy, np.ones_like(z)], axis=-1)
-            normals /= np.linalg.norm(normals, axis=-1, keepdims=True)
-            normals_attr.Set(
-                Vt.Vec3fArray.FromNumpy(normals.reshape(-1, 3).astype(np.float32)))
-            return float(wet.mean())
-
-        def grab() -> "np.ndarray":
-            """One rendered frame, through Replicator's own sync. See `_demo`."""
-            for _ in range(6):
-                sim_app.update()
-                rep.orchestrator.step(rt_subframes=6)
-                try:
-                    rep.orchestrator.wait_until_complete()
-                except Exception:
-                    pass
-                arr = np.asarray(annotator.get_data())
-                if arr.size and float(arr[..., :3].astype("float32").std()) > 1.0:
-                    return arr
-            return np.asarray(annotator.get_data())
-
-        # -- the loop ------------------------------------------------------------------
-        captured: list = []
-        trace: list = []
-        solver_seconds = 0.0
-        render_seconds = 0.0
-        push_surface()
-        for frame in range(frames):
-            mark = time.time()
-            for _ in range(stride):
-                fluid.step()
-            wp.synchronize()
-            solver_seconds += time.time() - mark
-            wet = push_surface()
-            # Two updates between authoring the new points and rendering them, so the
-            # frame that comes back is this step's surface and not the previous one's.
-            sim_app.update()
-            sim_app.update()
-            mark = time.time()
-            arr = grab()
-            render_seconds += time.time() - mark
-            if not arr.size:
-                emit("render_error", f"empty annotator at frame {frame}")
-                break
-            captured.append(arr[..., :3].astype("uint8").copy())
-            depth = fluid.surface_height(axis=2)
-            trace.append({
-                "frame": frame,
-                "t": round((frame + 1) * stride * scaling.dt, 4),
-                "wet_fraction": round(wet, 4),
-                "max_depth_m": round(float(np.nanmax(depth)), 5),
-                "volume_m3": round(float(fluid.water_volume()), 9),
-            })
-        emit("trace", trace)
-        emit("solver_seconds", round(solver_seconds, 1))
-        emit("render_seconds", round(render_seconds, 1))
-        if solver_seconds > 0:
-            emit("solver_mlups", round(
-                stride * frames * float(np.prod(fluid.shape)) / solver_seconds / 1e6, 1))
-        try:
-            emit("mass_drift", {k: float(v) for k, v in fluid.mass_drift().items()})
-        except Exception as exc:
-            emit("mass_drift", f"FAILED: {exc}")
-        emit("fluid_touching_gas", int(fluid.fluid_touching_gas()))
-        emit("final_water_volume_m3", float(fluid.water_volume()))
-
-        # -- the artifacts -------------------------------------------------------------
-        if not captured:
-            emit("render_error", "no frames captured")
-            return {"result": out, "blobs": blobs}
-
-        from PIL import Image
-
-        # -- which frame is the hero -----------------------------------------------
-        #
-        # The first rule here was "the frame with the greatest maximum depth", and it
-        # chose frame 0 every time -- correctly, because the deepest water in a dam break
-        # is the column before it is released. A picture of the initial condition is not
-        # a picture of the solver working.
-        #
-        # What makes the picture is the surge front still crossing a dry bed, so the rule
-        # is the last frame before the bed is essentially wet. `wet_fraction` is already
-        # in the trace, it runs 0.34 -> 1.00 over the collapse, and the moment it reaches
-        # 1 is the moment the interesting part is over.
-        hero_index = 0
-        for row in trace:
-            if row["wet_fraction"] < 0.95:
-                hero_index = row["frame"]
-        hero_index = min(hero_index + 1, len(captured) - 1)
-        hero = captured[hero_index]
-        emit("hero_frame", hero_index)
-        emit("render_shape", list(hero.shape))
-        rgb = hero.astype("float32")
-        emit("render_stddev", round(float(rgb.std()), 2))
-        # The mean channel values, because a flat frame that is black means no light
-        # reached the camera and a flat frame that is grey means the renderer drew its
-        # background and there was no geometry in front of it. Those are different bugs
-        # and `stddev == 0` alone does not separate them.
-        emit("render_mean_rgb", [round(float(v), 1) for v in rgb.reshape(-1, 3).mean(0)])
-        emit("render_unique_colours",
-             int(len(np.unique(rgb.reshape(-1, 3)[::97], axis=0))))
-        emit("render_nonzero_fraction", float((rgb > 8).mean()))
-
-        buf = io.BytesIO()
-        Image.fromarray(hero, "RGB").save(buf, format="PNG", optimize=True)
-        blobs["freesurface_hero.png"] = buf.getvalue()
-        emit("hero_png_bytes", len(blobs["freesurface_hero.png"]))
-
-        # The GIF at half resolution. 44 frames of 1280x720 is about 120 MB of PNG and
-        # Modal has to pickle the return value; 640x360 keeps the whole payload inside
-        # the 16 MB an artifact is allowed and is still legible at the size anyone will
-        # view it.
-        small = [Image.fromarray(f, "RGB").resize((width // 2, height // 2),
-                                                  Image.LANCZOS).quantize(
-                     colors=128, method=Image.MEDIANCUT) for f in captured]
-        buf = io.BytesIO()
-        small[0].save(buf, format="GIF", save_all=True, append_images=small[1:],
-                      duration=70, loop=0, optimize=True)
-        blobs["freesurface.gif"] = buf.getvalue()
-        emit("gif_bytes", len(blobs["freesurface.gif"]))
-        emit("gif_frames", len(small))
-
-        # Four stills across the run, so the sequence survives even if the GIF does not
-        # travel well.
-        for pick in sorted({0, len(captured) // 4, len(captured) // 2,
-                            len(captured) - 1}):
-            buf = io.BytesIO()
-            Image.fromarray(captured[pick], "RGB").save(buf, format="PNG",
-                                                        optimize=True)
-            blobs[f"freesurface_{pick:03d}.png"] = buf.getvalue()
+        state = getattr(liquid_solve, solver)(emit, **options)
+        frames, facts = liquid_draw.draw(sim_app, scene, state, **drawing)
+        for key, value in facts.items():
+            emit(key, value)
+        hero = min(len(frames) - 1, int(len(frames) * liquid_draw.SCENES[scene].HERO))
+        rgb = frames[hero].astype("float32")
+        emit("hero_frame", hero)
+        emit("render_shape", list(rgb.shape))
+        emit("render_stddev", round(float(np.mean([rgb[..., c].std() for c in range(3)])), 2))
+        emit("render_unique_colours", int(len(np.unique(rgb.reshape(-1, 3)[::97], axis=0))))
+        blobs[f"{tag}_hero.png"] = liquid_draw.png(frames[hero])
+        for pick in sorted({0, len(frames) // 3, 2 * len(frames) // 3, len(frames) - 1}):
+            blobs[f"{tag}_{pick:03d}.png"] = liquid_draw.png(frames[pick])
+        blobs[f"{tag}.mp4"] = liquid_draw.encode(frames, f"/tmp/{tag}.mp4")
+        blobs[f"{tag}.gif"] = liquid_draw.shrink(f"/tmp/{tag}.mp4", f"/tmp/{tag}.gif")
         emit("ok", True)
     except Exception:
         emit("error", traceback.format_exc()[-6000:])
         emit("ok", False)
-    finally:
-        # No `sim_app.close()`. See the end of `_probe`.
-        out["total_seconds"] = round(time.time() - started, 1)
+    # No `sim_app.close()`. See the end of `_probe`.
+    out["total_seconds"] = round(time.time() - started, 1)
     return {"result": out, "blobs": blobs}
 
 
+def _freesurface_demo(solver: str = "particles", frames: int = 150, spp: int = 48) -> dict:
+    """A dam break in a closed tank, solved on the particle backend.
+
+    ## Why particles, when this used to be the lattice
+
+    The lattice free surface is frozen and kept for still containers (`DECISIONS_LIVE.md`
+    D15), and a dam break shows why. Its timestep fixes its viscosity at hundreds of times
+    water's, so the film the column leaves on the glass does not drain: at 240 cells, dx
+    1.5 mm, it was still standing 108 mm up the end wall a second after the release, as a
+    1.5 mm sheet. A heightfield drew that sheet as spikes. Slip walls remove the film and
+    the run goes to NaN: by 0.24 s at 240 cells with every face slip, by 0.58 s at 200 with a
+    no-slip floor and a Smagorinsky constant.
+
+    `--solver lattice` still runs it, `liquid_solve.solve_dam_lattice`, and draws its fill
+    fraction as an isosurface.
+
+    ## What is measured
+
+    The front's arrival at the far wall, the peak height and the peak speed, off the
+    particles. The front is not graded here; `sph_cases` has the graded dam break.
+    """
+    lattice = solver == "lattice"
+    return _liquid("freesurface", "dam", "solve_dam_lattice" if lattice else "solve_dam",
+                   {"frames": frames}, {"spp": spp})
+
+
+
 @app.function(image=image, gpu="L40S", timeout=5400, memory=32768)
-def freesurface_l40s(cells: int = 144, frames: int = 44) -> dict:
-    return _freesurface_demo(cells=cells, frames=frames)
+def freesurface_l40s(solver: str = "particles", frames: int = 150, spp: int = 48) -> dict:
+    return _freesurface_demo(solver, frames, spp)
 
 
 @app.function(image=image, gpu="A10G", timeout=5400, memory=32768)
-def freesurface_a10g(cells: int = 144, frames: int = 44) -> dict:
-    return _freesurface_demo(cells=cells, frames=frames)
+def freesurface_a10g(solver: str = "particles", frames: int = 150, spp: int = 48) -> dict:
+    return _freesurface_demo(solver, frames, spp)
 
 
 # -- 6. a submarine: PhysX-free, Newton-coupled, RTX-rendered ---------------------------
 
 
-def _submarine(cells_per_d: int = 0, reynolds: float = 100.0, frames: int = 44,
-               width: int = 1280, height: int = 720) -> dict:
+def _submarine(cells_per_d: int = 0, reynolds: float = 100.0, frames: int = 150,
+               spp: int = 48) -> dict:
     """A self-propelled capsule hull in water, two-way coupled to Newton, rendered by RTX.
 
     This answers the question at the top of the unknown list: **can a rigid body be
@@ -1975,742 +1679,28 @@ def _submarine(cells_per_d: int = 0, reynolds: float = 100.0, frames: int = 44,
     short pitch moment is applied through `control.joint_f`, the nose goes down, and the
     submarine dives under its own thrust. That is the part a policy would care about and
     it is the part that shows the coupling is live: the wake tilts with the hull.
+
+    ## How it is drawn
+
+    `liquid_draw.Submarine`: pathlines through the solved velocity. It used to be a cloud
+    of dots over the stirred cells.
     """
-    import io
-    import json
-    import math
-    import os
-    import sys
-    import time
-    import traceback
+    return _liquid("submarine", "submarine", "solve_submarine",
+                   {"cells_per_d": cells_per_d, "reynolds": reynolds, "frames": frames},
+                   {"spp": spp})
 
-    out: dict = {"gpu": _gpu_name(), "cells_per_d": cells_per_d,
-                 "reynolds_target": reynolds, "frames": frames}
-    blobs: dict[str, bytes] = {}
-
-    def emit(key: str, value) -> None:
-        out[key] = value
-        try:
-            print("SUB " + json.dumps({key: value}, default=str), flush=True)
-        except Exception as exc:
-            print(f'SUB {{"{key}": "unserialisable: {exc}"}}', flush=True)
-
-    emit("gpu", out["gpu"])
-    os.environ.setdefault("OMNI_KIT_ACCEPT_EULA", "YES")
-    started = time.time()
-    try:
-        import isaacsim  # noqa: F401  -- registers extension paths; must precede the app
-        from isaacsim.simulation_app import SimulationApp
-
-        sim_app = SimulationApp({  # noqa: F841  -- keeps Kit alive
-            "headless": True, "width": width, "height": height,
-            "renderer": "RaytracedLighting",
-        })
-        emit("kit_startup_seconds", round(time.time() - started, 1))
-    except Exception:
-        emit("error", traceback.format_exc()[-4000:])
-        return {"result": out, "blobs": blobs}
-
-    sys.path.insert(0, "/repo")
-    try:
-        import numpy as np
-        import omni.replicator.core as rep
-        import omni.usd
-        import warp as wp
-        from pxr import Gf, Sdf, UsdGeom, UsdLux, UsdShade, Vt
-
-        import newton
-        from openreynolds.live.couple import NewtonCoupling
-        from openreynolds.live.units import Scaling
-        from openreynolds.live.world import Domain, FluidWorld
-
-        emit("warp_version", wp.config.version)
-        emit("newton_version", newton.__version__)
-
-        # -- the hull and the water ----------------------------------------------------
-        #
-        # Every dimension and the scaling come from `cases.run_underwater`, which is the
-        # validated setup: a 10 mm capsule in water at `u_lattice = 0.04`, the Reynolds
-        # scaling built by `Scaling.for_reynolds` on the diameter. The fineness ratio of
-        # 4 is that case's elongated hull, the one it reports rather than grades.
-        diameter = 0.01
-        radius = diameter / 2.0
-        length_ratio = 3.0
-        half_height = length_ratio * radius
-        # The resolution is chosen by the repository, not here. Asking for 16 cells per
-        # diameter at Re 100 is **refused**, and rightly:
-        #
-        #   UnphysicalScaling: tau_plus is 0.51920, within 0.02 of the 1/2 at which the
-        #   collision stops relaxing anything
-        #
-        # `cases._cells_for` exists because the first GPU run of the sphere case hit the
-        # same wall at the same number, and its docstring says so. It returns 20 here.
-        # A fixed resolution across a range of Reynolds numbers is the thing that has no
-        # business being hard-coded, so `--cells-per-d` defaults to 0 meaning "ask".
-        from openreynolds.live.cases import _cells_for
-
-        cells_per_d = int(cells_per_d) if cells_per_d else _cells_for(reynolds, 0.04)
-        emit("cells_per_d", cells_per_d)
-        dx = diameter / cells_per_d
-        scaling = Scaling.for_reynolds(dx, diameter, reynolds, "water",
-                                       u_lattice=0.04, scheme="trt")
-        speed_target = scaling.reference_velocity
-        water = scaling.fluid
-
-        # A box the submarine would leave in a couple of seconds, with the moving window
-        # on so that it does not. `follow=0` re-centres the lattice on body 0 whenever it
-        # has drifted past `follow_slack` of the box, which is exactly the case the
-        # window is correct for: a body that swims in a straight line is not driven by
-        # its own wake. `run_falling_sphere` records the case where that is false.
-        # -- no moving window, and that is a measurement too --------------------------
-        #
-        # `follow=0` is the validated way to keep a travelling body in frame and it is
-        # what `cases.run_underwater` and `run_falling_sphere` use. It did not survive
-        # here, and the evidence is unambiguous. With `follow=0, follow_slack=0.15` and
-        # the hull started 35 mm off centre, the window shifted once on the first step
-        # and the voxelisation then **collapsed**: `solid_cells` went from 23,184 to a
-        # range of 0 to 2,346, `world.wrench(0)` returned exactly 0.0 on every frame,
-        # and the submarine accelerated in a perfect straight line at
-        #
-        #     measured dv per frame  3.756e-04 m/s
-        #     T / m                  3.7545e-04 m/s
-        #
-        # which is a body in vacuum to four significant figures. The fluid was still
-        # being solved; it simply had nothing in it.
-        #
-        # This is reported rather than worked around in `world.py`, which this file is
-        # not allowed to touch. The workaround here is to not need the window: a domain
-        # twice as long in x, the hull started a quarter of the way along, and nothing
-        # shifting. That costs 15.4 M nodes instead of 7.7 M and buys a run where the
-        # body stays voxelised from the first step to the last.
-        size = (24.0 * diameter, 8.0 * diameter, 10.0 * diameter)
-        domain = Domain(origin=(0.0, 0.0, 0.0), size=size,
-                        faces={"-x": "outlet", "+x": "outlet", "-y": "slip",
-                               "+y": "slip", "-z": "slip", "+z": "slip"})
-        world = FluidWorld(domain=domain, dx=dx, fluid="water", scaling=scaling,
-                           substeps=1, collision="trt", smagorinsky=0.0,
-                           device="cuda:0", follow=None)
-        emit("lattice_shape", list(world.shape))
-        emit("nodes", int(world.nodes))
-        emit("dx", world.dx)
-        emit("dt", float(world.dt))
-
-        # -- the Newton body -----------------------------------------------------------
-        #
-        # Neutrally buoyant on purpose: with the shape's density set to the water's,
-        # `NewtonCoupling(buoyancy=True)` adds `rho V g` upward and Newton's gravity pulls
-        # `rho_s V g` down, and they cancel to the precision of the voxelised volume. What
-        # is left is thrust and fluid, which is what the measurement below needs.
-        start = (3.0 * diameter, size[1] / 2.0, size[2] / 2.0)
-        # A capsule's axis is its local z, which `cases.run_underwater` states and
-        # measured; a quarter turn about y takes z to x so the hull lies along the
-        # direction it swims.
-        turn = wp.quat(0.0, math.sin(math.pi / 4.0), 0.0, math.cos(math.pi / 4.0))
-
-        def build(density: float, gravity: float = -9.81):
-            builder = newton.ModelBuilder(up_axis=newton.Axis.Z)
-            # `add_body` already makes the free joint; do not add one.
-            hull_body = builder.add_body(
-                xform=wp.transform(wp.vec3(*start), wp.quat_identity()), label="hull")
-            cfg = builder.default_shape_cfg.copy()
-            cfg.density = density
-            cfg.has_shape_collision = False
-            builder.add_shape_capsule(
-                hull_body, xform=wp.transform(wp.vec3(0.0, 0.0, 0.0), turn),
-                radius=radius, half_height=half_height, cfg=cfg)
-            built = builder.finalize()
-            # Gravity BEFORE the solver is constructed, not after. `SolverMuJoCo`
-            # converts the Newton model into a MuJoCo model in its constructor, so a
-            # `set_gravity` that lands afterwards updates one of them and not the other.
-            # Doing it in the wrong order sent the hull to 59 m/s within 98 steps and to
-            # 1e8 m by the next frame -- a divergence that looks like a coupling blow-up
-            # and is a model the solver never saw.
-            built.set_gravity((0.0, 0.0, gravity))
-            engine = newton.solvers.SolverMuJoCo(
-                built, disable_contacts=True, solver="newton",
-                integrator="implicitfast", iterations=10)
-            return built, engine
-
-        # -- gravity and buoyancy are both OFF, and that is a measurement ------------
-        #
-        # The intent was a neutrally buoyant hull: give it the water's density so that
-        # `m = rho_w * V`, keep `NewtonCoupling(buoyancy=True)` so D9's analytic
-        # displaced-weight path is exercised, and let thrust and fluid do the rest. Two
-        # runs measured why that cannot work at this scale.
-        #
-        # **Run one, density = rho_water.** The hull *rose* at 15 mm/s and climbed 130 mm
-        # while travelling 6.5 mm forward. Newton takes the mass from the analytic
-        # capsule, 2.87979e-6 m3; the coupling takes the displaced weight from the
-        # voxelised hull, 23,184 cells of (0.5 mm)^3 = 2.898e-6 m3. They differ by
-        # **0.632%**, and
-        #
-        #     weight                                2.8198e-05 N  =  5,104 x the thrust
-        #     net buoyancy from that 0.632%         1.7801e-04 N  =     32 x the thrust
-        #     volume error the thrust could absorb      0.0196%
-        #
-        # **Run two, density calibrated to the voxel count.** Setting the density so that
-        # `m = rho_w * V_voxel` at the starting pose drove the residual from 1.78e-4 N to
-        # **9.7e-10 N**, and it still did not hold, because the voxelisation is a
-        # function of where the body sits relative to the grid. Measured over the run:
-        #
-        #     solid cells          22,992 to 23,192, a swing of 200
-        #     buoyancy swing       2.4481e-04 N  =  **44 x the thrust**
-        #
-        # and the hull sank out of frame on the mean deficit.
-        #
-        # So neutral buoyancy here is the cancellation of two forces five thousand times
-        # larger than the one the demo is about, to a precision the voxelisation is two
-        # orders of magnitude short of. **A body that is neutrally buoyant by definition
-        # has no net weight, and the exact way to say that is for neither force to
-        # exist.** Gravity goes to zero and `buoyancy=False`, which is not an evasion: it
-        # is numerically identical to the ideal being modelled and it removes a 44x noise
-        # source from a measurement of a 5.5e-6 N force.
-        #
-        # **What this costs, said plainly: D9's buoyancy path is NOT exercised by this
-        # demo.** `cases.run_underwater` and `run_falling_sphere` still cover it. What is
-        # exercised here is the momentum-exchange wrench and the pose feedback, which is
-        # what "two-way coupled" names and what the balance check below tests.
-        #
-        # The fix that would let a submarine float properly is in `couple.py` and is
-        # written up in the notes: let the caller pass the displaced volume instead of
-        # having it recounted from the voxels every step.
-        model, engine = build(water.rho, gravity=0.0)
-        world.initialise()
-        link = NewtonCoupling(model, engine, world, dt=float(world.dt), buoyancy=False)
-        emit("gravity", [0.0, 0.0, 0.0])
-        emit("buoyancy_enabled", False)
-        analytic = math.pi * radius * radius * 2.0 * half_height             + 4.0 / 3.0 * math.pi * radius ** 3
-        emit("analytic_volume_m3", analytic)
-        emit("hull_mass_kg", float(model.body_mass.numpy()[0]))
-        # NOT `world.solid_cells(0)` here. `NewtonCoupling.__init__` does push the body
-        # poses at construction as of `1096a13`, but pushing poses is not voxelising:
-        # `solid_cells` reads `owner`, and `owner` is written by the voxelisation inside
-        # `world.step()`. So before the first `link.step()` it reads 0 -- which is
-        # precisely the reading that
-        # `world.solid_cells`' own docstring warns means "a body too small for its
-        # lattice", and a 10 mm capsule on a 0.5 mm lattice is nothing of the kind. The
-        # real count is emitted after the first step below, where it is a diagnostic
-        # rather than an artifact of when it was taken.
-        emit("solid_cells_before_any_step", int(world.solid_cells(0)))
-
-        volume = math.pi * radius * radius * 2.0 * half_height \
-            + 4.0 / 3.0 * math.pi * radius ** 3
-        area = math.pi * radius * radius
-        emit("hull_volume_m3", volume)
-        emit("frontal_area_m2", area)
-
-        # The thrust that should hold the target Reynolds number, from a guessed Cd. It
-        # is a guess and it does not have to be right: whatever speed it settles at is
-        # measured, and the Cd reported below is computed from that speed and this
-        # thrust, not from the guess.
-        # 3.5, not 1.4. Run seven measured Cd near 5.8 at Re 43 for this fineness-4
-        # hull, which is several times a sphere's and is the right way round at this
-        # Reynolds number -- `cases.run_underwater` says the same of its elongated hull.
-        # A thrust sized for Cd 1.4 therefore settled at Re 49 and was still climbing
-        # after twelve seconds. This aims the terminal speed at Re 100.
-        cd_guess = 3.5
-        thrust = 0.5 * water.rho * speed_target ** 2 * area * cd_guess
-        emit("thrust_N", thrust)
-        emit("target_speed_mps", speed_target)
-
-        # -- the stage -----------------------------------------------------------------
-        stage = omni.usd.get_context().get_stage()
-        # Metres and Z up, for the reason the free-surface demo records: Kit's own stage
-        # is centimetres and Y up, and a 0.1 m scene on a centimetre stage is inside the
-        # camera's default near plane.
-        UsdGeom.SetStageMetersPerUnit(stage, 1.0)
-        UsdGeom.SetStageUpAxis(stage, UsdGeom.Tokens.z)
-        UsdGeom.Xform.Define(stage, "/World")
-
-        def preview_material(path: str, colour, roughness: float, metallic: float = 0.0,
-                             opacity: float = 1.0, emissive=None) -> UsdShade.Material:
-            """Material first, Shader second. The free-surface demo records why."""
-            material = UsdShade.Material.Define(stage, path)
-            shader = UsdShade.Shader.Define(stage, path + "/surface")
-            shader.CreateIdAttr("UsdPreviewSurface")
-            shader.CreateInput("diffuseColor", Sdf.ValueTypeNames.Color3f).Set(
-                Gf.Vec3f(*colour))
-            shader.CreateInput("roughness", Sdf.ValueTypeNames.Float).Set(roughness)
-            shader.CreateInput("metallic", Sdf.ValueTypeNames.Float).Set(metallic)
-            shader.CreateInput("opacity", Sdf.ValueTypeNames.Float).Set(opacity)
-            if emissive is not None:
-                shader.CreateInput("emissiveColor", Sdf.ValueTypeNames.Color3f).Set(
-                    Gf.Vec3f(*emissive))
-            material.CreateSurfaceOutput().ConnectToSource(
-                shader.ConnectableAPI(), "surface")
-            return material
-
-        # The hull, drawn as a USD capsule rather than as the voxelisation. `solid_cells`
-        # is the right thing to look at when asking whether the lattice can see the body
-        # -- and it is reported above -- but a 16-cells-per-diameter voxel blob is a
-        # picture of the discretisation, not of the submarine. The analytic capsule is
-        # the same shape Newton was given, placed at the pose Newton computed.
-        hull = UsdGeom.Capsule.Define(stage, "/World/hull")
-        hull.CreateRadiusAttr(radius)
-        hull.CreateHeightAttr(2.0 * half_height)
-        hull.CreateAxisAttr("X")
-        hull_xform = UsdGeom.Xformable(hull.GetPrim())
-        hull_op = hull_xform.AddTransformOp()
-        UsdShade.MaterialBindingAPI(hull).Bind(
-            # metallic 0.0, not 0.65. A metallic surface has no diffuse term and shows
-            # the environment instead, so a 65% metallic orange hull under a deep blue
-            # dome rendered **dark olive green** -- a correct render of a mirror in blue
-            # water, and not the submarine anyone was looking for.
-            preview_material("/World/looks/hull", (0.95, 0.52, 0.11), 0.38, 0.0))
-
-        # -- the wake ------------------------------------------------------------------
-        #
-        # A `UsdGeomPointInstancer` over the lattice cells the body has actually stirred.
-        # Section 7 of the notes ranked this as the practical option for a field that has
-        # to update every frame: positions are an in-memory attribute write, there is no
-        # disk round trip the way a `UsdVol` OpenVDB sequence needs, and it scales to the
-        # tens of thousands of points a decimated 3.9 M-node lattice produces.
-        #
-        # It is a decimated field and says so: every second node in each direction, and
-        # only where the speed is above a fraction of the body's own. That is not an
-        # isosurface of anything, it is a cloud whose density is where the momentum went,
-        # which is what a wake looks like and is honest about being.
-        wake = UsdGeom.PointInstancer.Define(stage, "/World/wake")
-        droplet = UsdGeom.Sphere.Define(stage, "/World/wake/droplet")
-        droplet.CreateRadiusAttr(world.dx * 0.8)
-        UsdShade.MaterialBindingAPI(droplet).Bind(
-            preview_material("/World/looks/wake", (0.20, 0.78, 0.92), 0.22,
-                             opacity=0.30, emissive=(0.02, 0.14, 0.20)))
-        wake.CreatePrototypesRel().SetTargets([droplet.GetPath()])
-        wake_positions = wake.CreatePositionsAttr()
-        wake_protos = wake.CreateProtoIndicesAttr()
-        wake_scales = wake.CreateScalesAttr()
-        # Per-instance colour, which the notes listed as unverified for this build. It is
-        # tried here and the answer is in the picture: `primvars:displayColor` at `vertex`
-        # interpolation on a PointInstancer is the documented way to colour instances
-        # individually, and if it is ignored the wake comes out the flat material colour
-        # above rather than graded by speed.
-        wake_colour = UsdGeom.PrimvarsAPI(wake).CreatePrimvar(
-            "displayColor", Sdf.ValueTypeNames.Color3fArray, UsdGeom.Tokens.vertex)
-
-        # Deep water: a tinted dome is the whole background, because underwater there is
-        # no horizon and no floor in shot. A key light from above stands in for the
-        # surface and gives the hull a lit top and a shadowed belly.
-        sun = UsdLux.DistantLight.Define(stage, "/World/sun")
-        sun.CreateIntensityAttr(2400.0)
-        sun.CreateAngleAttr(1.5)
-        sun.CreateColorAttr(Gf.Vec3f(0.85, 0.95, 1.0))
-        # A `DistantLight` shines along its own -Z. `Rx(45)` takes that to roughly
-        # (0, +0.71, -0.71), which is light arriving from -y and +z -- the same side the
-        # camera stands on. The first rig lit the hull from behind: the orange was there
-        # all along and only a sliver of it faced the lens, so the hull rendered as a
-        # dark shape with a bright edge and read as an unbound material.
-        UsdGeom.Xformable(sun.GetPrim()).AddRotateXYZOp().Set(Gf.Vec3f(45.0, -18.0, 0.0))
-        sky = UsdLux.DomeLight.Define(stage, "/World/sky")
-        sky.CreateIntensityAttr(900.0)
-        sky.CreateColorAttr(Gf.Vec3f(0.05, 0.22, 0.34))
-
-        # -- the camera, and the frame everything is drawn in --------------------------
-        #
-        # The second attempt built a `UsdGeom.Camera` by hand and moved it each frame to
-        # track the hull, aiming it with `Gf.Matrix4d().SetLookAt(...).GetInverse()`. The
-        # render came back a single flat colour, mean RGB (48.4, 138.0, 169.5) -- the
-        # dome, and nothing in front of it.
-        #
-        # Rather than debug a hand-built camera against a `rep.create.render_product`
-        # that takes a path string, this uses the call that demonstrably works in the
-        # other two demos and **moves the scene instead of the camera**. Everything
-        # drawn is offset by the hull's own x displacement, so the submarine stays put
-        # horizontally while the wake streams past it. That is a change of reference
-        # frame and nothing more -- and deliberately only in x, so the dive still reads
-        # as a dive rather than as the world sliding upward.
-        look_z = start[2]
-        # Back and up from run seven, which sat 75 mm from a hull 40 mm long with the
-        # wake drawn across a 240 mm box: the cloud filled the frame. The near-wake
-        # window above is about 220 mm long, so the camera stands off far enough to hold
-        # it and looks slightly down the length of it.
-        # The wake box above is about 105 mm long and the hull is 40 mm of it, so the
-        # camera stands off about 110 mm and aims at the middle of the box rather than
-        # at the hull. Earlier framings held a 220 mm box from 180 mm away and put a
-        # 40 mm submarine in the corner of the frame.
-        # The stand-off is arithmetic, not taste. A USD camera's horizontal aperture is
-        # 20.955 mm, so the frame spans `D * 20.955 / focal`; the subject is the 40 mm
-        # hull plus about 80 mm of wake behind it, so a 0.16 m frame at 30 mm focal
-        # wants `D = 0.229 m`. Every earlier framing here was picked by eye and every
-        # one of them was wrong -- the last cut the hull off at the right edge.
-        camera = rep.create.camera(
-            position=(start[0] + 0.059, start[1] - 0.207, look_z + 0.079),
-            look_at=(start[0] - 0.026, start[1], look_z),
-            focal_length=30.0, clipping_range=(0.005, 100.0))
-        product = rep.create.render_product(camera, (width, height))
-        annotator = rep.AnnotatorRegistry.get_annotator("rgb")
-        annotator.attach([product])
-        for _ in range(8):
-            sim_app.update()
-
-        # -- the loop ------------------------------------------------------------------
-        # Long enough to actually reach terminal speed, which run six did not: it was
-        # still accelerating linearly when the dive began, so its "cruise speed" was a
-        # number from the middle of a ramp and its Cd of 3.9 was meaningless. With drag
-        # working, `v_term = sqrt(2T / (rho A Cd))` is 11 to 13 mm/s for Cd between 0.8
-        # and 1.2, and the time constant `m v / T` is about 6 s, so 9 s of settling is
-        # about one and a half of them.
-        settle = int(7.0 / float(world.dt))
-        dive_start = int(settle * 0.72)
-        dive_stop = dive_start + int(0.35 / float(world.dt))
-        total = settle + int(3.5 / float(world.dt))
-        stride = max(total // frames, 1)
-        total = stride * frames
-        emit("total_steps", total)
-        emit("steps_per_frame", stride)
-        emit("dive_window_steps", [dive_start, dive_stop])
-        emit("simulated_seconds", round(total * float(world.dt), 3))
-
-        joint_f = np.zeros(6, dtype=np.float32)
-        axial: list = []
-        captured: list = []
-        trace: list = []
-        solver_seconds = 0.0
-        render_seconds = 0.0
-
-        def body_pose():
-            """Position and orientation of the hull, as numpy, from Newton's own state.
-
-            `link.state` is the public accessor and is the state `step()` will read
-            next, which is what matters after the coupling swaps `state_0` and
-            `state_1` at the end of every step.
-            """
-            q = link.state.body_q.numpy()[0]
-            return np.asarray(q[:3], dtype=float), np.asarray(q[3:7], dtype=float)
-
-        def rotate(quat, vector):
-            """Rotate `vector` by the (x, y, z, w) quaternion. Warp and Newton's order."""
-            x, y, z, w = [float(v) for v in quat]
-            u = np.array([x, y, z])
-            return (vector * (w * w - u.dot(u)) + 2.0 * u * u.dot(vector)
-                    + 2.0 * w * np.cross(u, vector))
-
-        def push_wake(body_position, axis_dir, track: float, track_z: float) -> int:
-            """Decimate the velocity field onto the point instancer. Returns the count."""
-            got = world.fields()
-            u = got["u"][::3, ::3, ::3, :]
-            speed = np.linalg.norm(u, axis=-1)
-            # The threshold is a fraction of the body's own speed, so the cloud is "where
-            # the hull has changed the water" at whatever speed it happens to be doing,
-            # rather than a fixed number that is empty early and solid late.
-            # 0.15 of the peak, not 0.33. At a third of the maximum the only cells left
-            # are the ones against the hull, so the cloud came out as a shell wrapped
-            # tight round the body and there was no trailing wake at all -- the thing
-            # the picture is supposed to show. The near-wake box below is what keeps the
-            # count manageable at a threshold this low; run seven had the low threshold
-            # and no box, and drew the entire domain.
-            reference = max(float(np.nanmax(speed)) * 0.15, 1e-9)
-            xs, ys, zs = (world.node_coordinates(a) for a in range(3))
-            gx, gy, gz = np.meshgrid(xs[::3], ys[::3], zs[::3], indexing="ij")
-            # Only the near wake. Run seven drew every stirred cell in a 240 mm box and
-            # the cloud filled the frame edge to edge with the hull buried inside it:
-            # a correct picture of the whole field and a useless picture of a
-            # submarine. This window is the eighteen diameters behind the nose and two
-            # and a half either side, which is the part that reads as a wake.
-            near = ((gx > body_position[0] - 8.0 * diameter)
-                    & (gx < body_position[0] + 2.5 * diameter)
-                    & (np.abs(gy - body_position[1]) < 2.0 * diameter)
-                    & (np.abs(gz - body_position[2]) < 2.0 * diameter))
-            keep = np.isfinite(speed) & (speed > reference) & near
-            if not keep.any():
-                wake_positions.Set(Vt.Vec3fArray.FromNumpy(
-                    np.zeros((0, 3), dtype=np.float32)))
-                wake_protos.Set(Vt.IntArray.FromNumpy(np.zeros(0, dtype=np.int32)))
-                return 0
-            points = np.stack([gx[keep], gy[keep], gz[keep]], axis=-1)
-            magnitude = speed[keep]
-            # Drop anything inside the hull's own radius: those are the cells the
-            # voxelisation owns and drawing them puts the wake inside the submarine.
-            # In WORLD coordinates, before the tracking shift below -- comparing shifted
-            # points against an unshifted body position, which is what this did first
-            # time round, masks a sphere of cells somewhere off to one side instead.
-            # Distance to the hull's AXIS SEGMENT, not to its centre. The first version
-            # masked a sphere of radius 1.25 r about the body's centre, which on a hull
-            # 40 mm long and 10 mm across clears the middle and leaves both ends
-            # peppered: the render came out with the wake stippled across the length of
-            # the submarine like spots.
-            offset = points - np.asarray(body_position)
-            along = np.clip(offset @ np.asarray(axis_dir), -half_height, half_height)
-            radial = offset - along[:, None] * np.asarray(axis_dir)[None, :]
-            outside = np.linalg.norm(radial, axis=-1) > (radius * 1.7)
-            points, magnitude = points[outside], magnitude[outside]
-            points[:, 0] -= track          # the tracking frame; see the camera above
-            points[:, 2] -= track_z
-            if len(points) > 90000:
-                pick = np.argsort(-magnitude)[:90000]
-                points, magnitude = points[pick], magnitude[pick]
-            wake_positions.Set(Vt.Vec3fArray.FromNumpy(points.astype(np.float32)))
-            wake_protos.Set(Vt.IntArray.FromNumpy(
-                np.zeros(len(points), dtype=np.int32)))
-            # Bigger and brighter where the water is moving fastest, which is what makes
-            # a point cloud read as a wake rather than as noise.
-            level = np.clip(magnitude / max(float(magnitude.max()), 1e-12), 0.0, 1.0)
-            scale = (0.55 + 1.15 * level).astype(np.float32)
-            wake_scales.Set(Vt.Vec3fArray.FromNumpy(
-                np.repeat(scale[:, None], 3, axis=1)))
-            colours = np.stack([0.06 + 0.52 * level,
-                                0.45 + 0.42 * level,
-                                0.62 + 0.33 * level], axis=-1)
-            wake_colour.Set(Vt.Vec3fArray.FromNumpy(colours.astype(np.float32)))
-            return int(len(points))
-
-        def grab():
-            for _ in range(6):
-                sim_app.update()
-                rep.orchestrator.step(rt_subframes=6)
-                try:
-                    rep.orchestrator.wait_until_complete()
-                except Exception:
-                    pass
-                arr = np.asarray(annotator.get_data())
-                if arr.size:
-                    sample = arr[..., :3].reshape(-1, 3)[::401]
-                    # Distinct colours, not standard deviation: a flat tinted frame has
-                    # a large whole-array deviation and exactly one colour.
-                    if len(np.unique(sample, axis=0)) > 8:
-                        return arr
-            return np.asarray(annotator.get_data())
-
-        # -- the commands, written on the frame ----------------------------------------
-        #
-        # Without this the picture is a shape moving through a cloud and the viewer has
-        # to be told that something commanded it. The two actuator inputs are the whole
-        # control authority this body has -- a constant axial thrust and a short pitch
-        # pulse -- and both are known here exactly, because this loop is what sets them.
-        # A USD stage has no text prim, so they are drawn on the full-resolution frame
-        # before anything is resized or quantised.
-        from PIL import Image, ImageDraw, ImageFont
-
-        try:
-            font = ImageFont.load_default(size=26)
-            small_font = ImageFont.load_default(size=20)
-        except TypeError:          # Pillow < 10.1 has no size= on load_default
-            font = small_font = ImageFont.load_default()
-
-        PITCH_PULSE = 4.0e-7
-
-        def overlay(frame, t, pitch, speed, nose_z):
-            image = Image.fromarray(frame, "RGB")
-            draw = ImageDraw.Draw(image)
-            draw.text((24, 20), "thrust  T = %.2e N  along the body axis" % thrust,
-                      font=font, fill=(255, 226, 170))
-            draw.text((24, 54), "pitch command = %+.1e N m" % pitch, font=font,
-                      fill=(255, 196, 64) if pitch else (150, 162, 178))
-            draw.text((24, 88), "t = %6.2f s    speed = %5.1f mm/s    nose z = %+.2f"
-                      % (t, speed * 1e3, nose_z), font=small_font,
-                      fill=(214, 232, 244))
-            mid, span = 180, 150
-            draw.rectangle([mid - span, 124, mid + span, 136], outline=(110, 128, 144))
-            end = mid + int(span * pitch / PITCH_PULSE)
-            draw.rectangle([min(mid, end), 124, max(mid, end), 136],
-                           fill=(255, 196, 64) if pitch else (60, 76, 92))
-            return np.asarray(image, dtype="uint8")
-
-        for step in range(total):
-            position, quat = body_pose()
-            axis = rotate(quat, np.array([1.0, 0.0, 0.0]))
-            joint_f[:] = 0.0
-            joint_f[:3] = (axis * thrust).astype(np.float32)
-            if dive_start <= step < dive_stop:
-                # A short pitch-down pulse about the world y axis. The hull has no fins,
-                # so nothing restores it: it keeps the attitude the pulse left it at and
-                # the thrust, which follows the body axis, now has a downward component.
-                # That is the dive, and it is driven entirely through Newton.
-                # Positive about y pitches the nose DOWN: run six used -9.0e-7 and the
-                # nose went UP through 90 degrees and the hull tumbled, which is both
-                # the wrong sign and about six times too much. This is sized for roughly
-                # twenty degrees.
-                joint_f[4] = PITCH_PULSE
-            link.control.joint_f.assign(joint_f)
-            mark = time.time()
-            link.step()
-            solver_seconds += time.time() - mark
-            if step % 4 == 0:
-                # Every fourth step, not once a frame. The instantaneous wrench on a
-                # body this small fluctuates hard -- run seven's per-frame samples of
-                # |F_fluid| / (T - m a) ranged from 0.14 to 1.51 about a mean of 0.885
-                # -- and one sample every 136 steps is not a measurement of a mean.
-                # `cases.run_underwater` averages hundreds of samples for the same
-                # reason.
-                axial.append(float(world.wrench(0)[0][0]))
-            if step == 0:
-                emit("solid_cells", int(world.solid_cells(0)))
-                emit("voxel_volume_m3", world.solid_cells(0) * world.dx ** 3)
-
-            if (step + 1) % stride == 0:
-                wp.synchronize()
-                position, quat = body_pose()
-                # `body_qd` is **linear first**, which Newton's own docstring states
-                # and `isaac.py` records as checked by dropping a body and reading which
-                # three components moved. This read was `[3:6]` first time round, which
-                # would have reported the angular velocity as the swimming speed and put
-                # a plausible-looking wrong number in every row of the table below.
-                velocity = np.asarray(link.state.body_qd.numpy()[0][:3], dtype=float)
-                spin = np.asarray(link.state.body_qd.numpy()[0][3:6], dtype=float)
-                force, torque = world.wrench(0)
-                track = float(position[0] - start[0])
-                # Vertically the camera follows at 85%, so a 130 mm descent shows as
-                # 20 mm of drift in a frame about 46 mm tall: visible as a dive, and
-                # still in shot. Run four descended 128 mm and left the frame entirely,
-                # which is why frames 26 and 43 of it are the dome and nothing else --
-                # the renderer was fine and the submarine had gone.
-                track_z = float(position[2] - look_z) * 0.85
-                count = push_wake(position, rotate(quat, np.array([1.0, 0.0, 0.0])),
-                                  track, track_z)
-                nose = rotate(quat, np.array([1.0, 0.0, 0.0]))
-                # The hull prim, at the pose Newton computed. `UsdGeom.Capsule` with
-                # `axis="X"` is already along body x, so only the body rotation applies.
-                rot = Gf.Rotation(Gf.Quatd(float(quat[3]), Gf.Vec3d(
-                    float(quat[0]), float(quat[1]), float(quat[2]))))
-                xform = Gf.Matrix4d().SetRotate(rot)
-                xform.SetTranslateOnly(Gf.Vec3d(float(position[0] - track),
-                                                float(position[1]),
-                                                float(position[2] - track_z)))
-                hull_op.Set(xform)
-                sim_app.update()
-                sim_app.update()
-                mark = time.time()
-                arr = grab()
-                render_seconds += time.time() - mark
-                if not arr.size:
-                    emit("render_error", f"empty annotator at step {step}")
-                    break
-                captured.append(overlay(
-                    arr[..., :3].astype("uint8").copy(),
-                    (step + 1) * float(world.dt), float(joint_f[4]),
-                    float(np.linalg.norm(velocity)), float(nose[2])))
-                trace.append({
-                    "step": step + 1,
-                    "t": round((step + 1) * float(world.dt), 4),
-                    "pos": [round(float(v), 5) for v in position],
-                    "speed": round(float(np.linalg.norm(velocity)), 6),
-                    "u_x": round(float(velocity[0]), 6),
-                    "u_z": round(float(velocity[2]), 6),
-                    "nose_z": round(float(nose[2]), 4),
-                    "pitch_rate": round(float(spin[1]), 5),
-                    "fluid_fx": float(force[0]),
-                    "wake_points": count,
-                    "solid_cells": int(world.solid_cells(0)),
-                })
-        emit("trace", trace)
-        emit("solver_seconds", round(solver_seconds, 1))
-        emit("render_seconds", round(render_seconds, 1))
-        if solver_seconds > 0:
-            emit("solver_mlups",
-                 round(total * float(world.nodes) / solver_seconds / 1e6, 1))
-        emit("window_shifts", int(world.shifts))
-        # How much the voxelised volume moved about as the hull swam. This is the
-        # residual the calibration above cannot remove: the lattice re-voxelises the
-        # body at every new pose, and a cell gained or lost is 1.25e-10 m3 of displaced
-        # water, which is 1.2e-6 N of buoyancy -- about a fifth of the thrust, per cell.
-        cells = [row["solid_cells"] for row in trace]
-        if cells:
-            emit("solid_cells_range", [int(min(cells)), int(max(cells))])
-            swing = (max(cells) - min(cells)) * world.dx ** 3 * water.rho * 9.81
-            emit("buoyancy_swing_N", float(swing))
-            emit("buoyancy_swing_over_thrust", round(float(swing / thrust), 3))
-
-        # -- the numbers ---------------------------------------------------------------
-        #
-        # Measured over the stretch just before the dive, where the body is at terminal
-        # speed and still swimming straight.
-        cruise = [row for row in trace
-                  if 0.45 * dive_start <= row["step"] <= dive_start]
-        if cruise:
-            speed = float(np.mean([row["speed"] for row in cruise]))
-            lo = int(len(axial) * 0.45 * dive_start / max(total, 1))
-            hi = max(lo + 1, int(len(axial) * dive_start / max(total, 1)))
-            fluid_fx = float(np.mean(axial[lo:hi])) if axial else 0.0
-            emit("axial_samples", len(axial[lo:hi]))
-            emit("axial_stddev_N", float(np.std(axial[lo:hi])) if axial else 0.0)
-            emit("cruise_speed_mps", round(speed, 6))
-            emit("cruise_reynolds", round(speed * diameter / water.nu, 2))
-            emit("cd_from_thrust", round(2.0 * thrust
-                                         / (water.rho * speed * speed * area), 4))
-            emit("fluid_axial_force_N", fluid_fx)
-            # The cross-check. At terminal speed the fluid must be pushing back with
-            # exactly the thrust, and these two numbers come from different routes: one
-            # from the body's kinematics through Newton, one from the populations
-            # crossing the boundary links. A one-way coupling flies the submarine and
-            # fails this.
-            emit("thrust_over_fluid_force", round(abs(fluid_fx) / thrust, 4))
-            emit("cd_from_fluid_wrench",
-                 round(2.0 * abs(fluid_fx) / (water.rho * speed * speed * area), 4))
-        dived = [row for row in trace if row["step"] > dive_stop]
-        if dived:
-            emit("descent_rate_mps", round(float(np.mean(
-                [row["u_z"] for row in dived])), 6))
-            emit("final_nose_z", dived[-1]["nose_z"])
-            emit("depth_change_m", round(dived[-1]["pos"][2] - trace[0]["pos"][2], 5))
-
-        # -- the artifacts -------------------------------------------------------------
-        if not captured:
-            emit("render_error", "no frames captured")
-            emit("ok", False)
-            return {"result": out, "blobs": blobs}
-
-        from PIL import Image
-
-        # The hero is mid-dive: the hull pitched, the wake tilted behind it. That is the
-        # frame that shows the coupling doing something a policy would care about.
-        hero_index = min(len(captured) - 1,
-                         max(0, int(dive_stop / max(stride, 1)) + 2))
-        hero = captured[hero_index]
-        emit("hero_frame", hero_index)
-        emit("render_shape", list(hero.shape))
-        rgb = hero.astype("float32")
-        # **Per channel, then averaged** -- not `rgb.std()` over the whole array, which
-        # is the trap the previous run walked into. A frame that is one flat teal,
-        # R 48.4 / G 138.0 / B 169.5, has a whole-array standard deviation of 51.32
-        # because most of that spread is the gap *between* the channel means, not any
-        # variation within the picture. It read as a healthy render and was a blank one.
-        # `render_unique_colours` caught it with the value 1, which is why that number
-        # exists; this makes the headline number honest too.
-        emit("render_stddev",
-             round(float(np.mean([rgb[..., c].std() for c in range(3)])), 2))
-        emit("render_stddev_whole_array", round(float(rgb.std()), 2))
-        emit("render_mean_rgb", [round(float(v), 1) for v in rgb.reshape(-1, 3).mean(0)])
-        emit("render_unique_colours",
-             int(len(np.unique(rgb.reshape(-1, 3)[::97], axis=0))))
-
-        buf = io.BytesIO()
-        Image.fromarray(hero, "RGB").save(buf, format="PNG", optimize=True)
-        blobs["submarine_hero.png"] = buf.getvalue()
-        emit("hero_png_bytes", len(blobs["submarine_hero.png"]))
-
-        small = [Image.fromarray(f, "RGB").resize((width // 2, height // 2),
-                                                  Image.LANCZOS).quantize(
-                     colors=128, method=Image.MEDIANCUT) for f in captured]
-        buf = io.BytesIO()
-        small[0].save(buf, format="GIF", save_all=True, append_images=small[1:],
-                      duration=80, loop=0, optimize=True)
-        blobs["submarine.gif"] = buf.getvalue()
-        emit("gif_bytes", len(blobs["submarine.gif"]))
-        emit("gif_frames", len(small))
-        for pick in sorted({0, len(captured) // 3, hero_index, len(captured) - 1}):
-            buf = io.BytesIO()
-            Image.fromarray(captured[pick], "RGB").save(buf, format="PNG", optimize=True)
-            blobs[f"submarine_{pick:03d}.png"] = buf.getvalue()
-        emit("ok", True)
-    except Exception:
-        emit("error", traceback.format_exc()[-6000:])
-        emit("ok", False)
-    finally:
-        # No `sim_app.close()`. See the end of `_probe`.
-        out["total_seconds"] = round(time.time() - started, 1)
-    return {"result": out, "blobs": blobs}
 
 
 @app.function(image=image, gpu="L40S", timeout=5400, memory=32768)
-def submarine_l40s(cells_per_d: int = 0, reynolds: float = 100.0,
-                   frames: int = 44) -> dict:
-    return _submarine(cells_per_d=cells_per_d, reynolds=reynolds, frames=frames)
+def submarine_l40s(cells_per_d: int = 0, reynolds: float = 100.0, frames: int = 150,
+                   spp: int = 48) -> dict:
+    return _submarine(cells_per_d, reynolds, frames, spp)
 
 
 @app.function(image=image, gpu="A10G", timeout=5400, memory=32768)
-def submarine_a10g(cells_per_d: int = 0, reynolds: float = 100.0,
-                   frames: int = 44) -> dict:
-    return _submarine(cells_per_d=cells_per_d, reynolds=reynolds, frames=frames)
+def submarine_a10g(cells_per_d: int = 0, reynolds: float = 100.0, frames: int = 150,
+                   spp: int = 48) -> dict:
+    return _submarine(cells_per_d, reynolds, frames, spp)
 
 
 def _stagecheck() -> dict:
@@ -2852,9 +1842,8 @@ def stagecheck() -> dict:
 # -- 8. a mug of water carried by an end effector ---------------------------------------
 
 
-def _carry(radius: float = 0.002, frames: int = 48, accel: float = 3.5,
-           travel: float = 0.10, settle: float = 0.60, seconds: float = 1.75,
-           width: int = 1280, height: int = 720) -> dict:
+def _carry(radius: float = 0.0007, frames: int = 150, accel: float = 3.5, spp: int = 48,
+           water_render: str = "surface") -> dict:
     """A mug of water on a gripper, moved sideways by a commanded acceleration.
 
     This is the demo the whole file is for: **a robot commands a motion and the fluid
@@ -2872,994 +1861,109 @@ def _carry(radius: float = 0.002, frames: int = 48, accel: float = 3.5,
     is wherever the particles stop -- so a container that accelerates is just a boundary
     with a velocity.
 
-    ## The mug is a twelve-sided prism, and the render draws the prism
+    ## The mug is a 48-sided prism, and it is drawn round
 
     `sph._sdf` has spheres, boxes, capsules, cylinders and planes, and a mug is none of
     them: a solid cylinder's Akinci shell is its whole skin, **including the top cap**,
-    which would seal the mug shut. So the wall is twelve overlapping boxes in a ring on
-    one body, with a short cylinder for the base. The render draws those thirteen prims
-    at the same local poses rather than an idealised cylinder, because the twelve-gon is
-    what the water is actually in: its inradius is 42 mm and its circumradius 43.5 mm,
-    and that 3.5% matters to the number measured below.
+    which would seal the mug shut. So the wall is overlapping boxes in a ring on one body,
+    with a short cylinder for the base. It was twelve boxes, which put the circumradius 3.5%
+    over the inradius and the same ambiguity into the number below; at forty-eight it is
+    0.2%, so a round tumbler is an honest drawing of it.
 
     ## What is measured
 
     **The first sloshing mode.** After the move ends the surface keeps swinging, and the
-    x centroid of the fluid relative to the mug is that mode's amplitude. Its period is
-    read off the zero crossings and compared with Lamb's result for a circular cylinder,
-    `T = 2 pi / sqrt(g k tanh(k h))` with `k = 1.8412 / R` -- the first antisymmetric
-    mode. On the CPU at a 6 mm spacing that came out 0.3193 s against 0.3101 s, 3.0%
-    high, with the prism's own radius ambiguity worth up to 1.7% of it.
+    x centroid of the water in the mug is that mode's amplitude. Its period is read off the
+    zero crossings beside Lamb's small-amplitude result for a circular cylinder,
+    `T = 2 pi / sqrt(g k tanh(k h))` with `k = 1.8412 / R`. **They differ by 11% and should**:
+    this slosh throws 23 mL of 319 over the rim and the formula is linear.
 
     **What the quasi-static answer would have said.** A planner that treats the surface
     as flat-and-tilted gives `theta = atan(a/g)` -- 19.6 degrees at 3.5 m/s2. The move's
-    acceleration phase is 0.14 s and the slosh period is 0.31 s, so the surface never
+    acceleration phase is 0.14 s and the slosh period is 0.3 s, so the surface never
     gets near that angle and the peak surge arrives *after* the mug has stopped. The
     trace carries both, which is the whole argument for having the fluid in the loop.
 
     **How much water leaves the mug.** Counted, not described: fluid particles whose
     radius about the mug axis exceeds the outer wall.
+
+    ## The start, which used to be the result
+
+    Every number before 2026-12-02 was measured on water that had not settled.
+    `liquid_solve.relax` has the reason and the remedy. In the 4 mm run 324 of 498
+    "spilled" particles had left before the hand moved; now none have, and what spills is
+    the same at a 2.0 mm spacing (21.96 mL) and at 1.4 mm (22.72 mL).
+
+    ## How the water is drawn
+
+    `liquid_draw.Carry`. `--water-render particles` is one sphere per particle.
     """
-    import io
-    import json
-    import math
-    import os
-    import sys
-    import time
-    import traceback
+    return _liquid("carry", "carry", "solve_carry",
+                   {"radius": radius, "frames": frames, "accel": accel},
+                   {"spp": spp, "water_render": water_render})
 
-    out: dict = {"gpu": _gpu_name(), "particle_radius": radius, "frames": frames,
-                 "accel_cmd": accel, "travel_m": travel}
-    blobs: dict[str, bytes] = {}
-
-    def emit(key: str, value) -> None:
-        out[key] = value
-        try:
-            print("CARRY " + json.dumps({key: value}, default=str), flush=True)
-        except Exception as exc:
-            print('CARRY {"' + key + '": "unserialisable: ' + str(exc) + '"}', flush=True)
-
-    emit("gpu", out["gpu"])
-    os.environ.setdefault("OMNI_KIT_ACCEPT_EULA", "YES")
-    started = time.time()
-    try:
-        import isaacsim  # noqa: F401  -- registers extension paths; must precede the app
-        from isaacsim.simulation_app import SimulationApp
-
-        sim_app = SimulationApp({  # noqa: F841  -- keeps Kit alive
-            "headless": True, "width": width, "height": height,
-            "renderer": "RaytracedLighting",
-        })
-        emit("kit_startup_seconds", round(time.time() - started, 1))
-    except Exception:
-        emit("error", traceback.format_exc()[-4000:])
-        return {"result": out, "blobs": blobs}
-
-    sys.path.insert(0, "/repo")
-    try:
-        import numpy as np
-        import omni.replicator.core as rep
-        import omni.usd
-        import warp as wp
-        from pxr import Gf, Sdf, UsdGeom, UsdLux, UsdShade, Vt
-
-        from openreynolds.live.sph import SphWorld
-        from openreynolds.live.world import Domain
-
-        emit("warp_version", wp.config.version)
-        emit("warp_file", wp.__file__)
-
-        # -- the mug, in metres --------------------------------------------------------
-        SIDES = 12
-        # 84 mm across the inside and 90 mm tall. Run two had it 100 mm tall, which with
-        # the water at 70 mm left 30 mm of freeboard, and at the camera's elevation a
-        # near rim hides `freeboard / tan(elevation)` of the surface behind it: 38 mm of
-        # an 84 mm bore, so nearly half the water was out of sight down a white tube.
-        # Both ends of that were wrong and both are fixed -- a shorter mug here and a
-        # higher camera below.
-        R_IN, WALL, HEIGHT, BASE, FILL = 0.042, 0.012, 0.090, 0.012, 0.058
-        RAMP = 0.14          # seconds of constant acceleration at each end of the move
-
-        # Only `-z` is a wall: the table. The other five faces have no boundary particles,
-        # so nothing invisible holds the spilled water up -- `sph.clamp_to_domain`
-        # reflects anything that reaches the box, and the box is far enough out that
-        # nothing does within the run.
-        domain = Domain(origin=(0.0, 0.0, 0.0), size=(0.26, 0.14, 0.22),
-                        faces={"-z": "wall"})
-        world = SphWorld(domain=domain, particle_radius=radius, fluid="water",
-                         device="cuda:0")
-        cx, cy = 0.075, domain.size[1] / 2.0
-        mug = world.add_body(position=(cx, cy, 0.0), label="mug")
-        # Shape positions are in the BODY frame; `sph._shape_sdf` composes the body pose
-        # on top. Passing world coordinates here puts the mug at twice its own offset,
-        # which on this domain sampled the wall boxes outside the box and refused.
-        mug_shapes = [("cylinder", (0.0, 0.0, BASE / 2.0),
-                       (0.0, 0.0, 0.0, 1.0), (R_IN + WALL, BASE / 2.0, 0.0))]
-        for k in range(SIDES):
-            ang = 2.0 * math.pi * k / SIDES
-            mid = R_IN + WALL / 2.0
-            # The half-chord of the OUTER polygon, plus 3%. At the outer radius the
-            # boxes then meet at the vertices and the ring reads as a clean prism; at
-            # the inner radius, where the chord is shorter in the ratio
-            # `R_IN / (R_IN + WALL)`, they overlap by 29% and the water has no gap to
-            # find. Run two used 1.25 and the quarter-chord of extra width stuck out
-            # past each neighbour, so the rim rendered as a twelve-pointed ragged crown.
-            half = (R_IN + WALL) * math.tan(math.pi / SIDES) * 1.03
-            mug_shapes.append((
-                "box",
-                (mid * math.cos(ang), mid * math.sin(ang), BASE + (HEIGHT - BASE) / 2.0),
-                (0.0, 0.0, math.sin(ang / 2.0), math.cos(ang / 2.0)),
-                (WALL / 2.0, half, (HEIGHT - BASE) / 2.0)))
-        for kind, position, orientation, scale in mug_shapes:
-            world.add_shape(kind, body=mug, position=position,
-                            orientation=orientation, scale=scale)
-        world.boundary_from_domain()
-        # The fill is a square box; `fill_box` drops every site inside a shape added
-        # before it, so what is left is the twelve-gon's interior.
-        # The half width is `(R_IN + WALL) / sqrt(2)` and **not** `R_IN`, which is the
-        # obvious choice and is wrong: a square of half width `R_IN` has corners at
-        # `R_IN sqrt(2)` = 59 mm, outside the wall's 54 mm outer face, so those sites are
-        # inside no shape, survive the drop, and start the run as 32 particles sitting on
-        # the table around the mug. What this costs is the sliver of footprint between
-        # 38 mm and 42 mm on the axes, about 1.5% of the water, which the settle spreads
-        # back out -- and `still_depth_m` below is measured rather than assumed.
-        fill_half = (R_IN + WALL) / math.sqrt(2.0)
-        n_fluid = world.fill_box((cx - fill_half, cy - fill_half, BASE),
-                                 (cx + fill_half, cy + fill_half, BASE + FILL))
-        emit("fluid_particles", int(n_fluid))
-        emit("boundary_particles", int(world.n_boundary))
-        emit("spacing_mm", round(world.spacing * 1e3, 3))
-        emit("dt", float(world.dt))
-        emit("report", world.report())
-
-        def command(t: float):
-            """Position, velocity and acceleration of the mug at time `t`. Trapezoid."""
-            cruise = max(travel / (accel * RAMP) - RAMP, 0.0)
-            s = t - settle
-            if s <= 0.0:
-                return 0.0, 0.0, 0.0
-            if s < RAMP:
-                return 0.5 * accel * s * s, accel * s, accel
-            x1, v1 = 0.5 * accel * RAMP * RAMP, accel * RAMP
-            s -= RAMP
-            if s < cruise:
-                return x1 + v1 * s, v1, 0.0
-            x2 = x1 + v1 * cruise
-            s -= cruise
-            if s < RAMP:
-                return x2 + v1 * s - 0.5 * accel * s * s, v1 - accel * s, -accel
-            return x2 + v1 * RAMP - 0.5 * accel * RAMP * RAMP, 0.0, 0.0
-
-        move_stop = settle + 2.0 * RAMP + max(travel / (accel * RAMP) - RAMP, 0.0)
-        emit("move_window_s", [settle, round(move_stop, 4)])
-        emit("peak_speed_mps", round(accel * RAMP, 4))
-
-        # -- settle, before anything is drawn ------------------------------------------
-        #
-        # The fill is a lattice of particles dropped into the mug at rest, and the first
-        # step of it has a 7% density error and a 0.8 m/s kick. On the CPU that decays to
-        # a 0.14 m/s 95th percentile and a still surface in about 0.45 s. None of it is
-        # rendered, because it is the initial condition relaxing and not the demo.
-        settle_steps = int(settle / float(world.dt))
-        mark = time.time()
-        for _ in range(settle_steps):
-            world.step()
-        wp.synchronize()
-        settle_seconds = time.time() - mark
-        speeds = np.linalg.norm(world.velocities(), axis=1)
-        emit("settle_steps", settle_steps)
-        emit("settle_solver_seconds", round(settle_seconds, 1))
-        emit("settled_speed_p95_mps", round(float(np.percentile(speeds, 95)), 4))
-        emit("settled_density_error", {k: float(v)
-                                       for k, v in world.density_error().items()})
-        settled = world.positions()
-        emit("settled_surface_z_p95_mm",
-             round(float(np.percentile(settled[:, 2], 95)) * 1e3, 2))
-
-        # -- the stage -----------------------------------------------------------------
-        stage = omni.usd.get_context().get_stage()
-        UsdGeom.SetStageMetersPerUnit(stage, 1.0)
-        UsdGeom.SetStageUpAxis(stage, UsdGeom.Tokens.z)
-        UsdGeom.Xform.Define(stage, "/World")
-
-        def preview_material(path, colour, roughness, metallic=0.0, opacity=1.0,
-                             ior=1.5):
-            """Material first, Shader second. `_freesurface_demo` records why."""
-            material = UsdShade.Material.Define(stage, path)
-            shader = UsdShade.Shader.Define(stage, path + "/surface")
-            shader.CreateIdAttr("UsdPreviewSurface")
-            shader.CreateInput("diffuseColor", Sdf.ValueTypeNames.Color3f).Set(
-                Gf.Vec3f(*colour))
-            shader.CreateInput("roughness", Sdf.ValueTypeNames.Float).Set(roughness)
-            shader.CreateInput("metallic", Sdf.ValueTypeNames.Float).Set(metallic)
-            shader.CreateInput("opacity", Sdf.ValueTypeNames.Float).Set(opacity)
-            shader.CreateInput("ior", Sdf.ValueTypeNames.Float).Set(ior)
-            material.CreateSurfaceOutput().ConnectToSource(
-                shader.ConnectableAPI(), "surface")
-            return material
-
-        # The table. The solver's table is the domain's `-z` wall at z = 0; this slab
-        # sits just under it so the two do not z-fight.
-        table = UsdGeom.Cube.Define(stage, "/World/table")
-        table.CreateSizeAttr(1.0)
-        table_x = UsdGeom.Xformable(table.GetPrim())
-        table_x.AddTranslateOp().Set(
-            Gf.Vec3d(domain.size[0] / 2, domain.size[1] / 2, -0.012))
-        table_x.AddScaleOp().Set(
-            Gf.Vec3f(domain.size[0] * 2.0, domain.size[1] * 2.4, 0.024))
-        # 0.17 grey, down from 0.26, and the key light below is down from 2600. The
-        # table is a horizontal face that the key hits near normal and it is most of the
-        # frame: run one rendered it as flat white from the horizon forward, which is the
-        # exposure fault `_freesurface_demo` records and not an unbound material.
-        UsdShade.MaterialBindingAPI(table).Bind(
-            preview_material("/World/looks/table", (0.17, 0.165, 0.16), 0.6))
-
-        # Everything the gripper holds lives under one Xform, and that Xform carries the
-        # commanded pose. One transform write a frame moves the mug and the hand
-        # together, which is what "the hand is holding it" means.
-        hand = UsdGeom.Xform.Define(stage, "/World/hand")
-        # The BODY POSE, not the displacement. Run one set this to `(x, 0, 0)` and drew
-        # the whole mug and gripper at the world origin while the water -- which comes
-        # back from `positions()` in world coordinates -- stayed where the solver had it:
-        # an empty cup beside a free-standing column of water, and a picture that is
-        # entirely correct about the fluid and wrong about everything holding it.
-        hand_op = UsdGeom.Xformable(hand.GetPrim()).AddTranslateOp()
-        hand_op.Set(Gf.Vec3d(cx, cy, 0.0))
-
-        # Opaque, at opacity 1.0 rather than the 0.30 run one used. The wall is twelve
-        # boxes that overlap by a quarter of a chord so the solver's ring has no gap at a
-        # vertex, and twelve *translucent* overlapping slabs render their overlaps as
-        # twelve bright vertical stripes -- a picture of the sampling and not of a mug.
-        # Opaque they read as one faceted cup, and the camera sits high enough to see the
-        # surface over the rim.
-        ceramic = preview_material("/World/looks/ceramic", (0.70, 0.71, 0.74), 0.30,
-                                   opacity=1.0, ior=1.5)
-        for index, (kind, position, orientation, scale) in enumerate(mug_shapes):
-            path = "/World/hand/mug_%02d" % index
-            if kind == "cylinder":
-                prim = UsdGeom.Cylinder.Define(stage, path)
-                prim.CreateRadiusAttr(scale[0])
-                prim.CreateHeightAttr(2.0 * scale[1])
-                prim.CreateAxisAttr("Z")
-            else:
-                prim = UsdGeom.Cube.Define(stage, path)
-                prim.CreateSizeAttr(2.0)
-            x = UsdGeom.Xformable(prim.GetPrim())
-            x.AddTranslateOp().Set(Gf.Vec3d(*position))
-            x.AddOrientOp().Set(Gf.Quatf(float(orientation[3]),
-                                         Gf.Vec3f(*[float(v) for v in orientation[:3]])))
-            if kind != "cylinder":
-                # `UsdGeom.Cube` with size 2 is the [-1, 1] cube, so a scale op is the
-                # half extent -- the same convention `sph._sdf` uses for a box.
-                x.AddScaleOp().Set(Gf.Vec3f(*[float(v) for v in scale]))
-            UsdShade.MaterialBindingAPI(prim).Bind(ceramic)
-
-        # The gripper: a palm and two fingers behind the mug in +y, which is away from
-        # the camera, plus a forearm leaving the frame. Visual only -- the solver knows
-        # about the mug and nothing else, and the hand is drawn so that the picture says
-        # "commanded by a robot" rather than "a cup slid along a table".
-        # 0.42 grey rather than 0.18. At 0.18 under this key the hand rendered as a
-        # black slab behind the mug and read as a hole in the table.
-        steel = preview_material("/World/looks/steel", (0.42, 0.44, 0.47), 0.35, 0.25)
-        reach = R_IN + WALL
-        # The fingers straddle the mug at y = 0 so the camera sees them either side of
-        # it; run two put them behind it, where the mug hid them.
-        for path, position, scale in (
-            ("/World/hand/palm", (0.0, reach + 0.034, 0.050),
-             (reach + 0.010, 0.010, 0.015)),
-            ("/World/hand/finger_l", (-(reach + 0.006), reach * 0.1, 0.050),
-             (0.005, reach * 0.8, 0.022)),
-            ("/World/hand/finger_r", (reach + 0.006, reach * 0.1, 0.050),
-             (0.005, reach * 0.8, 0.022)),
-        ):
-            prim = UsdGeom.Cube.Define(stage, path)
-            prim.CreateSizeAttr(2.0)
-            x = UsdGeom.Xformable(prim.GetPrim())
-            x.AddTranslateOp().Set(Gf.Vec3d(*position))
-            x.AddScaleOp().Set(Gf.Vec3f(*scale))
-            UsdShade.MaterialBindingAPI(prim).Bind(steel)
-        forearm = UsdGeom.Cylinder.Define(stage, "/World/hand/forearm")
-        forearm.CreateRadiusAttr(0.022)
-        forearm.CreateHeightAttr(0.15)
-        forearm.CreateAxisAttr("Y")
-        fx = UsdGeom.Xformable(forearm.GetPrim())
-        fx.AddTranslateOp().Set(Gf.Vec3d(0.0, reach + 0.105, 0.072))
-        fx.AddRotateXYZOp().Set(Gf.Vec3f(-22.0, 0.0, 0.0))
-        UsdShade.MaterialBindingAPI(forearm).Bind(steel)
-
-        # The water: one sphere per fluid particle, on a PointInstancer. `_stagecheck`
-        # rendered an instancer at every scale and near plane it tried, including the two
-        # where an implicit Cube and Capsule came back as nothing at all, so this is the
-        # prim type with the most evidence behind it in this file. The prototype is
-        # 1.6 particle radii, so neighbours a spacing apart overlap by 60% and the
-        # cloud reads as a body of liquid rather than as beads -- and it is still one
-        # sphere per particle, which is what the solver has. Run two used 1.35 and the
-        # surface came back as distinct beads.
-        drops = UsdGeom.PointInstancer.Define(stage, "/World/water")
-        drop = UsdGeom.Sphere.Define(stage, "/World/water/drop")
-        drop.CreateRadiusAttr(radius * 1.6)
-        UsdShade.MaterialBindingAPI(drop).Bind(
-            preview_material("/World/looks/water", (0.07, 0.34, 0.62), 0.08,
-                             opacity=0.95, ior=1.33))
-        drops.CreatePrototypesRel().SetTargets([drop.GetPath()])
-        drop_positions = drops.CreatePositionsAttr()
-        drop_protos = drops.CreateProtoIndicesAttr()
-        drop_colour = UsdGeom.PrimvarsAPI(drops).CreatePrimvar(
-            "displayColor", Sdf.ValueTypeNames.Color3fArray, UsdGeom.Tokens.vertex)
-
-        sun = UsdLux.DistantLight.Define(stage, "/World/sun")
-        sun.CreateIntensityAttr(1700.0)
-        sun.CreateAngleAttr(0.8)
-        UsdGeom.Xformable(sun.GetPrim()).AddRotateXYZOp().Set(
-            Gf.Vec3f(-48.0, 16.0, 24.0))
-        sky = UsdLux.DomeLight.Define(stage, "/World/sky")
-        # 420, up from 300: the key alone left the mug's own shadow black enough to read
-        # as a hole cut in the table.
-        sky.CreateIntensityAttr(420.0)
-        sky.CreateColorAttr(Gf.Vec3f(0.55, 0.60, 0.68))
-
-        for _ in range(8):
-            sim_app.update()
-
-        # The camera holds the whole move rather than tracking the mug, so the travel
-        # reads as travel. The framing is arithmetic, not taste: a USD camera's
-        # horizontal aperture is 20.955 mm, so the frame spans `D * 20.955 / focal`, and
-        # a 0.40 m frame at D = 0.453 m wants a 23.7 mm lens. The elevation is 49
-        # degrees: with 20 mm of freeboard the near rim then hides 17 mm of an 84 mm
-        # bore instead of the 38 mm it hid at 36 degrees, and the spill still clears the
-        # top of the frame.
-        look = (cx + travel / 2.0, cy, 0.055)
-        camera = rep.create.camera(
-            position=(look[0] + 0.02, look[1] - 0.30, look[2] + 0.34), look_at=look,
-            focal_length=24.0, clipping_range=(0.01, 100.0))
-        product = rep.create.render_product(camera, (width, height))
-        annotator = rep.AnnotatorRegistry.get_annotator("rgb")
-        annotator.attach([product])
-
-        def push_water():
-            """Fluid particles onto the instancer, coloured by speed. Returns the count."""
-            points = world.positions().astype(np.float32)
-            speed = np.linalg.norm(world.velocities(), axis=1)
-            drop_positions.Set(Vt.Vec3fArray.FromNumpy(points))
-            drop_protos.Set(Vt.IntArray.FromNumpy(np.zeros(len(points), dtype=np.int32)))
-            level = np.clip(speed / max(float(np.percentile(speed, 98)), 1e-9), 0.0, 1.0)
-            colours = np.stack([0.05 + 0.55 * level,
-                                0.30 + 0.48 * level,
-                                0.58 + 0.34 * level], axis=-1)
-            drop_colour.Set(Vt.Vec3fArray.FromNumpy(colours.astype(np.float32)))
-            return len(points)
-
-        def grab():
-            """One rendered frame, through Replicator's own sync. See `_demo`."""
-            for _ in range(6):
-                sim_app.update()
-                rep.orchestrator.step(rt_subframes=6)
-                try:
-                    rep.orchestrator.wait_until_complete()
-                except Exception:
-                    pass
-                arr = np.asarray(annotator.get_data())
-                if arr.size:
-                    sample = arr[..., :3].reshape(-1, 3)[::401]
-                    if len(np.unique(sample, axis=0)) > 8:
-                        return arr
-            return np.asarray(annotator.get_data())
-
-        # -- the overlay ---------------------------------------------------------------
-        from PIL import Image, ImageDraw, ImageFont
-
-        try:
-            font = ImageFont.load_default(size=26)
-            small_font = ImageFont.load_default(size=20)
-        except TypeError:          # Pillow < 10.1 has no size= on load_default
-            font = small_font = ImageFont.load_default()
-
-        def overlay(frame, t, a_cmd, spilled):
-            """The commanded acceleration, written on the frame.
-
-            The command has to be visible beside the motion or the picture is just water
-            moving. A USD stage has no text prim, so it is drawn here, on the
-            full-resolution frame, before anything is resized or quantised.
-            """
-            image = Image.fromarray(frame, "RGB")
-            draw = ImageDraw.Draw(image)
-            draw.text((24, 20), "commanded  a = %+5.2f m/s^2" % a_cmd, font=font,
-                      fill=(255, 238, 180))
-            draw.text((24, 54), "t = %5.3f s     out of the mug: %3d particles"
-                      % (t, spilled), font=small_font, fill=(216, 224, 236))
-            # A signed bar for the command, so the sign is readable at a glance.
-            mid, span = 180, 150
-            draw.rectangle([mid - span, 92, mid + span, 104], outline=(120, 130, 145))
-            end = mid + int(span * a_cmd / max(accel, 1e-9))
-            draw.rectangle([min(mid, end), 92, max(mid, end), 104],
-                           fill=(255, 196, 64) if a_cmd >= 0 else (108, 196, 255))
-            return np.asarray(image, dtype="uint8")
-
-        # -- the loop ------------------------------------------------------------------
-        remaining = max(int((seconds - settle) / float(world.dt)), frames)
-        stride = max(remaining // frames, 1)
-        emit("steps_per_frame", stride)
-        emit("render_steps", stride * frames)
-        emit("simulated_seconds",
-             round((settle_steps + stride * frames) * float(world.dt), 4))
-
-        captured: list = []
-        trace: list = []
-        slosh: list = []
-        solver_seconds = 0.0
-        render_seconds = 0.0
-        t = settle_steps * float(world.dt)
-        for step in range(stride * frames):
-            x, v, a_cmd = command(t)
-            world.set_body_state(mug, position=(cx + x, cy, 0.0),
-                                 velocity=(v, 0.0, 0.0, 0.0, 0.0, 0.0))
-            mark = time.time()
-            world.step()
-            solver_seconds += time.time() - mark
-            t += float(world.dt)
-            points = world.positions()
-            rel = points - np.array([cx + x, cy, 0.0])
-            slosh.append((t, a_cmd, float(rel[:, 0].mean())))
-            if (step + 1) % stride != 0:
-                continue
-            wp.synchronize()
-            out_of_mug = int((np.hypot(rel[:, 0], rel[:, 1]) > R_IN + WALL).sum())
-            count = push_water()
-            hand_op.Set(Gf.Vec3d(cx + x, cy, 0.0))
-            sim_app.update()
-            sim_app.update()
-            mark = time.time()
-            arr = grab()
-            render_seconds += time.time() - mark
-            if not arr.size:
-                emit("render_error", "empty annotator at step %d" % step)
-                break
-            captured.append(overlay(arr[..., :3].astype("uint8").copy(),
-                                    t, a_cmd, out_of_mug))
-            trace.append({
-                "frame": len(captured) - 1,
-                "t": round(t, 4),
-                "a_cmd": round(a_cmd, 3),
-                "mug_x_mm": round(x * 1e3, 2),
-                "centroid_offset_mm": round(float(rel[:, 0].mean()) * 1e3, 3),
-                "surface_top_mm": round(float(points[:, 2].max()) * 1e3, 2),
-                "out_of_mug": out_of_mug,
-                "speed_max_mps": round(float(np.linalg.norm(
-                    world.velocities(), axis=1).max()), 4),
-                "drops": count,
-            })
-        emit("trace", trace)
-        emit("solver_seconds", round(solver_seconds, 1))
-        emit("render_seconds", round(render_seconds, 1))
-        if solver_seconds > 0:
-            emit("solver_mlups", round(stride * frames * world.n_fluid
-                                       / solver_seconds / 1e6, 3))
-        emit("stable", bool(world.stable()))
-        emit("final_density_error", {k: float(v)
-                                     for k, v in world.density_error().items()})
-
-        # -- the slosh period ----------------------------------------------------------
-        #
-        # Zero crossings of the relative x centroid after the mug has stopped, which is a
-        # free decay of the first antisymmetric mode. Compared with Lamb's circular-cup
-        # result; the prism's inradius is used and its circumradius is reported beside it
-        # so the 3.5% ambiguity is visible rather than buried.
-        swing = np.asarray(slosh)
-        post = swing[swing[:, 0] > move_stop + 0.02]
-        if len(post) > 10:
-            sig = post[:, 2] - post[:, 2].mean()
-            cross = [post[i, 0] + (post[i + 1, 0] - post[i, 0])
-                     * abs(sig[i]) / max(abs(sig[i + 1] - sig[i]), 1e-30)
-                     for i in range(len(sig) - 1) if sig[i] * sig[i + 1] < 0]
-            emit("zero_crossings_s", [round(float(c), 4) for c in cross])
-            if len(cross) >= 3:
-                emit("slosh_period_measured_s",
-                     round(float(2.0 * np.mean(np.diff(cross))), 4))
-        depth = float(np.percentile(settled[:, 2], 95)) - BASE
-        for label, mug_r in (("inradius", R_IN),
-                             ("circumradius", R_IN / math.cos(math.pi / SIDES))):
-            k = 1.8412 / mug_r
-            emit("slosh_period_lamb_%s_s" % label,
-                 round(2.0 * math.pi / math.sqrt(9.81 * k * math.tanh(k * depth)), 4))
-        emit("still_depth_m", round(depth, 4))
-        emit("quasi_static_tilt_deg", round(math.degrees(math.atan(accel / 9.81)), 2))
-        if trace:
-            emit("peak_surface_mm", max(row["surface_top_mm"] for row in trace))
-            emit("rim_height_mm", HEIGHT * 1e3)
-            emit("out_of_mug_final", trace[-1]["out_of_mug"])
-            emit("out_of_mug_peak", max(row["out_of_mug"] for row in trace))
-
-        # -- the artifacts -------------------------------------------------------------
-        if not captured:
-            emit("render_error", "no frames captured")
-            emit("ok", False)
-            return {"result": out, "blobs": blobs}
-
-        # The hero is the frame where the surface reached highest, which is the frame the
-        # demo is about: the commanded move was quicker than the fluid and the answer
-        # arrived after the move had ended.
-        hero_index = int(np.argmax([row["surface_top_mm"] for row in trace]))
-        hero = captured[hero_index]
-        emit("hero_frame", hero_index)
-        emit("render_shape", list(hero.shape))
-        rgb = hero.astype("float32")
-        # Per channel then averaged, and the colour count beside it: `_submarine` records
-        # a flat teal frame scoring 51.32 on the whole-array deviation with one colour
-        # in it.
-        emit("render_stddev",
-             round(float(np.mean([rgb[..., c].std() for c in range(3)])), 2))
-        emit("render_mean_rgb", [round(float(v), 1) for v in rgb.reshape(-1, 3).mean(0)])
-        emit("render_unique_colours",
-             int(len(np.unique(rgb.reshape(-1, 3)[::97], axis=0))))
-
-        buf = io.BytesIO()
-        Image.fromarray(hero, "RGB").save(buf, format="PNG", optimize=True)
-        blobs["carry_hero.png"] = buf.getvalue()
-
-        def encode(scale: int, colours: int) -> bytes:
-            small = [Image.fromarray(f, "RGB").resize(
-                (width // scale, height // scale), Image.LANCZOS).quantize(
-                    colors=colours, method=Image.MEDIANCUT) for f in captured]
-            held = io.BytesIO()
-            small[0].save(held, format="GIF", save_all=True, append_images=small[1:],
-                          duration=70, loop=0, optimize=True)
-            return held.getvalue()
-
-        gif = encode(2, 96)
-        # Under about 3 MB so it can go on a web page, decided here rather than by a
-        # second GPU run: a scene of several thousand lit spheres quantises badly and
-        # this is the one number that cannot be fixed from the returned bytes.
-        if len(gif) > 3_000_000:
-            emit("gif_reencoded_from_bytes", len(gif))
-            gif = encode(2, 48)
-        blobs["carry.gif"] = gif
-        emit("gif_bytes", len(gif))
-        emit("gif_frames", len(captured))
-
-        for pick in sorted({0, len(captured) // 3, hero_index, len(captured) - 1}):
-            held = io.BytesIO()
-            Image.fromarray(captured[pick], "RGB").save(held, format="PNG",
-                                                        optimize=True)
-            blobs["carry_%03d.png" % pick] = held.getvalue()
-        emit("ok", True)
-    except Exception:
-        emit("error", traceback.format_exc()[-6000:])
-        emit("ok", False)
-    finally:
-        # No `sim_app.close()`. See the end of `_probe`.
-        out["total_seconds"] = round(time.time() - started, 1)
-    return {"result": out, "blobs": blobs}
 
 
 @app.function(image=image, gpu="L40S", timeout=5400, memory=32768)
-def carry_l40s(radius: float = 0.002, frames: int = 48, accel: float = 3.5) -> dict:
-    return _carry(radius=radius, frames=frames, accel=accel)
+def carry_l40s(radius: float = 0.0007, frames: int = 150, accel: float = 3.5,
+               spp: int = 48, water_render: str = "surface") -> dict:
+    return _carry(radius, frames, accel, spp, water_render)
 
 
 @app.function(image=image, gpu="A10G", timeout=5400, memory=32768)
-def carry_a10g(radius: float = 0.002, frames: int = 48, accel: float = 3.5) -> dict:
-    return _carry(radius=radius, frames=frames, accel=accel)
+def carry_a10g(radius: float = 0.0007, frames: int = 150, accel: float = 3.5,
+               spp: int = 48, water_render: str = "surface") -> dict:
+    return _carry(radius, frames, accel, spp, water_render)
 
 
 # -- 9. a hull towed through a tank -----------------------------------------------------
 
 
-def _boat(radius: float = 0.0025, frames: int = 44, speed: float = 0.46,
-          width: int = 1280, height: int = 720) -> dict:
+def _boat(radius: float = 0.001, frames: int = 140, speed: float = 0.46, spp: int = 48,
+          water_render: str = "surface") -> dict:
     """A hull driven along a tank at a commanded speed, with the free surface it makes.
 
-    **This hull does not float, and that is deliberate.** `DECISIONS_LIVE.md` D9 and the
-    SPH floating-body cases: the vertical force on a body at a waterline is the one
-    number this backend does not yet get right, and a hull whose heave came out of that
-    force would be a picture of a defect. So the hull's pose and velocity are
-    **prescribed** every step through `SphWorld.set_body_state`, exactly as the carried
-    mug's are, and nothing about its motion is solved for. The water is solved for.
-
-    What that leaves honest, and what it does not:
+    **The hull's pose and velocity are prescribed** every step through
+    `SphWorld.set_body_state`, exactly as the carried mug's are, and nothing about its motion
+    is solved for. The water is solved for.
 
     * **Honest.** Everything the surface does -- the bow wave, the shoulder drawdown, the
       stern wake, the reflections off the tank walls -- is DFSPH answering a moving
       boundary. The hull is an Akinci boundary like any other.
-    * **Not validated.** The static vertical force on the half-submerged hull is measured
-      here against the displaced weight `rho V g` and **reported whatever it comes to**,
-      because that ratio is the open defect. Do not read the horizontal force as a
-      resistance curve: nothing in this repository grades it.
+    * **Not validated.** Do not read the horizontal force as a resistance curve: nothing in
+      this repository grades it. The static vertical force is measured against the displaced
+      weight `rho V g` before the hull moves and reported whatever it comes to.
 
-    The tank is 0.40 m long and the hull is 0.134 m, so the walls are close and the
-    reflections arrive within the run. They are in the picture and they are real; a tank
-    long enough to avoid them is a different and more expensive demo.
+    **That ratio was 0.78 and was this demo's standing example of a defect. It is 1.02.** The
+    hull was a capsule in 5 mm water that had been exploded by its own fill: the still level
+    read 86 mm in a tank filled to 50 (`liquid_solve.relax`). At rest, on water at its
+    density, the half-submerged hull weighs what it displaces.
+
+    The hull is a Wigley hull, 134 x 44 mm on a 22 mm draft, because a capsule is not a
+    boat; the solver samples the inside of the same formula that is drawn. The tank is
+    0.60 x 0.20 m, up from 0.40 x 0.12, so the wake has somewhere to go before the walls
+    send it back.
+
+    ## How the water is drawn
+
+    `liquid_draw.Boat`. `--water-render particles` is one sphere per particle.
     """
-    import io
-    import json
-    import math
-    import os
-    import sys
-    import time
-    import traceback
+    return _liquid("boat", "boat", "solve_boat",
+                   {"radius": radius, "frames": frames, "speed": speed},
+                   {"spp": spp, "water_render": water_render})
 
-    out: dict = {"gpu": _gpu_name(), "particle_radius": radius, "frames": frames,
-                 "hull_speed_cmd": speed}
-    blobs: dict[str, bytes] = {}
-
-    def emit(key: str, value) -> None:
-        out[key] = value
-        try:
-            print("BOAT " + json.dumps({key: value}, default=str), flush=True)
-        except Exception as exc:
-            print('BOAT {"' + key + '": "unserialisable: ' + str(exc) + '"}', flush=True)
-
-    emit("gpu", out["gpu"])
-    os.environ.setdefault("OMNI_KIT_ACCEPT_EULA", "YES")
-    started = time.time()
-    try:
-        import isaacsim  # noqa: F401
-        from isaacsim.simulation_app import SimulationApp
-
-        sim_app = SimulationApp({  # noqa: F841
-            "headless": True, "width": width, "height": height,
-            "renderer": "RaytracedLighting",
-        })
-        emit("kit_startup_seconds", round(time.time() - started, 1))
-    except Exception:
-        emit("error", traceback.format_exc()[-4000:])
-        return {"result": out, "blobs": blobs}
-
-    sys.path.insert(0, "/repo")
-    try:
-        import numpy as np
-        import omni.replicator.core as rep
-        import omni.usd
-        import warp as wp
-        from pxr import Gf, Sdf, UsdGeom, UsdLux, UsdShade, Vt
-
-        from openreynolds.live.sph import SphWorld
-        from openreynolds.live.world import Domain
-
-        emit("warp_version", wp.config.version)
-
-        TANK = (0.40, 0.12, 0.11)
-        WATERLINE = 0.050
-        HULL_R, HULL_HALF = 0.022, 0.045
-        START_X, RAMP = 0.070, 0.10
-        SETTLE, SECONDS = 0.40, 1.15
-
-        domain = Domain(origin=(0.0, 0.0, 0.0), size=TANK,
-                        faces={"-x": "wall", "+x": "wall", "-y": "wall", "+y": "wall",
-                               "-z": "wall", "+z": "outlet"})
-        world = SphWorld(domain=domain, particle_radius=radius, fluid="water",
-                         device="cuda:0")
-        cy = TANK[1] / 2.0
-        hull = world.add_body(position=(START_X, cy, WATERLINE), label="hull")
-        # A capsule's axis is its local z (`sph._sdf`, and `cases.run_underwater` says the
-        # same of the lattice backend), so a quarter turn about y lays it along x.
-        world.add_shape("capsule", body=hull, position=(0.0, 0.0, 0.0),
-                        orientation=(0.0, math.sin(math.pi / 4.0), 0.0,
-                                     math.cos(math.pi / 4.0)),
-                        scale=(HULL_R, HULL_HALF, 0.0))
-        world.boundary_from_domain()
-        # After the hull, so the sites inside it are dropped rather than left as fluid
-        # inside a solid -- `fill_below` applies the same rule `fill_box` does.
-        n_fluid = world.fill_below(WATERLINE)
-        emit("fluid_particles", int(n_fluid))
-        emit("boundary_particles", int(world.n_boundary))
-        emit("spacing_mm", round(world.spacing * 1e3, 3))
-        emit("dt", float(world.dt))
-        emit("hull_sampled_volume_m3", float(world.volume(hull)))
-        analytic = (math.pi * HULL_R ** 2 * 2.0 * HULL_HALF
-                    + 4.0 / 3.0 * math.pi * HULL_R ** 3)
-        emit("hull_analytic_volume_m3", analytic)
-        # Half of it is under the waterline, so this is what Archimedes says the vertical
-        # force should be. The measurement against it is below and is the open defect.
-        displaced = 0.5 * analytic
-        emit("displaced_volume_m3", displaced)
-        emit("displaced_weight_N", displaced * world.rho0 * 9.81)
-        emit("froude", round(speed / math.sqrt(9.81 * 2.0 * HULL_HALF
-                                               + 9.81 * 2.0 * HULL_R), 4))
-        emit("report", world.report())
-
-        # Filled in once the settle and the static measurement below are done, so the
-        # first rendered frames are the tank at rest and the move starts in shot.
-        move_at = [SETTLE]
-
-        def command(t: float):
-            """Hull x and dx/dt. A ramp to `speed`, then constant."""
-            s = t - move_at[0]
-            if s <= 0.0:
-                return START_X, 0.0
-            if s < RAMP:
-                return START_X + 0.5 * speed / RAMP * s * s, speed * s / RAMP
-            return START_X + 0.5 * speed * RAMP + speed * (s - RAMP), speed
-
-        # -- settle, unrendered --------------------------------------------------------
-        settle_steps = int(SETTLE / float(world.dt))
-        mark = time.time()
-        for _ in range(settle_steps):
-            world.step()
-        wp.synchronize()
-        emit("settle_steps", settle_steps)
-        emit("settle_solver_seconds", round(time.time() - mark, 1))
-        settled = world.positions()
-        still = float(np.percentile(settled[:, 2], 99))
-        emit("still_waterline_m", round(still, 5))
-        emit("settled_speed_p95_mps",
-             round(float(np.percentile(np.linalg.norm(world.velocities(), axis=1),
-                                       95)), 4))
-        emit("settled_density_error", {k: float(v)
-                                       for k, v in world.density_error().items()})
-        # The static check, taken at rest, before the hull has moved: the vertical force
-        # the solver puts on a half-submerged body against `rho V g`. Averaged over 40
-        # steps because an instantaneous SPH wrench on a few hundred boundary particles
-        # is noisy.
-        static = []
-        for _ in range(40):
-            world.step()
-            static.append([float(v) for v in world.wrench(hull)[0]])
-        static_f = np.asarray(static).mean(axis=0)
-        emit("static_force_N", [round(float(v), 5) for v in static_f])
-        emit("static_fz_over_displaced_weight",
-             round(float(static_f[2] / (displaced * world.rho0 * 9.81)), 4))
-
-        move_at[0] = (settle_steps + 40) * float(world.dt) + 0.06
-        emit("move_starts_s", round(move_at[0], 4))
-
-        # -- the stage -----------------------------------------------------------------
-        stage = omni.usd.get_context().get_stage()
-        UsdGeom.SetStageMetersPerUnit(stage, 1.0)
-        UsdGeom.SetStageUpAxis(stage, UsdGeom.Tokens.z)
-        UsdGeom.Xform.Define(stage, "/World")
-
-        def preview_material(path, colour, roughness, metallic=0.0, opacity=1.0,
-                             ior=1.5):
-            """Material first, Shader second. `_freesurface_demo` records why."""
-            material = UsdShade.Material.Define(stage, path)
-            shader = UsdShade.Shader.Define(stage, path + "/surface")
-            shader.CreateIdAttr("UsdPreviewSurface")
-            shader.CreateInput("diffuseColor", Sdf.ValueTypeNames.Color3f).Set(
-                Gf.Vec3f(*colour))
-            shader.CreateInput("roughness", Sdf.ValueTypeNames.Float).Set(roughness)
-            shader.CreateInput("metallic", Sdf.ValueTypeNames.Float).Set(metallic)
-            shader.CreateInput("opacity", Sdf.ValueTypeNames.Float).Set(opacity)
-            shader.CreateInput("ior", Sdf.ValueTypeNames.Float).Set(ior)
-            material.CreateSurfaceOutput().ConnectToSource(
-                shader.ConnectableAPI(), "surface")
-            return material
-
-        # The tank: a bed and three walls. The `-y` wall is left out, because the camera
-        # stands there and a fourth wall would be the only thing in the picture. The
-        # solver has all four and the reflections in the surface are off all four.
-        # 0.17 grey under a 1700 key: `_carry` records the blown-out bed this avoids.
-        grey = preview_material("/World/looks/tank", (0.17, 0.165, 0.16), 0.6)
-        for path, centre, half in (
-            ("/World/bed", (TANK[0] / 2, cy, -0.008), (TANK[0] / 2 + 0.01,
-                                                       TANK[1] / 2 + 0.01, 0.008)),
-            ("/World/wall_back", (TANK[0] / 2, TANK[1] + 0.006, TANK[2] / 2),
-             (TANK[0] / 2 + 0.01, 0.006, TANK[2] / 2)),
-            ("/World/wall_lo", (-0.006, cy, TANK[2] / 2), (0.006, TANK[1] / 2,
-                                                           TANK[2] / 2)),
-            ("/World/wall_hi", (TANK[0] + 0.006, cy, TANK[2] / 2),
-             (0.006, TANK[1] / 2, TANK[2] / 2)),
-        ):
-            prim = UsdGeom.Cube.Define(stage, path)
-            prim.CreateSizeAttr(2.0)
-            x = UsdGeom.Xformable(prim.GetPrim())
-            x.AddTranslateOp().Set(Gf.Vec3d(*centre))
-            x.AddScaleOp().Set(Gf.Vec3f(*half))
-            UsdShade.MaterialBindingAPI(prim).Bind(grey)
-
-        # The hull, drawn as the capsule the solver sampled, at the pose it was given.
-        boat = UsdGeom.Capsule.Define(stage, "/World/hull")
-        boat.CreateRadiusAttr(HULL_R)
-        boat.CreateHeightAttr(2.0 * HULL_HALF)
-        boat.CreateAxisAttr("X")
-        boat_op = UsdGeom.Xformable(boat.GetPrim()).AddTranslateOp()
-        UsdShade.MaterialBindingAPI(boat).Bind(
-            preview_material("/World/looks/hull", (0.86, 0.30, 0.14), 0.32))
-
-        drops = UsdGeom.PointInstancer.Define(stage, "/World/water")
-        drop = UsdGeom.Sphere.Define(stage, "/World/water/drop")
-        drop.CreateRadiusAttr(radius * 1.35)
-        UsdShade.MaterialBindingAPI(drop).Bind(
-            preview_material("/World/looks/water", (0.07, 0.34, 0.62), 0.08,
-                             opacity=0.95, ior=1.33))
-        drops.CreatePrototypesRel().SetTargets([drop.GetPath()])
-        drop_positions = drops.CreatePositionsAttr()
-        drop_protos = drops.CreateProtoIndicesAttr()
-        drop_colour = UsdGeom.PrimvarsAPI(drops).CreatePrimvar(
-            "displayColor", Sdf.ValueTypeNames.Color3fArray, UsdGeom.Tokens.vertex)
-
-        sun = UsdLux.DistantLight.Define(stage, "/World/sun")
-        sun.CreateIntensityAttr(1700.0)
-        sun.CreateAngleAttr(0.8)
-        UsdGeom.Xformable(sun.GetPrim()).AddRotateXYZOp().Set(
-            Gf.Vec3f(-52.0, 14.0, 26.0))
-        sky = UsdLux.DomeLight.Define(stage, "/World/sky")
-        sky.CreateIntensityAttr(300.0)
-        sky.CreateColorAttr(Gf.Vec3f(0.52, 0.58, 0.66))
-
-        for _ in range(8):
-            sim_app.update()
-
-        # 0.46 m of tank across the frame: D * 20.955 / focal = 0.46 at D = 0.50 m wants
-        # a 22.8 mm lens. Thirty-six degrees up, which is what it takes to look at a free
-        # surface rather than along it.
-        look = (TANK[0] / 2, cy, WATERLINE)
-        camera = rep.create.camera(
-            position=(look[0] + 0.02, look[1] - 0.40, look[2] + 0.30), look_at=look,
-            focal_length=23.0, clipping_range=(0.01, 100.0))
-        product = rep.create.render_product(camera, (width, height))
-        annotator = rep.AnnotatorRegistry.get_annotator("rgb")
-        annotator.attach([product])
-
-        def push_water():
-            points = world.positions().astype(np.float32)
-            speeds = np.linalg.norm(world.velocities(), axis=1)
-            drop_positions.Set(Vt.Vec3fArray.FromNumpy(points))
-            drop_protos.Set(Vt.IntArray.FromNumpy(np.zeros(len(points), dtype=np.int32)))
-            level = np.clip(speeds / max(float(np.percentile(speeds, 98)), 1e-9), 0, 1)
-            colours = np.stack([0.05 + 0.55 * level, 0.30 + 0.48 * level,
-                                0.58 + 0.34 * level], axis=-1)
-            drop_colour.Set(Vt.Vec3fArray.FromNumpy(colours.astype(np.float32)))
-            return len(points)
-
-        def grab():
-            for _ in range(6):
-                sim_app.update()
-                rep.orchestrator.step(rt_subframes=6)
-                try:
-                    rep.orchestrator.wait_until_complete()
-                except Exception:
-                    pass
-                arr = np.asarray(annotator.get_data())
-                if arr.size:
-                    sample = arr[..., :3].reshape(-1, 3)[::401]
-                    if len(np.unique(sample, axis=0)) > 8:
-                        return arr
-            return np.asarray(annotator.get_data())
-
-        from PIL import Image, ImageDraw, ImageFont
-
-        try:
-            font = ImageFont.load_default(size=26)
-            small_font = ImageFont.load_default(size=20)
-        except TypeError:
-            font = small_font = ImageFont.load_default()
-
-        def overlay(frame, t, u, bow):
-            image = Image.fromarray(frame, "RGB")
-            draw = ImageDraw.Draw(image)
-            draw.text((24, 20), "commanded hull speed  U = %.2f m/s" % u, font=font,
-                      fill=(255, 232, 176))
-            draw.text((24, 54), "t = %5.3f s    bow wave %+5.1f mm above the still "
-                      "waterline" % (t, bow * 1e3), font=small_font,
-                      fill=(214, 228, 240))
-            draw.text((24, 82), "the hull is DRIVEN, not floating -- see the docstring",
-                      font=small_font, fill=(236, 170, 120))
-            return np.asarray(image, dtype="uint8")
-
-        # -- the loop ------------------------------------------------------------------
-        remaining = max(int((SECONDS - SETTLE) / float(world.dt)), frames)
-        stride = max(remaining // frames, 1)
-        emit("steps_per_frame", stride)
-        emit("render_steps", stride * frames)
-
-        captured: list = []
-        trace: list = []
-        solver_seconds = 0.0
-        render_seconds = 0.0
-        t = (settle_steps + 40) * float(world.dt)
-        for step in range(stride * frames):
-            x, u = command(t)
-            world.set_body_state(hull, position=(x, cy, WATERLINE),
-                                 velocity=(u, 0.0, 0.0, 0.0, 0.0, 0.0))
-            mark = time.time()
-            world.step()
-            solver_seconds += time.time() - mark
-            t += float(world.dt)
-            if (step + 1) % stride != 0:
-                continue
-            wp.synchronize()
-            points = world.positions()
-            # The bow wave: the highest water within half a hull length ahead of the
-            # nose, above the still waterline measured before the hull moved.
-            nose = x + HULL_HALF + HULL_R
-            ahead = points[(points[:, 0] > nose - 0.01) & (points[:, 0] < nose + 0.045)]
-            bow = (float(ahead[:, 2].max()) - still) if len(ahead) else float("nan")
-            force, torque = world.wrench(hull)
-            count = push_water()
-            boat_op.Set(Gf.Vec3d(x, cy, WATERLINE))
-            sim_app.update()
-            sim_app.update()
-            mark = time.time()
-            arr = grab()
-            render_seconds += time.time() - mark
-            if not arr.size:
-                emit("render_error", "empty annotator at step %d" % step)
-                break
-            captured.append(overlay(arr[..., :3].astype("uint8").copy(), t, u, bow))
-            trace.append({
-                "frame": len(captured) - 1,
-                "t": round(t, 4),
-                "u_cmd": round(u, 4),
-                "hull_x_m": round(x, 4),
-                "bow_wave_mm": None if bow != bow else round(bow * 1e3, 2),
-                "surface_top_mm": round(float(points[:, 2].max()) * 1e3, 2),
-                "force_N": [round(float(v), 5) for v in force],
-                "drops": count,
-            })
-        emit("trace", trace)
-        emit("solver_seconds", round(solver_seconds, 1))
-        emit("render_seconds", round(render_seconds, 1))
-        emit("stable", bool(world.stable()))
-        emit("final_density_error", {k: float(v)
-                                     for k, v in world.density_error().items()})
-        moving = [row for row in trace if row["u_cmd"] > 0.9 * speed
-                  and row["bow_wave_mm"] is not None]
-        if moving:
-            emit("bow_wave_mm_mean",
-                 round(float(np.mean([row["bow_wave_mm"] for row in moving])), 2))
-            emit("bow_wave_mm_peak", max(row["bow_wave_mm"] for row in moving))
-            emit("hull_force_N_mean",
-                 [round(float(v), 5) for v in np.mean(
-                     [row["force_N"] for row in moving], axis=0)])
-
-        if not captured:
-            emit("render_error", "no frames captured")
-            emit("ok", False)
-            return {"result": out, "blobs": blobs}
-
-        hero_index = int(np.argmax([row["bow_wave_mm"] or -1e9 for row in trace]))
-        hero = captured[hero_index]
-        emit("hero_frame", hero_index)
-        emit("render_shape", list(hero.shape))
-        rgb = hero.astype("float32")
-        emit("render_stddev",
-             round(float(np.mean([rgb[..., c].std() for c in range(3)])), 2))
-        emit("render_mean_rgb", [round(float(v), 1) for v in rgb.reshape(-1, 3).mean(0)])
-        emit("render_unique_colours",
-             int(len(np.unique(rgb.reshape(-1, 3)[::97], axis=0))))
-
-        held = io.BytesIO()
-        Image.fromarray(hero, "RGB").save(held, format="PNG", optimize=True)
-        blobs["boat_hero.png"] = held.getvalue()
-
-        def encode(scale: int, colours: int) -> bytes:
-            small = [Image.fromarray(f, "RGB").resize(
-                (width // scale, height // scale), Image.LANCZOS).quantize(
-                    colors=colours, method=Image.MEDIANCUT) for f in captured]
-            buf = io.BytesIO()
-            small[0].save(buf, format="GIF", save_all=True, append_images=small[1:],
-                          duration=70, loop=0, optimize=True)
-            return buf.getvalue()
-
-        gif = encode(2, 96)
-        if len(gif) > 3_000_000:
-            emit("gif_reencoded_from_bytes", len(gif))
-            gif = encode(2, 48)
-        blobs["boat.gif"] = gif
-        emit("gif_bytes", len(gif))
-        emit("gif_frames", len(captured))
-        for pick in sorted({0, len(captured) // 3, hero_index, len(captured) - 1}):
-            buf = io.BytesIO()
-            Image.fromarray(captured[pick], "RGB").save(buf, format="PNG",
-                                                        optimize=True)
-            blobs["boat_%03d.png" % pick] = buf.getvalue()
-        emit("ok", True)
-    except Exception:
-        emit("error", traceback.format_exc()[-6000:])
-        emit("ok", False)
-    finally:
-        out["total_seconds"] = round(time.time() - started, 1)
-    return {"result": out, "blobs": blobs}
 
 
 @app.function(image=image, gpu="L40S", timeout=5400, memory=32768)
-def boat_l40s(radius: float = 0.0025, frames: int = 44, speed: float = 0.46) -> dict:
-    return _boat(radius=radius, frames=frames, speed=speed)
+def boat_l40s(radius: float = 0.001, frames: int = 140, speed: float = 0.46,
+              spp: int = 48, water_render: str = "surface") -> dict:
+    return _boat(radius, frames, speed, spp, water_render)
 
 
 @app.function(image=image, gpu="A10G", timeout=5400, memory=32768)
-def boat_a10g(radius: float = 0.0025, frames: int = 44, speed: float = 0.46) -> dict:
-    return _boat(radius=radius, frames=frames, speed=speed)
+def boat_a10g(radius: float = 0.001, frames: int = 140, speed: float = 0.46,
+              spp: int = 48, water_render: str = "surface") -> dict:
+    return _boat(radius, frames, speed, spp, water_render)
 
 
 # -- the local side ---------------------------------------------------------------------
@@ -3981,39 +2085,28 @@ def cases(gpu: str = "l40s") -> None:
         sys.exit(1)
 
 
-@app.local_entrypoint()
-def freesurface(gpu: str = "l40s", cells: int = 144, frames: int = 44) -> None:
-    """Solve a dam break with our own kernels and render it with Isaac Sim's RTX."""
-    runner = {"l40s": freesurface_l40s, "a10g": freesurface_a10g}[gpu.lower()]
-    got = runner.remote(cells, frames)
-    payload = got.get("result", got)
-    blobs = got.get("blobs", {})
-    print(f"\ngpu: {payload.get('gpu')}")
-    print(f"warp in Kit: {payload.get('warp_version')}")
-    print(f"lattice: {payload.get('lattice_shape')}  dx {payload.get('dx')} m  "
-          f"dt {payload.get('dt')} s")
-    print(f"mesh: {payload.get('mesh_vertices')} vertices, "
-          f"{payload.get('mesh_faces')} quads")
-    print(f"ran {payload.get('total_steps')} steps "
-          f"({payload.get('physical_seconds')} s of water) in "
-          f"{payload.get('solver_seconds')} s solver + "
-          f"{payload.get('render_seconds')} s render; "
-          f"{payload.get('solver_mlups')} MLUPS")
-    print(f"volume: {payload.get('initial_water_volume_m3')} -> "
-          f"{payload.get('final_water_volume_m3')} m3")
-    print(f"mass drift: {payload.get('mass_drift')}")
-    print(f"fluid cells touching gas: {payload.get('fluid_touching_gas')}")
-    for row in (payload.get("trace") or [])[::8]:
-        print(f"  t {row['t']:.4f} s   wet {row['wet_fraction']:.3f}   "
-              f"max depth {row['max_depth_m']:.4f} m")
-    print(f"hero frame {payload.get('hero_frame')}: {payload.get('render_shape')} "
-          f"stddev {payload.get('render_stddev')} "
-          f"colours {payload.get('render_unique_colours')}")
+def _report(name: str, got: dict) -> None:
+    """Print what a demo measured, save it beside its pictures, and fail if it failed."""
+    payload, blobs = got["result"], got["blobs"]
+    for key, value in payload.items():
+        if key not in ("trace", "error"):
+            print(f"  {key:32s} {value}")
+    trace = payload.get("trace") or []
+    for row in trace[::max(len(trace) // 12, 1)]:
+        print("  " + "  ".join(f"{k} {v}" for k, v in row.items()))
     if payload.get("error"):
         print(payload["error"])
-    _save(f"freesurface-{gpu}", payload, blobs)
+    _save(name, payload, blobs)
     if not payload.get("ok"):
         sys.exit(1)
+
+
+@app.local_entrypoint()
+def freesurface(gpu: str = "l40s", solver: str = "particles", frames: int = 150,
+                spp: int = 48) -> None:
+    """A dam break in a glass tank. `--solver lattice` is the frozen lattice free surface."""
+    runner = {"l40s": freesurface_l40s, "a10g": freesurface_a10g}[gpu.lower()]
+    _report(f"freesurface-{gpu}", runner.remote(solver, frames, spp))
 
 
 @app.local_entrypoint()
@@ -4030,152 +2123,26 @@ def stage_check() -> None:
 
 @app.local_entrypoint()
 def submarine(gpu: str = "l40s", cells_per_d: int = 0, reynolds: float = 100.0,
-              frames: int = 44) -> None:
-    """A Newton-coupled submarine in our fluid, rendered by Isaac Sim's RTX."""
+              frames: int = 150, spp: int = 48) -> None:
+    """A Newton-coupled submarine in our fluid, rendered by Isaac Sim's path tracer."""
     runner = {"l40s": submarine_l40s, "a10g": submarine_a10g}[gpu.lower()]
-    got = runner.remote(cells_per_d, reynolds, frames)
-    payload = got.get("result", got)
-    blobs = got.get("blobs", {})
-    print(f"\ngpu: {payload.get('gpu')}")
-    print(f"warp {payload.get('warp_version')}   newton {payload.get('newton_version')}")
-    print(f"lattice {payload.get('lattice_shape')} = {payload.get('nodes')} nodes, "
-          f"dx {payload.get('dx')} m, dt {payload.get('dt')} s")
-    print(f"hull: {payload.get('hull_mass_kg')} kg, "
-          f"{payload.get('hull_volume_m3')} m3, "
-          f"{payload.get('solid_cells')} solid cells")
-    print(f"thrust {payload.get('thrust_N')} N, "
-          f"{payload.get('total_steps')} steps = "
-          f"{payload.get('simulated_seconds')} s, "
-          f"{payload.get('window_shifts')} window shifts")
-    print(f"solver {payload.get('solver_seconds')} s "
-          f"({payload.get('solver_mlups')} MLUPS), "
-          f"render {payload.get('render_seconds')} s")
-    print("\n-- measured --")
-    print(f"  cruise speed        {payload.get('cruise_speed_mps')} m/s")
-    print(f"  Reynolds            {payload.get('cruise_reynolds')}")
-    print(f"  Cd from thrust      {payload.get('cd_from_thrust')}")
-    print(f"  Cd from fluid wrench{payload.get('cd_from_fluid_wrench')}")
-    print(f"  |fluid Fx| / thrust {payload.get('thrust_over_fluid_force')}  "
-          f"(1.0 means the two-way coupling balances)")
-    print(f"  descent rate        {payload.get('descent_rate_mps')} m/s")
-    print(f"  depth change        {payload.get('depth_change_m')} m")
-    print(f"  final nose z        {payload.get('final_nose_z')}")
-    for row in (payload.get("trace") or [])[::6]:
-        print(f"  t {row['t']:.3f}  pos {row['pos']}  |u| {row['speed']:.5f}  "
-              f"uz {row['u_z']:+.5f}  nose_z {row['nose_z']:+.3f}  "
-              f"wake {row['wake_points']}")
-    print(f"\nhero frame {payload.get('hero_frame')}: {payload.get('render_shape')} "
-          f"stddev {payload.get('render_stddev')} "
-          f"colours {payload.get('render_unique_colours')} "
-          f"mean {payload.get('render_mean_rgb')}")
-    if payload.get("error"):
-        print(payload["error"])
-    _save(f"submarine-{gpu}", payload, blobs)
-    if not payload.get("ok"):
-        sys.exit(1)
+    _report(f"submarine-{gpu}", runner.remote(cells_per_d, reynolds, frames, spp))
 
 
 @app.local_entrypoint()
-def carry(gpu: str = "l40s", radius: float = 0.002, frames: int = 48,
-          accel: float = 3.5) -> None:
-    """A mug of water carried by a gripper: the commanded move, and what the fluid did."""
+def carry(gpu: str = "l40s", radius: float = 0.0007, frames: int = 150, accel: float = 3.5,
+          spp: int = 48, water_render: str = "surface") -> None:
+    """A tumbler of water carried by a gripper. `--water-render particles` draws beads."""
     runner = {"l40s": carry_l40s, "a10g": carry_a10g}[gpu.lower()]
-    got = runner.remote(radius, frames, accel)
-    payload = got.get("result", got)
-    blobs = got.get("blobs", {})
-    print("\ngpu: %s" % payload.get("gpu"))
-    print("warp in Kit: %s" % payload.get("warp_version"))
-    print("particles: %s fluid + %s boundary at a %s mm spacing, dt %s s"
-          % (payload.get("fluid_particles"), payload.get("boundary_particles"),
-             payload.get("spacing_mm"), payload.get("dt")))
-    print("settled in %s steps: speed p95 %s m/s, density error %s"
-          % (payload.get("settle_steps"), payload.get("settled_speed_p95_mps"),
-             payload.get("settled_density_error")))
-    print("command: %s m/s2 over %s m, peak %s m/s, move window %s s"
-          % (payload.get("accel_cmd"), payload.get("travel_m"),
-             payload.get("peak_speed_mps"), payload.get("move_window_s")))
-    print("solver %s s (%s MLUPS, particle updates), render %s s, total %s s"
-          % (payload.get("solver_seconds"), payload.get("solver_mlups"),
-             payload.get("render_seconds"), payload.get("total_seconds")))
-    print("\n-- measured --")
-    print("  slosh period, measured   %s s" % payload.get("slosh_period_measured_s"))
-    print("  Lamb, prism inradius     %s s"
-          % payload.get("slosh_period_lamb_inradius_s"))
-    print("  Lamb, prism circumradius %s s"
-          % payload.get("slosh_period_lamb_circumradius_s"))
-    print("  quasi-static tilt        %s deg (what a flat-surface planner assumes)"
-          % payload.get("quasi_static_tilt_deg"))
-    print("  peak surface height      %s mm against a %s mm rim"
-          % (payload.get("peak_surface_mm"), payload.get("rim_height_mm")))
-    print("  out of the mug           %s peak, %s at the end"
-          % (payload.get("out_of_mug_peak"), payload.get("out_of_mug_final")))
-    print("  stable / density error   %s / %s"
-          % (payload.get("stable"), payload.get("final_density_error")))
-    for row in (payload.get("trace") or [])[::4]:
-        print("  t %.3f  a %+5.2f  mug %6.1f mm  centroid %+6.2f mm  top %6.1f mm  "
-              "out %3d" % (row["t"], row["a_cmd"], row["mug_x_mm"],
-                           row["centroid_offset_mm"], row["surface_top_mm"],
-                           row["out_of_mug"]))
-    print("\nhero frame %s: %s stddev %s colours %s mean %s"
-          % (payload.get("hero_frame"), payload.get("render_shape"),
-             payload.get("render_stddev"), payload.get("render_unique_colours"),
-             payload.get("render_mean_rgb")))
-    print("gif: %s frames, %s bytes" % (payload.get("gif_frames"),
-                                        payload.get("gif_bytes")))
-    if payload.get("error"):
-        print(payload["error"])
-    _save("carry-%s" % gpu, payload, blobs)
-    if not payload.get("ok"):
-        sys.exit(1)
+    _report(f"carry-{gpu}", runner.remote(radius, frames, accel, spp, water_render))
 
 
 @app.local_entrypoint()
-def boat(gpu: str = "l40s", radius: float = 0.0025, frames: int = 44,
-         speed: float = 0.46) -> None:
-    """A hull towed through a tank. DRIVEN, not floating -- see `_boat`'s docstring."""
+def boat(gpu: str = "l40s", radius: float = 0.001, frames: int = 140, speed: float = 0.46,
+         spp: int = 48, water_render: str = "surface") -> None:
+    """A hull driven through a tank: prescribed, not floating. See `_boat`."""
     runner = {"l40s": boat_l40s, "a10g": boat_a10g}[gpu.lower()]
-    got = runner.remote(radius, frames, speed)
-    payload = got.get("result", got)
-    blobs = got.get("blobs", {})
-    print("\ngpu: %s   warp in Kit: %s"
-          % (payload.get("gpu"), payload.get("warp_version")))
-    print("particles: %s fluid + %s boundary at a %s mm spacing, dt %s s"
-          % (payload.get("fluid_particles"), payload.get("boundary_particles"),
-             payload.get("spacing_mm"), payload.get("dt")))
-    print("hull: sampled %s m3 against an analytic %s m3, Fr %s at %s m/s"
-          % (payload.get("hull_sampled_volume_m3"),
-             payload.get("hull_analytic_volume_m3"), payload.get("froude"),
-             payload.get("hull_speed_cmd")))
-    print("solver %s s, render %s s, total %s s"
-          % (payload.get("solver_seconds"), payload.get("render_seconds"),
-             payload.get("total_seconds")))
-    print("\n-- measured --")
-    print("  static force on the hull  %s N" % payload.get("static_force_N"))
-    print("  displaced weight          %s N" % payload.get("displaced_weight_N"))
-    print("  Fz / rho V g              %s   <-- 1.0 would mean the floating-body path "
-          "works; it does not, which is why this hull is driven"
-          % payload.get("static_fz_over_displaced_weight"))
-    print("  bow wave, mean / peak     %s / %s mm above the still waterline"
-          % (payload.get("bow_wave_mm_mean"), payload.get("bow_wave_mm_peak")))
-    print("  force while moving        %s N (NOT a resistance curve -- ungraded)"
-          % payload.get("hull_force_N_mean"))
-    print("  stable / density error    %s / %s"
-          % (payload.get("stable"), payload.get("final_density_error")))
-    for row in (payload.get("trace") or [])[::4]:
-        print("  t %.3f  U %.2f  x %.3f m  bow %s mm  F %s"
-              % (row["t"], row["u_cmd"], row["hull_x_m"], row["bow_wave_mm"],
-                 row["force_N"]))
-    print("\nhero frame %s: %s stddev %s colours %s mean %s"
-          % (payload.get("hero_frame"), payload.get("render_shape"),
-             payload.get("render_stddev"), payload.get("render_unique_colours"),
-             payload.get("render_mean_rgb")))
-    print("gif: %s frames, %s bytes" % (payload.get("gif_frames"),
-                                        payload.get("gif_bytes")))
-    if payload.get("error"):
-        print(payload["error"])
-    _save("boat-%s" % gpu, payload, blobs)
-    if not payload.get("ok"):
-        sys.exit(1)
+    _report(f"boat-{gpu}", runner.remote(radius, frames, speed, spp, water_render))
 
 
 @app.local_entrypoint()

@@ -33,8 +33,10 @@ a percent of the field allowed to clip. Every clip here was re-rendered against 
 | `falling-sphere.mp4` | a sphere released in water, two-way coupled to Newton, with the acoustic rings of the release still visible | 200 | 0.389 | `gif-falling-sphere`, L40S, passed |
 | `cylinder-wake-n44.mp4` | the Schafer-Turek 2D-2 cylinder at Re 100, 44 cells per diameter: the Karman street at the resolution the convergence study ends on | 77 | 20.376 | `gif-cylinder`, L40S, **1/3 graded checks** |
 | `dam-break-finest.mp4` | the dam break at 1,300 cells, the case behind the convergence study | 60 | 0.539 | `gif-dam-break`, H100, **4/5 graded checks** |
-| `isaacsim-dam-break.mp4` | **RTX-rendered inside Isaac Sim.** A 144x64x64 dam break at 167 MLUPS, water as a heightfield mesh rebuilt each frame | 70 | not measured; see below | a live Kit process |
-| `isaacsim-submarine.mp4` | **RTX-rendered inside Isaac Sim.** A capsule hull swims 30 -> 99 mm, then takes a dive pulse to 45 degrees nose-down on thrust vectoring alone. The wake is drawn from the decimated velocity field | 88 | not measured; see below | a live Kit process |
+| `isaacsim-dam-break.mp4` | **Path traced inside Isaac Sim.** A column of 399,521 particles released in a glass tank, 5x slow motion | 150 | not measured; see below | a live Kit process |
+| `isaacsim-submarine.mp4` | **Path traced inside Isaac Sim.** A capsule hull under constant thrust, then a pitch pulse to 45 degrees nose-down; pathlines of the solved flow | 150 | not measured; see below | a live Kit process |
+| `isaacsim-carry.mp4` | **Path traced inside Isaac Sim.** A tumbler of water moved 0.1 m by a gripper, 5x slow motion | 150 | not measured; see below | a live Kit process |
+| `isaacsim-boat.mp4` | **Path traced inside Isaac Sim.** A Wigley hull driven along a tank at 0.46 m/s, 5x slow motion | 140 | not measured; see below | a live Kit process |
 
 ## How the numbers were measured, and why both of them
 
@@ -51,11 +53,9 @@ table is a transcription of it. The two it does not carry are the quadrotor's se
 height and the Isaac Sim dam break; the quadrotor's was measured the same way, on
 `benchmarks/live/results/gif-quadrotor/live-quadrotor-z2.5.gif`.
 
-The two Isaac Sim clips are RTX renders delivered as MP4 rather than as a lattice slice,
-so there is no source GIF to measure them from in the same way. Their frame counts above
-are `ffprobe`'s, of the MP4 itself. The gallery holds GIF copies of the same two scenes
-(`isaacsim-freesurface.gif`, 40 frames, 2.958, and `isaacsim-submarine.gif`, 44 frames,
-1.407), measured the same way as everything else.
+The four Isaac Sim clips are path traced and delivered as MP4 rather than as a lattice
+slice, so there is no source GIF to measure them from in the same way. Their frame counts are
+`ffprobe`'s, of the MP4 itself. The gallery holds GIF copies of the same scenes, cut from them.
 
 ## What the numbers do and do not say
 
@@ -83,17 +83,7 @@ neither is the picture's fault: the same two numbers come back to five figures f
 graded runs on record (Cd 3.61376, depth 25.724), which is itself the useful part -- the
 re-render changed nothing but the colours.
 
-**The edge spikes in the Isaac Sim dam break's late frames are a meshing artifact**, not
-the solver. They are left in rather than filtered out.
-
 ## What is NOT here, and why
-
-**No robot-manipulation clip.** The cup of water carried by an end effector -- the demo
-that shows a free surface responding to commanded robot motion -- is being built in
-`openreynolds/live/carry.py` as this is written, and `benchmarks/live/results/isaacsim/`
-already holds a `carry.gif` (48 frames, 7.898) and a `boat.gif` (44 frames, 6.501) from
-it. They are not converted here because that work has not landed; whoever lands it owns
-the clip.
 
 **Three M2-and-later cases still have no animation path at all**: `translating_sphere`
 and `momentum` (both M2), and the free-surface cases other than the dam break

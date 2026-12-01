@@ -995,7 +995,89 @@ In `benchmarks/live/results/isaacsim/`:
 | `submarine-l40s.json` | every number above and the per-frame trace |
 | `stagecheck.json` | which prim types draw at which scale and near plane |
 
-## 12. What is still unknown
+## 12. The path tracer, and water that looks like water
+
+Added 2026-12-02. The four demos are `liquid_solve.py` (no Kit) and `liquid_draw.py` (Kit's
+path tracer) under `benchmarks/live/`, run together by the same four entrypoints. Sections
+10.4 and 11.5 describe what they replaced.
+
+### 12.1 The demos had been measuring an explosion
+
+**Every SPH number these demos published was taken on water that had not settled.** A fill
+puts particles one spacing apart and one spacing from the wall's own particles, which sums to
+about 7% over the rest density; DFSPH corrects that in one step with a velocity of
+`0.07 spacing / dt`, and a quarter CFL step (which a coupled body switches on) makes that
+1 to 2 m/s. Nothing dissipates it. It was run for 0.4 to 0.6 s and called the settle.
+
+| | before | after `liquid_solve.relax` |
+| --- | --- | --- |
+| boat: still level in a tank filled to 50 mm | 85.7 mm | 48.9 mm |
+| boat: static Fz over displaced weight | 0.781 | **1.018** |
+| carry: particles out of the mug before the hand moves | 324 of 4,845 | **0** |
+| carry: speed p95 at the start | 0.152 m/s | 0.014 m/s |
+
+The 0.781 was quoted in `_boat` as the open floating-body defect. It was froth. The hull also
+changed, from a capsule to a Wigley hull; the same correction on the 2.5 mm-radius capsule
+was not re-run. `settled_density_error` carried the symptom all along, as a `mean_deficit`
+of 0.17 to 0.19 that nobody graded: it is 0.002 to 0.004 now.
+
+**The results converge, which they could not before**: the spill is 21.96 mL at a 2.0 mm
+spacing and 22.72 mL at 1.4; the mean bow wave is 13.5 mm at 2.5 mm and 12.9 mm at 2.0.
+
+### 12.2 What the path tracer needs in this container
+
+* **No OptiX denoiser.** Its weights are `/usr/share/nvidia/nvoptix.bin`, which Modal's
+  driver mount does not carry: `Failed to update the denoiser. Skipping denoising`, once a
+  frame, and the raw samples come back. `liquid_draw.Denoiser` calls Intel Open Image Denoise
+  on the `HdrColor`, `DiffuseAlbedo` and `SmoothNormal` annotators instead. At 32 samples a
+  static patch of table changes by 0.1 of 255 between frames.
+* **Turn the default viewport off.** It path traces its own copy of every frame.
+* **One subframe is enough** with `totalSpp` equal to `spp`.
+* **Water and glass are twelve lines of MDL**, a specular BSDF and an absorption
+  coefficient. Geometry has to overlap: a 0.1 mm air gap between the water and its glass is
+  a mirror, and water reaching 0.3 mm into the glass is not.
+* **A light the paths can hit.** Everything under a water surface is lit through it, so a
+  small bright key is mostly fireflies and a large softbox is light.
+* `UsdPreviewSurface` reading emission from `displayColor` came back black. A constant
+  emission per mesh works.
+* The near plane, still: a camera authored by hand needs `clippingRange` as much as
+  Replicator's does.
+
+### 12.3 The lattice dam break is not drawn any more
+
+Section 10.4's spikes were a heightfield drawing a real thing: the film the column leaves on
+no-slip glass at hundreds of times water's viscosity. At 240 cells it stood 108 mm up the end
+wall a second after the release. Slip walls took it off and went to NaN: 240 cells with all
+six faces slip by t = 0.24 s, and 200 cells with a Smagorinsky constant of 0.15 by t = 0.58 s,
+with or without a no-slip floor. Only `±y` slip survived, and kept the film on the end wall.
+So the dam break runs on the particles; `--solver lattice` is the old one, drawn as an
+isosurface of the fill fraction, which is the question section 13 used to ask.
+
+### 12.4 The runs
+
+L40S, 1920 x 1080, 48 samples, Kit's Warp 1.17.0, solved and drawn in one process each.
+
+| | particles or nodes | frames | settle, s | solve, s | surface, s | render, s | total, s |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| carry | 116,194 + 486,596 boundary | 150 | 88 | 144 | 86 | 914 | 1,523 |
+| boat | 742,780 + 176,560 boundary | 140 | 66 | 120 | 76 | 1,456 | 1,943 |
+| freesurface | 399,521 + 186,372 boundary | 150 | 38 | 35 | 70 | 1,299 | 1,531 |
+| submarine | 15.36 M nodes | 150 | - | 161 | - | 615 | 1,155 |
+
+The path tracer is most of it. The submarine's drag over thrust is 0.828 over 347 wrench
+samples, as before (0.815 to 0.823); the momentum balance of 11.1, taken the same way off this
+run's 68 pre-dive frames, is 1.09 with a standard error of 0.07, against 0.83 and 0.11 for the
+19 frames of the run before. The instantaneous wrench is the noise in both, so neither is a
+departure from 1 worth reading.
+
+One caption was shortened on the delivered dam break after it was rendered ("Dam break,
+particle water" lost its last two words) and the delivered clips are cropped by eight pixels,
+where the denoiser leaves an edge. Nothing else was done to a frame.
+
+Getting here took about five hours of L40S over some thirty ephemeral apps, all stopped: order
+of ten dollars at list price, and arithmetic over counted runs rather than a billing figure.
+
+## 13. What is still unknown
 
 - **`FluidWorld._maybe_shift` and the voxelisation collapse (11.3).** The most valuable
   thing on this list, because the moving window is how a travelling body is meant to run
@@ -1012,6 +1094,4 @@ In `benchmarks/live/results/isaacsim/`:
 - Per-instance `displayColor` on a `UsdGeomPointInstancer`: it is set by this demo and
   the wake does read as a speed map, but no run has isolated it against a flat-coloured
   control.
-- Whether a marching-cubes isosurface over `world.fill` renders fast enough to replace
-  the free-surface heightfield, which is what overturning waves would need.
 
