@@ -23,6 +23,7 @@ from it, so a command cannot exist in one and be missing from another.
 | `/effort [level]` | | Show or set how hard the model thinks: `low`, `medium`, `high`. |
 | `/yes` | `/approve`, `/y` | Approve the open question. |
 | `/no [reason]` | `/deny`, `/n` | Decline it; the reason goes back to the agent in your words. |
+| `/yes stage` | | Approve a job and the rest of its stage: later jobs the agent puts in the same stage run unasked until one comes in another stage or none. |
 | `/all` | `/yes all` | Approve it and switch the session to full auto. |
 | `/help [topic]` | `/?` | The overview, or a topic. |
 | `/exit` | `/quit` | Leave. Jobs keep running on the workspace; `openreynolds --study <id>` picks the study up again. |

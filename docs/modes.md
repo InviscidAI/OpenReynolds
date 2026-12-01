@@ -35,17 +35,19 @@ OpenReynolds ran.
 ## Ask before compute (`partial`)
 
 `job_start` is the call that spends compute: a detached solve. Each one is put to you
-before it runs, with its name, its command and its working directory.
+before it runs, with where it runs, its name, its command and its working directory, and
+the stage the agent put it in (`mesh`, `solve`...) when it gave one.
 
-You answer with one of three things:
+You answer with one of these:
 
 | Answer | What happens |
 | --- | --- |
 | `/yes`, or `y`, `yes`, `ok`, `go`, `approve` typed on its own | The call runs. |
 | `/no [reason]`, or `n`, `no`, or any other words | The call does not run. The agent gets an error result saying you declined, with your words verbatim when you gave any. |
+| `/yes stage`, or `s`, `stage` | Offered when the job has a stage. The call runs, and so does every job after it in the same stage, unasked, until a job comes in another stage or none, or you switch mode. Where there is no stage it is a plain yes. |
 | `/all`, or `/yes all`, `a`, `all` | The call runs and the session switches to full auto for the rest of the session. The agent is told so. |
 
-Anything you type that is not a yes, a no or an "all" is steering: it declines the call
+Anything you type that is not a yes, a no, a "stage" or an "all" is steering: it declines the call
 and goes back to the agent as your reason. `/status`, `/files`, `/renders`, `/open`,
 `/help`, `/mode`, `/model` and `/effort` are answered while the question stays open.
 `/exit` declines the call and then leaves.
@@ -164,5 +166,7 @@ conversation with *Approve*, *Decline* (*Ask for changes* at a checkpoint) and
 
 With `--output-format stream-json` a question is an `approval` event and its answer an
 `approval_done` event; a mode change is a `mode` event. Answer by sending
-`{"type": "user", "text": "/yes"}` (or `/no <reason>`, or `/all`) on stdin. See the
+`{"type": "user", "text": "/yes"}` (or `/no <reason>`, `/yes stage`, or `/all`) on stdin.
+A job with a stage lists `approve all <stage> jobs` among the event's `choices`, and
+its answer's outcome is `approved_stage`. See the
 README's *Driving it from a program*.

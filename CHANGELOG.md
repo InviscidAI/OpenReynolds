@@ -11,6 +11,14 @@ All notable changes to this project are recorded here. The format follows
 - The four Isaac Sim demos are path traced, with water drawn as a surface fitted to the solved
   particles (`openreynolds.live.surface_mesh`) in clear glass. `--water-render particles` keeps
   the old look.
+- **Ask before compute says where a job runs, and one answer covers a stage (#217).** A
+  job's question now opens with "Runs on this computer." or "Runs on your Reynolds cloud
+  workspace (8 vCPU, 16 GB), not this computer.", without the numbers when the size is
+  not known and in a Felix study. `job_start` takes an optional `stage` the agent sets
+  (`mesh`, `solve`), shown in the question; nothing works a stage out from the command.
+  A job with a stage offers *approve all `<stage>` jobs* (`/yes stage`, `s`, or
+  `approve_stage` over MCP, HTTP and the SDK): later jobs in that stage run unasked until
+  one comes in another stage or none, or the mode changes.
 
 ### Changed
 
