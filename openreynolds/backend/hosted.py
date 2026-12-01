@@ -1094,6 +1094,7 @@ class HostedBackend(KernelHost, Backend):
     def __init__(self, client: FoamdClient, instance_id: str):
         self._client = client
         self.instance_id = instance_id
+        self._shape: dict[str, float] | None = None
         self.was_already_running = False
         """Whether somebody else's session had it up before this one asked."""
         self.instances_held = 0
@@ -1227,14 +1228,22 @@ class HostedBackend(KernelHost, Backend):
         waiting to be put to the person, and it can go without the numbers.
 
         httpx applies the 5s to each hop. The one redirect known here is the edge's,
-        a single hop (`_MAX_REDIRECTS`), so the worst case is about 10s."""
+        a single hop (`_MAX_REDIRECTS`), so the worst case is about 10s. The size does
+        not change within a session, so the service's first answer is kept, an empty
+        one included; a failed ask is not, and the next question asks again."""
+        if self._shape is not None:
+            return self._shape
         try:
             row = _json(self._client.request(
                 "GET", self._instance_path(""), timeout=5.0, max_attempts=1,
                 wait_out_429=False))
-            return {key: float(row["resources"][key]) for key in ("cpu", "mem_gb")}
         except Exception:  # noqa: BLE001 - no shape is fine, the question goes out without it
             return {}
+        try:
+            self._shape = {key: float(row["resources"][key]) for key in ("cpu", "mem_gb")}
+        except Exception:  # noqa: BLE001 - a default-size workspace has no `resources`
+            self._shape = {}
+        return self._shape
 
     def close(self) -> None:
         """The kernel goes down with the session that started it; the volume, and
