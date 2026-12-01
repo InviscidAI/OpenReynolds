@@ -1,0 +1,23 @@
+{
+  "slug": "hutcheson-tandem-cylinders",
+  "title": "Tandem cylinder tone",
+  "family": "Acoustics",
+  "kind": "experiment",
+  "paper": {
+    "authors": "Hutcheson, F. V., Brooks, T. F., Lockard, D. P., Choudhari, M. M. and Stead, D. J.",
+    "year": 2014,
+    "title": "Acoustics and Surface Pressure Measurements from Tandem Cylinder Configurations",
+    "journal": "NASA Langley Research Center, NTRS 20140010019",
+    "doi": ""
+  },
+  "reference": {
+    "url": "https://archive.org/details/NASA_NTRS_Archive_20140010019",
+    "how": "Figure 13, upstream cylinder tripped: Strouhal number of the dominant tone in the radiated noise, the six lines read at M = 0.13 (reading error 0.003; the plotted values are rounded to 0.01).",
+    "primary_read": true,
+    "retrieved": "2026-12-01"
+  },
+  "conditions": {"Cylinders": "two, in line, 2.2 in diameter", "Spacing L/D": "1.435 to 3.7, centre to centre", "Re": "166,000 (M = 0.13)", "Boundary layer": "upstream cylinder tripped; solved fully turbulent"},
+  "solver": "pimpleFoam",
+  "model": "k-omega SST (2D URANS)",
+  "what": "Strouhal number of the tone two cylinders in line make, against their spacing."
+}

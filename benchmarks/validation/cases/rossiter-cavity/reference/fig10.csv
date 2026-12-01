@@ -1,0 +1,23 @@
+# Rossiter 1964 (ARC R&M 3438), figure 10, cavity of length/depth 2 (8 x 4 in), frequencies at x/L = 0.9
+# dominant = 1: filled symbol (dominant frequency), 0: open symbol (other frequencies present)
+# symbol centres read by eye from a 600 dpi enlargement; reading error about 10 Hz and 0.005 in Mach number; the analyser's bandwidth was 15.5 per cent
+M,f_hz,dominant
+0.351,1103,1
+0.398,600,1
+0.498,1088,1
+0.598,1126,1
+0.678,1826,1
+0.799,964,1
+0.898,1021,1
+0.951,1061,1
+1.099,1116,1
+1.200,1116,1
+0.598,757,0
+0.598,379,0
+0.700,1250,0
+0.700,872,0
+0.701,411,0
+0.799,456,0
+0.902,453,0
+0.952,471,0
+1.100,481,0

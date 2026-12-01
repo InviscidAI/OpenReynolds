@@ -1,0 +1,11 @@
+{
+ "cells": 222588,
+ "mesh_ok": true,
+ "residuals": {
+  "Ux": 2.660744016e-07,
+  "Uy": 2.660643038e-07,
+  "Uz": 1.626481633e-07,
+  "p": 5.79277973e-08
+ },
+ "solver_version": "OpenFOAM v2512"
+}

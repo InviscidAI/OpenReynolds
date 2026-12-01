@@ -1,0 +1,5 @@
+{
+ "cells": 18394,
+ "energy_balance_error": 6.7823371363573415e-09,
+ "solver_version": "scipy sparse LU, gmsh P2 triangles"
+}

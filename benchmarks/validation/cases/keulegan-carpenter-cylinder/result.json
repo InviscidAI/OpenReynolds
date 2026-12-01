@@ -1,0 +1,662 @@
+{
+ "case": {
+  "slug": "keulegan-carpenter-cylinder",
+  "title": "Cylinder in an oscillating current",
+  "family": "Moving bodies and vibration",
+  "kind": "experiment",
+  "paper": {
+   "authors": "Keulegan, G. H. and Carpenter, L. H.",
+   "year": 1958,
+   "title": "Forces on Cylinders and Plates in an Oscillating Fluid",
+   "journal": "Journal of Research of the National Bureau of Standards 60(5), 423-440"
+  },
+  "reference": {
+   "url": "https://nvlpubs.nist.gov/nistpubs/jres/60/jresv60n5p423_A1b.pdf",
+   "how": "The paper itself: Table 3, runs 1 to 29, transcribed from the page image. Drag and inertia coefficients are the authors' first-harmonic Fourier averages, and ours are computed the same way.",
+   "primary_read": true,
+   "retrieved": "2026-12-01"
+  },
+  "conditions": {
+   "Runs solved": "runs 9, 8, 7, 5, 4, 2, 1, 10, 16, 21 and 26, each at its own period parameter and Reynolds number",
+   "Um T/D": "2.7 to 35.6",
+   "Re (Um D/nu)": "8,100 to 29,300",
+   "Frame": "the cylinder and its mesh oscillate in still fluid; one is added to the inertia coefficient for the undisturbed flow",
+   "Not modelled": "the free surface 25 cm above and the floor 45 cm below the cylinder, and the basin's side walls at its ends"
+  },
+  "solver": "pimpleFoam with a moving mesh",
+  "model": "k-omega SST resolved to the wall, two-dimensional",
+  "what": "Drag and inertia coefficients of a circular cylinder in a sinusoidal current."
+ },
+ "run": {
+  "wall_s": 2774,
+  "cores": 8,
+  "where": "modal",
+  "image": "ghcr.io/inviscidai/reynolds-workspace:2512",
+  "rc": 0
+ },
+ "meta": {
+  "cells": 18700,
+  "runs": {
+   "10_f": {
+    "Cd": 2.0371421380309482,
+    "Cd_cycle_std": 0.1773866298789988,
+    "Cm": 0.7875998444543463,
+    "Cm_cycle_std": 0.1837594906142301,
+    "KC": 10.8,
+    "Re": 22900,
+    "cells": 18700,
+    "courant_max": 4.456716834,
+    "cycles": 12,
+    "g": "f",
+    "lift_rms": 1.7775987572725032,
+    "ok": true,
+    "res": {
+     "Ux": 4.941801649e-06,
+     "Uy": 3.992323362e-06,
+     "k": 8.328387794e-05,
+     "omega": 2.866304295e-06,
+     "p": 0.005354790241
+    },
+    "run": 10,
+    "steps": 12802,
+    "yplus_max": 2.305460455
+   },
+   "16_f": {
+    "Cd": 1.5921801583573174,
+    "Cd_cycle_std": 0.050588990781010174,
+    "Cm": 1.2433871385108919,
+    "Cm_cycle_std": 0.1253249346863027,
+    "KC": 14.5,
+    "Re": 19600,
+    "cells": 18700,
+    "courant_max": 4.95492039,
+    "cycles": 6,
+    "g": "f",
+    "lift_rms": 1.1008719636035533,
+    "ok": true,
+    "res": {
+     "Ux": 2.111563701e-06,
+     "Uy": 4.733841353e-06,
+     "k": 5.613553151e-05,
+     "omega": 2.167891064e-06,
+     "p": 0.003897708678
+    },
+    "run": 16,
+    "steps": 7738,
+    "yplus_max": 1.792748931
+   },
+   "1_f": {
+    "Cd": 1.7394361030838799,
+    "Cd_cycle_std": 0.11793791758373813,
+    "Cm": 1.0106085177007338,
+    "Cm_cycle_std": 0.07304677988721119,
+    "KC": 9.9,
+    "Re": 29300,
+    "cells": 18700,
+    "courant_max": 3.914177177,
+    "cycles": 12,
+    "g": "f",
+    "lift_rms": 1.7322750538438756,
+    "ok": true,
+    "res": {
+     "Ux": 2.663633097e-06,
+     "Uy": 1.689852111e-06,
+     "k": 0.0001244389823,
+     "omega": 3.717055906e-06,
+     "p": 0.003886947539
+    },
+    "run": 1,
+    "steps": 12802,
+    "yplus_max": 2.840914585
+   },
+   "21_f": {
+    "Cd": 1.4298276584464773,
+    "Cd_cycle_std": 0.06783829630227618,
+    "Cm": 1.2790866588877565,
+    "Cm_cycle_std": 0.13472989991323162,
+    "KC": 23.6,
+    "Re": 18800,
+    "cells": 18700,
+    "courant_max": 5.161652794,
+    "cycles": 6,
+    "g": "f",
+    "lift_rms": 0.8656328555243766,
+    "ok": true,
+    "res": {
+     "Ux": 1.194012904e-06,
+     "Uy": 1.979784039e-05,
+     "k": 4.319475765e-05,
+     "omega": 1.580847401e-06,
+     "p": 0.002095315841
+    },
+    "run": 21,
+    "steps": 12586,
+    "yplus_max": 1.655692809
+   },
+   "26_f": {
+    "Cd": 1.2795075817402852,
+    "Cd_cycle_std": 0.06247669345590921,
+    "Cm": 1.3914792149171402,
+    "Cm_cycle_std": 0.12156759192670445,
+    "KC": 35.6,
+    "Re": 20600,
+    "cells": 18700,
+    "courant_max": 5.164426822,
+    "cycles": 6,
+    "g": "f",
+    "lift_rms": 0.6692556253337175,
+    "ok": true,
+    "res": {
+     "Ux": 8.928429977e-07,
+     "Uy": 1.667148638e-05,
+     "k": 4.775635297e-05,
+     "omega": 1.350331047e-06,
+     "p": 0.001242097257
+    },
+    "run": 26,
+    "steps": 18986,
+    "yplus_max": 1.590075175
+   },
+   "2_f": {
+    "Cd": 1.4262965731074349,
+    "Cd_cycle_std": 0.1161203689117766,
+    "Cm": 1.440875138255447,
+    "Cm_cycle_std": 0.24373701024591482,
+    "KC": 8.2,
+    "Re": 23900,
+    "cells": 18700,
+    "courant_max": 3.43354,
+    "cycles": 12,
+    "g": "f",
+    "lift_rms": 1.6780611014172215,
+    "ok": true,
+    "res": {
+     "Ux": 1.477828833e-06,
+     "Uy": 1.707684589e-06,
+     "k": 3.043069911e-05,
+     "omega": 2.234498966e-06,
+     "p": 0.001578270218
+    },
+    "run": 2,
+    "steps": 12802,
+    "yplus_max": 2.47628202
+   },
+   "4_c": {
+    "Cd": 1.4624710216961876,
+    "Cd_cycle_std": 0.19291244647043793,
+    "Cm": 1.5459477115184748,
+    "Cm_cycle_std": 0.16526652194317298,
+    "KC": 6.7,
+    "Re": 19600,
+    "cells": 4536,
+    "courant_max": 1.294031267,
+    "cycles": 12,
+    "g": "c",
+    "lift_rms": 1.6907335455069479,
+    "ok": true,
+    "res": {
+     "Ux": 1.351068435e-06,
+     "Uy": 8.688057594e-06,
+     "k": 2.269314057e-05,
+     "omega": 2.53660068e-06,
+     "p": 0.001022105634
+    },
+    "run": 4,
+    "steps": 12802,
+    "yplus_max": 4.383090705
+   },
+   "4_f": {
+    "Cd": 1.3346021607346772,
+    "Cd_cycle_std": 0.1381726260057122,
+    "Cm": 1.584873845591752,
+    "Cm_cycle_std": 0.10705955043609645,
+    "KC": 6.7,
+    "Re": 19600,
+    "cells": 18700,
+    "courant_max": 2.760020518,
+    "cycles": 12,
+    "g": "f",
+    "lift_rms": 1.4924234867770605,
+    "ok": true,
+    "res": {
+     "Ux": 1.34544287e-06,
+     "Uy": 4.494731967e-06,
+     "k": 2.452422706e-05,
+     "omega": 1.398002202e-06,
+     "p": 0.001571139502
+    },
+    "run": 4,
+    "steps": 12802,
+    "yplus_max": 2.108760562
+   },
+   "4_m": {
+    "Cd": 1.3865601967418903,
+    "Cd_cycle_std": 0.2466114617066397,
+    "Cm": 1.5559896058484664,
+    "Cm_cycle_std": 0.1768094766501074,
+    "KC": 6.7,
+    "Re": 19600,
+    "cells": 9360,
+    "courant_max": 1.916434944,
+    "cycles": 12,
+    "g": "m",
+    "lift_rms": 1.494166656382674,
+    "ok": true,
+    "res": {
+     "Ux": 1.714498596e-06,
+     "Uy": 1.65090235e-05,
+     "k": 3.16949908e-05,
+     "omega": 1.901113065e-06,
+     "p": 0.001347335483
+    },
+    "run": 4,
+    "steps": 12802,
+    "yplus_max": 3.146706026
+   },
+   "5_f": {
+    "Cd": 1.1816916871784762,
+    "Cd_cycle_std": 0.06838218784223539,
+    "Cm": 1.6967783270925962,
+    "Cm_cycle_std": 0.10986496969730997,
+    "KC": 5.7,
+    "Re": 16900,
+    "cells": 18700,
+    "courant_max": 2.542513617,
+    "cycles": 12,
+    "g": "f",
+    "lift_rms": 1.2315444817420234,
+    "ok": true,
+    "res": {
+     "Ux": 1.662365728e-06,
+     "Uy": 2.070938097e-05,
+     "k": 1.354413313e-05,
+     "omega": 9.195349113e-07,
+     "p": 0.003232403985
+    },
+    "run": 5,
+    "steps": 12802,
+    "yplus_max": 2.02638147
+   },
+   "7_f": {
+    "Cd": 1.0740805288647983,
+    "Cd_cycle_std": 0.0461617220033688,
+    "Cm": 1.8033276634070838,
+    "Cm_cycle_std": 0.04051279932130712,
+    "KC": 4.3,
+    "Re": 12500,
+    "cells": 18700,
+    "courant_max": 2.042428277,
+    "cycles": 12,
+    "g": "f",
+    "lift_rms": 0.9903097308130394,
+    "ok": true,
+    "res": {
+     "Ux": 1.630948957e-06,
+     "Uy": 4.497504703e-06,
+     "k": 1.067031261e-05,
+     "omega": 4.738133779e-07,
+     "p": 0.00358540813
+    },
+    "run": 7,
+    "steps": 12802,
+    "yplus_max": 1.591031021
+   },
+   "8_f": {
+    "Cd": 0.9488341182814893,
+    "Cd_cycle_std": 0.04392665138796237,
+    "Cm": 1.8829756781185556,
+    "Cm_cycle_std": 0.02727321662586297,
+    "KC": 3.6,
+    "Re": 10600,
+    "cells": 18700,
+    "courant_max": 1.565534631,
+    "cycles": 12,
+    "g": "f",
+    "lift_rms": 0.7667433814593184,
+    "ok": true,
+    "res": {
+     "Ux": 1.817428346e-06,
+     "Uy": 6.134164461e-06,
+     "k": 1.15646051e-05,
+     "omega": 3.286190249e-07,
+     "p": 0.002437852077
+    },
+    "run": 8,
+    "steps": 12802,
+    "yplus_max": 1.380232867
+   },
+   "9_f": {
+    "Cd": 0.6454560536512405,
+    "Cd_cycle_std": 0.004279962760914205,
+    "Cm": 1.9786752641722045,
+    "Cm_cycle_std": 0.004692753621312956,
+    "KC": 2.7,
+    "Re": 8100,
+    "cells": 18700,
+    "courant_max": 0.9668812232,
+    "cycles": 12,
+    "g": "f",
+    "lift_rms": 0.36018262856490096,
+    "ok": true,
+    "res": {
+     "Ux": 1.581015069e-06,
+     "Uy": 3.148824603e-06,
+     "k": 6.842762699e-06,
+     "omega": 1.31382807e-07,
+     "p": 0.0007820161286
+    },
+    "run": 9,
+    "steps": 12802,
+    "yplus_max": 1.041948378
+   }
+  },
+  "solver_version": "OpenFOAM v2512"
+ },
+ "metrics": [
+  {
+   "name": "Drag coefficient, 11 runs",
+   "kind": "profile",
+   "points": 11,
+   "dropped": 0,
+   "rms": 0.25482381127074305,
+   "rms_pct": 20.25,
+   "scale": 1.258181818181818,
+   "scale_name": "mean measured value",
+   "note": "Three grids at Um T/D = 6.7: 4,536 cells 1.462, 9,360 cells 1.387, 18,700 cells 1.335. Cycle to cycle the drag coefficient varies by up to 0.25.",
+   "headline": true
+  },
+  {
+   "name": "Inertia coefficient, 11 runs",
+   "kind": "profile",
+   "points": 11,
+   "dropped": 0,
+   "rms": 0.22765489735563266,
+   "rms_pct": 15.51,
+   "scale": 1.468181818181818,
+   "scale_name": "mean measured value",
+   "note": "Three grids at Um T/D = 6.7: 4,536 cells 1.546, 9,360 cells 1.556, 18,700 cells 1.585"
+  },
+  {
+   "name": "Drag coefficient, Um T/D = 2.7",
+   "ours": 0.6454561,
+   "ref": 0.7,
+   "unit": "",
+   "error_pct": -7.79
+  },
+  {
+   "name": "Inertia coefficient, Um T/D = 2.7",
+   "ours": 1.978675,
+   "ref": 2.14,
+   "unit": "",
+   "error_pct": -7.54
+  },
+  {
+   "name": "Drag coefficient, Um T/D = 5.7",
+   "ours": 1.181692,
+   "ref": 1.0,
+   "unit": "",
+   "error_pct": 18.17
+  },
+  {
+   "name": "Inertia coefficient, Um T/D = 5.7",
+   "ours": 1.696778,
+   "ref": 1.88,
+   "unit": "",
+   "error_pct": -9.75
+  },
+  {
+   "name": "Drag coefficient, Um T/D = 9.9",
+   "ours": 1.739436,
+   "ref": 1.24,
+   "unit": "",
+   "error_pct": 40.28
+  },
+  {
+   "name": "Inertia coefficient, Um T/D = 9.9",
+   "ours": 1.010609,
+   "ref": 1.11,
+   "unit": "",
+   "error_pct": -8.95
+  },
+  {
+   "name": "Drag coefficient, Um T/D = 14.5",
+   "ours": 1.59218,
+   "ref": 1.98,
+   "unit": "",
+   "error_pct": -19.59
+  },
+  {
+   "name": "Inertia coefficient, Um T/D = 14.5",
+   "ours": 1.243387,
+   "ref": 0.7,
+   "unit": "",
+   "error_pct": 77.63
+  },
+  {
+   "name": "Drag coefficient, Um T/D = 35.6",
+   "ours": 1.279508,
+   "ref": 1.23,
+   "unit": "",
+   "error_pct": 4.03
+  },
+  {
+   "name": "Inertia coefficient, Um T/D = 35.6",
+   "ours": 1.391479,
+   "ref": 1.27,
+   "unit": "",
+   "error_pct": 9.57
+  }
+ ],
+ "panels": [
+  {
+   "title": "Drag coefficient",
+   "x": "Um T / D",
+   "y": "Cd",
+   "exp": [
+    {
+     "label": "Keulegan and Carpenter 1958",
+     "x": [
+      9.9,
+      8.2,
+      7.6,
+      6.7,
+      5.7,
+      5.2,
+      4.3,
+      3.6,
+      2.7,
+      10.8,
+      8.9,
+      6.8,
+      4.3,
+      3.4,
+      17.0,
+      14.5,
+      11.2,
+      7.8,
+      9.6,
+      29.0,
+      23.6,
+      18.2,
+      14.0,
+      10.6,
+      41.1,
+      35.6,
+      28.6,
+      23.3,
+      17.7
+     ],
+     "y": [
+      1.24,
+      1.14,
+      1.32,
+      1.13,
+      1.0,
+      0.91,
+      1.23,
+      1.01,
+      0.7,
+      1.69,
+      1.61,
+      1.36,
+      1.15,
+      1.12,
+      1.73,
+      1.98,
+      2.18,
+      1.89,
+      1.97,
+      1.3,
+      1.49,
+      1.73,
+      2.15,
+      2.21,
+      1.15,
+      1.23,
+      1.46,
+      1.52,
+      1.75
+     ]
+    }
+   ],
+   "sim": [
+    {
+     "label": "ours, SST",
+     "x": [
+      2.7,
+      3.6,
+      4.3,
+      5.7,
+      6.7,
+      8.2,
+      9.9,
+      10.8,
+      14.5,
+      23.6,
+      35.6
+     ],
+     "y": [
+      0.64546,
+      0.94883,
+      1.0741,
+      1.1817,
+      1.3346,
+      1.4263,
+      1.7394,
+      2.0371,
+      1.5922,
+      1.4298,
+      1.2795
+     ]
+    }
+   ],
+   "logx": true
+  },
+  {
+   "title": "Inertia coefficient",
+   "x": "Um T / D",
+   "y": "Cm",
+   "exp": [
+    {
+     "label": "Keulegan and Carpenter 1958",
+     "x": [
+      9.9,
+      8.2,
+      7.6,
+      6.7,
+      5.7,
+      5.2,
+      4.3,
+      3.6,
+      2.7,
+      10.8,
+      8.9,
+      6.8,
+      4.3,
+      3.4,
+      17.0,
+      14.5,
+      11.2,
+      7.8,
+      9.6,
+      29.0,
+      23.6,
+      18.2,
+      14.0,
+      10.6,
+      41.1,
+      35.6,
+      28.6,
+      23.3,
+      17.7
+     ],
+     "y": [
+      1.11,
+      1.44,
+      1.49,
+      1.7,
+      1.88,
+      1.95,
+      2.05,
+      2.1,
+      2.14,
+      0.74,
+      1.14,
+      1.71,
+      2.02,
+      2.06,
+      0.72,
+      0.7,
+      0.83,
+      1.5,
+      1.1,
+      1.02,
+      1.02,
+      0.85,
+      0.74,
+      0.87,
+      1.24,
+      1.27,
+      1.4,
+      1.26,
+      0.87
+     ]
+    }
+   ],
+   "sim": [
+    {
+     "label": "ours, SST",
+     "x": [
+      2.7,
+      3.6,
+      4.3,
+      5.7,
+      6.7,
+      8.2,
+      9.9,
+      10.8,
+      14.5,
+      23.6,
+      35.6
+     ],
+     "y": [
+      1.9787,
+      1.883,
+      1.8033,
+      1.6968,
+      1.5849,
+      1.4409,
+      1.0106,
+      0.7876,
+      1.2434,
+      1.2791,
+      1.3915
+     ]
+    }
+   ],
+   "logx": true
+  }
+ ],
+ "summary": "Drag coefficient within 20% and inertia coefficient within 16% of the measured values over 11 runs (RMS).",
+ "difference": "The solve is two-dimensional with a turbulence model in open water; the experiment's vortices are three-dimensional and its cylinder sits under a free surface. Runs with the same period parameter but other diameters differ in the experiment itself, as the plotted points show. Not established further."
+}

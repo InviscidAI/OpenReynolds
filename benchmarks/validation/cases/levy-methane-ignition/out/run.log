@@ -1,0 +1,12 @@
+/w/case/build.py:30: RuntimeWarning: divide by zero encountered in divide
+  g = np.diff(p) / np.diff(t); i = int(np.argmax(g)); tm, pm = .5 * (t[i] + t[i + 1]), .5 * (p[i] + p[i + 1])
+/w/case/build.py:30: RuntimeWarning: divide by zero encountered in divide
+  g = np.diff(p) / np.diff(t); i = int(np.argmax(g)); tm, pm = .5 * (t[i] + t[i + 1]), .5 * (p[i] + p[i + 1])
+/w/case/build.py:30: RuntimeWarning: divide by zero encountered in divide
+  g = np.diff(p) / np.diff(t); i = int(np.argmax(g)); tm, pm = .5 * (t[i] + t[i + 1]), .5 * (p[i] + p[i + 1])
+/w/case/build.py:30: RuntimeWarning: divide by zero encountered in divide
+  g = np.diff(p) / np.diff(t); i = int(np.argmax(g)); tm, pm = .5 * (t[i] + t[i + 1]), .5 * (p[i] + p[i + 1])
+/w/case/build.py:30: RuntimeWarning: divide by zero encountered in divide
+  g = np.diff(p) / np.diff(t); i = int(np.argmax(g)); tm, pm = .5 * (t[i] + t[i + 1]), .5 * (p[i] + p[i + 1])
+/w/case/build.py:30: RuntimeWarning: divide by zero encountered in divide
+  g = np.diff(p) / np.diff(t); i = int(np.argmax(g)); tm, pm = .5 * (t[i] + t[i + 1]), .5 * (p[i] + p[i + 1])

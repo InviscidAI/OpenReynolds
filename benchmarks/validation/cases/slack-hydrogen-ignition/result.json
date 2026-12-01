@@ -1,0 +1,205 @@
+{
+ "case": {
+  "slug": "slack-hydrogen-ignition",
+  "title": "Hydrogen ignition in air at 2 atm",
+  "family": "Combustion and fire",
+  "kind": "experiment",
+  "paper": {
+   "authors": "Slack, M. W.",
+   "year": 1977,
+   "title": "Rate coefficient for H + O2 + M = HO2 + M evaluated from shock tube measurements of induction times",
+   "journal": "Combustion and Flame 28, 241-249",
+   "doi": "10.1016/0010-2180(77)90031-1"
+  },
+  "reference": {
+   "url": "https://github.com/pr-omethe-us/ChemKED-database/tree/master/hydrogen/Slack_1977",
+   "how": "The 16 measured ignition delays at 2 atm as tabulated in the ChemKED database, which converted them from the ReSpecTh files of ELTE Budapest, with a relative standard deviation of 17 percent estimated there from the scatter. The database defines the delay by the steepest rise of OH; ours is the steepest rise of pressure.",
+   "primary_read": false,
+   "retrieved": "2026-12-01"
+  },
+  "conditions": {
+   "Mixture": "stoichiometric hydrogen and air",
+   "Temperature": "984 to 1,184 K",
+   "Pressure": "2 atm",
+   "Reactor": "adiabatic, constant volume"
+  },
+  "solver": "chemFoam",
+  "model": "Marinov 1995 hydrogen mechanism (10 species, 27 reactions), as shipped with OpenFOAM",
+  "what": "Time to ignition of hydrogen in air across the extended second explosion limit."
+ },
+ "run": {
+  "wall_s": 34,
+  "cores": 2,
+  "where": "modal",
+  "image": "ghcr.io/inviscidai/reynolds-workspace:2512",
+  "rc": 0
+ },
+ "meta": {
+  "reactions": 27,
+  "reactors": 40,
+  "refinement_max_change_pct": 0.1691782189483737,
+  "solver_version": "OpenFOAM v2512",
+  "species": 10
+ },
+ "metrics": [
+  {
+   "name": "Ignition delay, 16 shocks",
+   "kind": "profile",
+   "points": 16,
+   "dropped": 0,
+   "rms": 0.366528121433069,
+   "rms_pct": 36.65,
+   "scale": 1.0,
+   "scale_name": "unit of the natural logarithm, so 10 percent here is a 10 percent ratio",
+   "note": "Every fourth reactor repeated with four times the steps and a hundredfold tighter tolerance: largest change 0.17 percent.",
+   "headline": true
+  },
+  {
+   "name": "Geometric mean of computed over measured delay",
+   "ours": 1.0740837542127613,
+   "ref": 1.0,
+   "unit": "",
+   "error_pct": 7.41
+  },
+  {
+   "name": "Ignition delay from 1024 to 1184 K",
+   "kind": "profile",
+   "points": 10,
+   "dropped": 0,
+   "rms": 0.13102983862990214,
+   "rms_pct": 13.1,
+   "scale": 1.0,
+   "scale_name": "unit of the natural logarithm",
+   "note": "Geometric mean ratio 1.01"
+  },
+  {
+   "name": "Ignition delay from 984 to 1013 K",
+   "kind": "profile",
+   "points": 6,
+   "dropped": 0,
+   "rms": 0.5741366902730701,
+   "rms_pct": 57.41,
+   "scale": 1.0,
+   "scale_name": "unit of the natural logarithm",
+   "note": "Geometric mean ratio 1.18"
+  }
+ ],
+ "panels": [
+  {
+   "title": "Hydrogen ignition in air, 2 atm",
+   "x": "1000/T (1/K)",
+   "y": "ignition delay (microseconds)",
+   "exp": [
+    {
+     "label": "Slack 1977",
+     "x": [
+      1.0163,
+      1.0081,
+      1.007,
+      1.007,
+      0.99602,
+      0.98717,
+      0.97656,
+      0.97276,
+      0.96993,
+      0.95694,
+      0.94429,
+      0.92937,
+      0.90744,
+      0.87489,
+      0.85543,
+      0.84459
+     ],
+     "y": [
+      637.9,
+      421.9,
+      308.4,
+      492.0,
+      361.4,
+      281.3,
+      124.0,
+      146.3,
+      118.2,
+      81.4,
+      58.7,
+      48.5,
+      36.6,
+      27.3,
+      21.2,
+      22.3
+     ],
+     "err": [
+      108.4,
+      71.72,
+      52.43,
+      83.64,
+      61.44,
+      47.82,
+      21.08,
+      24.87,
+      20.09,
+      13.84,
+      9.979,
+      8.245,
+      6.222,
+      4.641,
+      3.604,
+      3.791
+     ]
+    }
+   ],
+   "sim": [
+    {
+     "label": "ours, chemFoam",
+     "x": [
+      0.83333,
+      0.84345,
+      0.85358,
+      0.8637,
+      0.87382,
+      0.88394,
+      0.89406,
+      0.90418,
+      0.9143,
+      0.92443,
+      0.93455,
+      0.94467,
+      0.95479,
+      0.96491,
+      0.97503,
+      0.98516,
+      0.99528,
+      1.0054,
+      1.0155,
+      1.0256
+     ],
+     "y": [
+      20.641,
+      22.452,
+      24.483,
+      26.78,
+      29.406,
+      32.396,
+      35.843,
+      39.842,
+      44.598,
+      50.316,
+      57.302,
+      66.109,
+      77.565,
+      93.147,
+      115.81,
+      152.51,
+      224.62,
+      445.82,
+      1631.4,
+      4590.8
+     ]
+    }
+   ],
+   "logy": true
+  }
+ ],
+ "summary": "Computed ignition delays are on average 1.07 times the 16 measured ones, with an RMS scatter of 37 percent against a 17 percent standard deviation of the measurements.",
+ "difference": "The integration error is at most 0.2 percent, so the difference is the mechanism and the idealised adiabatic constant-volume reactor. The delay rises steeply below 1,020 K, where a few kelvin change it by a factor. Their shares were not established."
+}

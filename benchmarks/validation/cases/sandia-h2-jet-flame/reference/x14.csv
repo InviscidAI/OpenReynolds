@@ -1,0 +1,14 @@
+# Sandia H2/He flames, release 2.0 (Barlow 2003), undiluted H2 flame, Favre averages, he0x14.fav (radial profile at x = 168.75 mm); mass fractions
+# fuel tube bore 3.75 mm, visible flame length L = 675 mm (180 d), 296 m/s, coflow 1 m/s; scalar accuracy 3 to 4 percent, temperature 3 percent
+r_mm,Z,T,YO2,YH2,YH2O
+0,0.1082,1486,1.24E-02,8.38E-02,2.45E-01
+3,0.1072,1492,9.07E-03,8.24E-02,2.49E-01
+6,0.0974,1555,7.28E-03,7.20E-02,2.48E-01
+9,0.0883,1653,4.23E-03,6.23E-02,2.50E-01
+12,0.0718,1782,5.19E-03,4.54E-02,2.48E-01
+15,0.0548,1860,1.78E-02,2.96E-02,2.36E-01
+18,0.0386,1846,4.17E-02,1.60E-02,2.11E-01
+21,0.0222,1517,9.56E-02,5.87E-03,1.51E-01
+24,0.0117,1151,1.47E-01,1.62E-03,9.60E-02
+27,0.0062,802,1.83E-01,4.04E-04,5.75E-02
+30,0.0034,576,2.04E-01,9.66E-05,3.50E-02

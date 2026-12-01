@@ -26,18 +26,35 @@ The measured data in each `reference/` is its authors', not ours, and is not cov
 repository's licence: `case.json` names the paper and the collection it was read from, and
 that collection's terms apply (the ERCOFTAC Classic Collection, for one, is CC BY-NC-SA 4.0).
 
-72 experiments from 70 publications.
+88 experiments from 86 publications.
 
 | Physics | Experiments | Median difference | Within 10% | Within 15% |
 |---|---|---|---|---|
+| Acoustics | 7 | 7.7% | 5 | 5 |
 | Aerodynamics, wind and porous media | 10 | 4.9% | 8 | 9 |
+| Combustion and fire | 4 | 34.5% | 0 | 1 |
 | Compressible flow | 9 | 8.4% | 7 | 7 |
 | Free surface and multiphase | 10 | 9.9% | 5 | 7 |
 | Heat transfer and buoyancy | 9 | 6.1% | 5 | 7 |
 | Internal, transitional and free-shear flow | 10 | 14.5% | 2 | 6 |
 | Laminar flow, wakes and pipes | 13 | 5.3% | 10 | 13 |
+| Moving bodies and vibration | 2 | 14.7% | 1 | 1 |
+| Particles, porous media and complex fluids | 2 | 0.8% | 2 | 2 |
+| Rotating machinery | 1 | 2.4% | 1 | 1 |
 | Turbulent boundary layers and separation | 11 | 3.8% | 10 | 11 |
-| **All** | 72 | 7.0% | 47 | 60 |
+| **All** | 88 | 7.5% | 56 | 70 |
+
+## Acoustics
+
+| Case | Paper | Quantity | Difference | Solved with |
+|---|---|---|---|---|
+| [Water hammer](cases/bergant-water-hammer/) | Bergant (2001) | Head at the middle of 17 half waves | 1.9% rms | sonicLiquidFoam, Laminar, axisymmetric, barotropic liquid |
+| [Expansion-chamber mufflers](cases/davis-expansion-chamber/) | Davis (1954) | Attenuation, all seven mufflers | 7.7% rms | Axisymmetric Helmholtz finite elements (P2, scipy sparse direct), Linear, lossless |
+| [Sound on a rigid sphere](cases/duda-martens-sphere/) | Duda (1997) | Response at four angles | 4.9% rms | Axisymmetric Helmholtz finite elements (P2, PML, scipy sparse direct), Linear, lossless, rigid sphere |
+| [Open end of an organ pipe](cases/hruska-open-pipe/) | Hruska (2021) | Reflection coefficient, twelve harmonics | 6.3% rms | Axisymmetric Helmholtz finite elements (P2, PML, scipy sparse direct), Linear, lossless, no mean flow |
+| [Tandem cylinder tone](cases/hutcheson-tandem-cylinders/) | Hutcheson (2014) | Strouhal number at six spacings | 38.9% rms | pimpleFoam, k-omega SST (2D URANS) |
+| [Cavity tones, length to depth 2](cases/rossiter-cavity/) | Rossiter (1964) | Dominant frequency, seven Mach numbers, relative difference | 8.2% rms | rhoPimpleFoam, k-omega SST (2D URANS, wall functions) |
+| [Sonic-crystal noise barrier](cases/sanchez-dehesa-sonic-crystal/) | Sanchez-Dehesa (2011) | Power transmittance, 4 cm cylinders | 17.2% rms | 2D Helmholtz finite elements (P2, PML, scipy sparse direct), Linear, lossless, plane incident wave, infinitely long cylinders |
 
 ## Aerodynamics, wind and porous media
 
@@ -53,6 +70,15 @@ that collection's terms apply (the ERCOFTAC Classic Collection, for one, is CC B
 | [Wind over isolated two-dimensional valleys](cases/rusval-valley/) | Khurshudyan (1990) | Mean speed, all stations of the three valleys | 3.6% rms | simpleFoam, k-omega SST with rough-wall functions for the fitted roughness length |
 | [S809 wind-turbine airfoil, Re 1 million, Ohio State tunnel](cases/s809-osu/) | Reuss Ramsay (1995) | Drag coefficient, 4.1 degrees | -12.9% | simpleFoam, k-omega SST with the gamma-Re-theta transition equations (kOmegaSSTLM) |
 | [SD7037 airfoil, Re 300,000, UIUC tunnel](cases/sd7037-uiuc/) | Selig (1995) | Drag coefficient, 4 degrees | +7.4% | simpleFoam, k-omega SST with the gamma-Re-theta transition equations (kOmegaSSTLM) |
+
+## Combustion and fire
+
+| Case | Paper | Quantity | Difference | Solved with |
+|---|---|---|---|---|
+| [Methane ignition behind reflected shocks](cases/levy-methane-ignition/) | Levy (2006) | Ignition delay, all 94 shocks | 39.5% rms | chemFoam, GRI-Mech 3.0 (53 species, 325 reactions), as shipped with OpenFOAM |
+| [Hydrogen jet flame in air](cases/sandia-h2-jet-flame/) | Barlow (1994) | Centreline temperature | 32.5% rms | reactingFoam, local time stepping, k-epsilon (C1 = 1.6), eddy dissipation concept, Marinov 1995 hydrogen mechanism (27 reactions) as shipped with OpenFOAM |
+| [Hydrogen ignition in air at 2 atm](cases/slack-hydrogen-ignition/) | Slack (1977) | Ignition delay, 16 shocks | 36.6% rms | chemFoam, Marinov 1995 hydrogen mechanism (10 species, 27 reactions), as shipped with OpenFOAM |
+| [Fire in a room with an open door](cases/steckler-compartment-fire/) | Steckler (1982) | Doorway velocity on the centreline | 10.4% rms | buoyantPimpleFoam, Buoyancy-extended k-epsilon, volumetric heat source, no radiation transport, averaged over the last 40 of 120 s |
 
 ## Compressible flow
 
@@ -129,6 +155,26 @@ that collection's terms apply (the ERCOFTAC Classic Collection, for one, is CC B
 | [Laminar flow through a square S-duct, Re 790](cases/taylor-s-duct/) | Taylor (1982) | Streamwise velocity, station 4 (9 degrees into the second bend) | 9.4% rms | simpleFoam, laminar, steady |
 | [Laminar flow round a 90 degree square bend, Re 790](cases/taylor-square-bend/) | Taylor (1981) | Streamwise velocity, 60 degrees | 8.5% rms | simpleFoam, laminar, steady |
 | [Drag of a circular cylinder, Re 4 to 162](cases/wieselsberger-cylinder-drag/) | Wieselsberger (1922) | Drag coefficient relative to each measured point, Re 4.1 to 162 | 7.2% rms | simpleFoam and pimpleFoam, laminar, two-dimensional |
+
+## Moving bodies and vibration
+
+| Case | Paper | Quantity | Difference | Solved with |
+|---|---|---|---|---|
+| [Plates tumbling and fluttering down through water](cases/andersen-falling-plates/) | Andersen (2005) | Nine mean speeds and rotation rates, three plates | 9.2% rms | pimpleFoam with a coded rigid-body mesh motion, laminar, two-dimensional |
+| [Cylinder in an oscillating current](cases/keulegan-carpenter-cylinder/) | Keulegan (1958) | Drag coefficient, 11 runs | 20.2% rms | pimpleFoam with a moving mesh, k-omega SST resolved to the wall, two-dimensional |
+
+## Particles, porous media and complex fluids
+
+| Case | Paper | Quantity | Difference | Solved with |
+|---|---|---|---|---|
+| [Mercury in a capillary across a magnetic field](cases/hartmann-lazarus-mercury/) | Hartmann (1937) | Pressure drop, 65 points | 0.5% rms | mhdFoam, Laminar, fully developed, insulating wall |
+| [Sphere settling in a box of silicone oil](cases/ten-cate-settling-sphere/) | ten Cate (2002) | Maximum settling speed, four oils | 1.0% rms | simpleFoam, Laminar, steady in the sphere's frame at mid height, drag balanced against the submerged weight |
+
+## Rotating machinery
+
+| Case | Paper | Quantity | Difference | Solved with |
+|---|---|---|---|---|
+| [Torque of a disk revolving in still air](cases/theodorsen-revolving-disk/) | Theodorsen (1944) | Torque coefficient, turbulent, Re above 700,000 | 2.4% rms | simpleFoam, laminar, and k-omega SST resolved to the wall; axisymmetric wedge with swirl |
 
 ## Turbulent boundary layers and separation
 

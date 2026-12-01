@@ -1,0 +1,473 @@
+{
+ "case": {
+  "slug": "hartmann-lazarus-mercury",
+  "title": "Mercury in a capillary across a magnetic field",
+  "family": "Particles, porous media and complex fluids",
+  "kind": "experiment",
+  "paper": {
+   "authors": "Hartmann, J. and Lazarus, F.",
+   "year": 1937,
+   "title": "Hg-Dynamics II: Experimental Investigations on the Flow of Mercury in a Homogeneous Magnetic Field",
+   "journal": "Det Kgl. Danske Videnskabernes Selskab, Mathematisk-fysiske Meddelelser XV, 7",
+   "doi": ""
+  },
+  "reference": {
+   "url": "https://gymarkiv.sdu.dk/MFM/kdvs/mfm%2010-19/mfm-15-7.pdf",
+   "how": "Figure 9 (glass tube K 11), the five runs that stay laminar at every field, 65 points; circle centres located on the 600 dpi page image, reading error about 0.05 cm of mercury. Tube dimensions from table II. The flow was measured with a nozzle whose independent check was good to about 0.5 percent. The authors' own zero-field data give a kinematic viscosity of 113e-5 stokes in this tube against the accepted 117e-5, a 3.5 percent difference they leave standing.",
+   "primary_read": true,
+   "retrieved": "2026-12-01"
+  },
+  "conditions": {
+   "Bore": "0.689 mm",
+   "Reynolds number (radius)": "300 to 900",
+   "Hartmann number (radius)": "0 to 10.35",
+   "Wall": "glass, insulating",
+   "Mercury": "20 C, the paper's viscosity 117e-5 stokes and z0 = 0.0250 r H"
+  },
+  "solver": "mhdFoam",
+  "model": "Laminar, fully developed, insulating wall",
+  "what": "Pressure drop of mercury in a capillary as the transverse magnetic field rises to 12 kG."
+ },
+ "run": {
+  "wall_s": 898,
+  "cores": 8,
+  "where": "modal",
+  "image": "ghcr.io/inviscidai/reynolds-workspace:2512",
+  "rc": 0
+ },
+ "meta": {
+  "cells": 1280,
+  "mesh_ok": true,
+  "residuals": {
+   "Bx": 2.397334256e-10,
+   "By": 4.194773424e-05,
+   "Bz": 3.635553676e-16,
+   "Ux": 1.232643479e-07,
+   "Uy": 1.891759786e-07,
+   "Uz": 1.668908524e-14,
+   "p": 6.319351365e-14,
+   "pB": 4.101691526e-07
+  },
+  "solver_version": "OpenFOAM v2512"
+ },
+ "metrics": [
+  {
+   "name": "Pressure drop, 65 points",
+   "kind": "profile",
+   "points": 65,
+   "dropped": 0,
+   "rms": 0.06534810138783978,
+   "rms_pct": 0.53,
+   "scale": 12.41,
+   "scale_name": "measured range of pressure drop",
+   "note": "Ratio of pressure drop at 12 kG to Poiseuille's on three grids: 180 cells 2.1236, 500 cells 2.1273, 1,280 cells 2.1287",
+   "headline": true
+  },
+  {
+   "name": "Mean of computed over measured pressure drop",
+   "ours": 1.007344265809406,
+   "ref": 1.0,
+   "unit": "",
+   "error_pct": 0.73
+  },
+  {
+   "name": "Rise in pressure drop from 0 to 12 kG, R = 900",
+   "ours": 2.123834666283543,
+   "ref": 2.1644444444444444,
+   "unit": "ratio",
+   "error_pct": -1.88
+  },
+  {
+   "name": "Rise in pressure drop from 0 to 12 kG, R = 300",
+   "ours": 2.123834666283543,
+   "ref": 2.1545454545454543,
+   "unit": "ratio",
+   "error_pct": -1.43
+  }
+ ],
+ "panels": [
+  {
+   "title": "Mercury pressure drop against field",
+   "x": "field (kG)",
+   "y": "pressure drop (cm Hg)",
+   "exp": [
+    {
+     "label": "measured, R = 900",
+     "x": [
+      0.0,
+      1.0,
+      2.0,
+      3.0,
+      4.0,
+      5.0,
+      6.0,
+      7.0,
+      8.0,
+      9.0,
+      10.0,
+      11.0,
+      12.0
+     ],
+     "y": [
+      6.75,
+      6.93,
+      7.25,
+      7.79,
+      8.39,
+      9.06,
+      9.69,
+      10.48,
+      11.22,
+      12.04,
+      12.89,
+      13.81,
+      14.61
+     ]
+    },
+    {
+     "label": "measured, R = 600",
+     "x": [
+      0.0,
+      1.0,
+      2.0,
+      3.0,
+      4.0,
+      5.0,
+      6.0,
+      7.0,
+      8.0,
+      9.0,
+      10.0,
+      11.0,
+      12.0
+     ],
+     "y": [
+      4.48,
+      4.6,
+      4.85,
+      5.19,
+      5.53,
+      6.03,
+      6.4,
+      6.96,
+      7.44,
+      7.95,
+      8.53,
+      9.12,
+      9.71
+     ]
+    },
+    {
+     "label": "measured, R = 300",
+     "x": [
+      0.0,
+      1.0,
+      2.0,
+      3.0,
+      4.0,
+      5.0,
+      6.0,
+      7.0,
+      8.0,
+      9.0,
+      10.0,
+      11.0,
+      12.0
+     ],
+     "y": [
+      2.2,
+      2.26,
+      2.38,
+      2.55,
+      2.74,
+      2.94,
+      3.17,
+      3.46,
+      3.64,
+      4.0,
+      4.17,
+      4.51,
+      4.74
+     ]
+    }
+   ],
+   "sim": [
+    {
+     "label": "ours, R = 900",
+     "x": [
+      0.0,
+      1.0,
+      2.0,
+      3.0,
+      4.0,
+      5.0,
+      6.0,
+      7.0,
+      8.0,
+      9.0,
+      10.0,
+      11.0,
+      12.0
+     ],
+     "y": [
+      6.8713,
+      6.9755,
+      7.2751,
+      7.7365,
+      8.3197,
+      8.9886,
+      9.716,
+      10.483,
+      11.277,
+      12.089,
+      12.915,
+      13.751,
+      14.593
+     ]
+    },
+    {
+     "label": "ours, R = 600",
+     "x": [
+      0.0,
+      1.0,
+      2.0,
+      3.0,
+      4.0,
+      5.0,
+      6.0,
+      7.0,
+      8.0,
+      9.0,
+      10.0,
+      11.0,
+      12.0
+     ],
+     "y": [
+      4.5809,
+      4.6504,
+      4.85,
+      5.1577,
+      5.5465,
+      5.9924,
+      6.4773,
+      6.9886,
+      7.5178,
+      8.0595,
+      8.6101,
+      9.1672,
+      9.729
+     ]
+    },
+    {
+     "label": "ours, R = 300",
+     "x": [
+      0.0,
+      1.0,
+      2.0,
+      3.0,
+      4.0,
+      5.0,
+      6.0,
+      7.0,
+      8.0,
+      9.0,
+      10.0,
+      11.0,
+      12.0
+     ],
+     "y": [
+      2.2904,
+      2.3252,
+      2.425,
+      2.5788,
+      2.7732,
+      2.9962,
+      3.2387,
+      3.4943,
+      3.7589,
+      4.0298,
+      4.3051,
+      4.5836,
+      4.8645
+     ]
+    }
+   ]
+  },
+  {
+   "title": "Rise over the zero-field drop",
+   "x": "field (kG)",
+   "y": "h / h at zero field",
+   "exp": [
+    {
+     "label": "measured, R = 900",
+     "x": [
+      0.0,
+      1.0,
+      2.0,
+      3.0,
+      4.0,
+      5.0,
+      6.0,
+      7.0,
+      8.0,
+      9.0,
+      10.0,
+      11.0,
+      12.0
+     ],
+     "y": [
+      1.0,
+      1.0267,
+      1.0741,
+      1.1541,
+      1.243,
+      1.3422,
+      1.4356,
+      1.5526,
+      1.6622,
+      1.7837,
+      1.9096,
+      2.0459,
+      2.1644
+     ]
+    },
+    {
+     "label": "measured, R = 750",
+     "x": [
+      0.0,
+      1.0,
+      2.0,
+      3.0,
+      4.0,
+      5.0,
+      6.0,
+      7.0,
+      8.0,
+      9.0,
+      10.0,
+      11.0,
+      12.0
+     ],
+     "y": [
+      1.0,
+      1.0194,
+      1.0654,
+      1.1413,
+      1.2367,
+      1.3304,
+      1.424,
+      1.5406,
+      1.6731,
+      1.7756,
+      1.9046,
+      2.0265,
+      2.1855
+     ]
+    },
+    {
+     "label": "measured, R = 600",
+     "x": [
+      0.0,
+      1.0,
+      2.0,
+      3.0,
+      4.0,
+      5.0,
+      6.0,
+      7.0,
+      8.0,
+      9.0,
+      10.0,
+      11.0,
+      12.0
+     ],
+     "y": [
+      1.0,
+      1.0268,
+      1.0826,
+      1.1585,
+      1.2344,
+      1.346,
+      1.4286,
+      1.5536,
+      1.6607,
+      1.7746,
+      1.904,
+      2.0357,
+      2.1674
+     ]
+    },
+    {
+     "label": "measured, R = 450",
+     "x": [
+      0.0,
+      1.0,
+      2.0,
+      3.0,
+      4.0,
+      5.0,
+      6.0,
+      7.0,
+      8.0,
+      9.0,
+      10.0,
+      11.0,
+      12.0
+     ],
+     "y": [
+      1.0,
+      1.0207,
+      1.071,
+      1.142,
+      1.2249,
+      1.3195,
+      1.432,
+      1.5444,
+      1.6243,
+      1.7722,
+      1.8994,
+      2.0178,
+      2.1361
+     ]
+    }
+   ],
+   "sim": [
+    {
+     "label": "ours, mhdFoam",
+     "x": [
+      0.0,
+      1.0,
+      2.0,
+      3.0,
+      4.0,
+      5.0,
+      6.0,
+      7.0,
+      8.0,
+      9.0,
+      10.0,
+      11.0,
+      12.0
+     ],
+     "y": [
+      1.0,
+      1.0152,
+      1.0588,
+      1.1259,
+      1.2108,
+      1.3081,
+      1.414,
+      1.5256,
+      1.6411,
+      1.7594,
+      1.8796,
+      2.0012,
+      2.1238
+     ]
+    }
+   ]
+  }
+ ],
+ "summary": "Computed pressure drops differ from the 65 measured ones by 0.5 percent of their range (RMS), and the field raises the drop by a factor 2.12 at 12 kG against 2.16 and 2.15 measured.",
+ "difference": "The grid is converged to about 0.2 percent. The absolute drops are 0.7 percent above the measured ones on average, inside the 3.5 percent by which the authors' own zero-field data in this tube miss the accepted viscosity of mercury. The rest was not established."
+}

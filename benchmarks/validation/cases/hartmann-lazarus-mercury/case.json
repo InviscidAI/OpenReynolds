@@ -1,0 +1,23 @@
+{
+  "slug": "hartmann-lazarus-mercury",
+  "title": "Mercury in a capillary across a magnetic field",
+  "family": "Particles, porous media and complex fluids",
+  "kind": "experiment",
+  "paper": {
+    "authors": "Hartmann, J. and Lazarus, F.",
+    "year": 1937,
+    "title": "Hg-Dynamics II: Experimental Investigations on the Flow of Mercury in a Homogeneous Magnetic Field",
+    "journal": "Det Kgl. Danske Videnskabernes Selskab, Mathematisk-fysiske Meddelelser XV, 7",
+    "doi": ""
+  },
+  "reference": {
+    "url": "https://gymarkiv.sdu.dk/MFM/kdvs/mfm%2010-19/mfm-15-7.pdf",
+    "how": "Figure 9 (glass tube K 11), the five runs that stay laminar at every field, 65 points; circle centres located on the 600 dpi page image, reading error about 0.05 cm of mercury. Tube dimensions from table II. The flow was measured with a nozzle whose independent check was good to about 0.5 percent. The authors' own zero-field data give a kinematic viscosity of 113e-5 stokes in this tube against the accepted 117e-5, a 3.5 percent difference they leave standing.",
+    "primary_read": true,
+    "retrieved": "2026-12-01"
+  },
+  "conditions": {"Bore": "0.689 mm", "Reynolds number (radius)": "300 to 900", "Hartmann number (radius)": "0 to 10.35", "Wall": "glass, insulating", "Mercury": "20 C, the paper's viscosity 117e-5 stokes and z0 = 0.0250 r H"},
+  "solver": "mhdFoam",
+  "model": "Laminar, fully developed, insulating wall",
+  "what": "Pressure drop of mercury in a capillary as the transverse magnetic field rises to 12 kG."
+}

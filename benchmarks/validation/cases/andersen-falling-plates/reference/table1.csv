@@ -1,0 +1,5 @@
+# Andersen et al. 2005, Table 1: plate averages (cm/s, rad/s) with the stated spread; |vx| and |omega| for beta = 1/14
+h_cm,inv_beta,vx,dvx,vy,dvy,omega,domega
+0.162,5,14.2,0.1,-8.1,0.3,25.5,0.3
+0.081,8,15.9,0.3,-11.5,0.5,14.5,0.3
+0.081,14,19.8,0.3,-9.0,0.2,6.8,0.1

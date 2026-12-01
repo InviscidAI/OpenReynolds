@@ -1,0 +1,21 @@
+# Bergant, Simpson & Vitkovsky 2001, figure 2(a), measured head at the valve, V0 = 0.10 m/s (Re 1870), t = 0 at the start of valve closure
+# read by eye from a 7x enlargement of the figure (1 source pixel = 4.3 ms, 0.3 m)
+# times at which the head passes the static 32 m; reading error 3 ms
+n,t_s
+1,0.0670
+2,0.1246
+3,0.1811
+4,0.2412
+5,0.2983
+6,0.3553
+7,0.4117
+8,0.4688
+9,0.5295
+10,0.5847
+11,0.6405
+12,0.6994
+13,0.7590
+14,0.8148
+15,0.8762
+16,0.9295
+17,0.9927

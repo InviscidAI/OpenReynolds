@@ -1,0 +1,7 @@
+{
+ "cells": 19200,
+ "joukowsky_rise_m": 13.445463812436289,
+ "mesh_ok": false,
+ "nu": 1.181818181818182e-06,
+ "solver_version": "OpenFOAM v2512"
+}

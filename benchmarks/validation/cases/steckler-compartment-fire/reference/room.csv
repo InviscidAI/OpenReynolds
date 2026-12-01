@@ -1,0 +1,20 @@
+# Steckler, Quintiere and Rinkinen 1982 (NBSIR 82-2520), table B-8, test 14: 6/6 door (0.74 x 1.83 m), 62.9 kW, burner at the centre of the room (location A)
+# z = 0.057 + 0.114 k m above the floor (figure B-1)
+# aspirated thermocouples 0.305 m from the two walls in a front corner; stated limits of error +1/-3 C
+z_m,T_C
+0.057,44.2
+0.171,44.34
+0.285,45.7
+0.399,46.75
+0.513,48.99
+0.627,51.77
+0.741,56.6
+0.855,66.22
+0.969,95.27
+1.083,122.82
+1.197,127.28
+1.311,128.37
+1.425,128.8
+1.539,128.77
+1.653,129.19
+1.767,129.68

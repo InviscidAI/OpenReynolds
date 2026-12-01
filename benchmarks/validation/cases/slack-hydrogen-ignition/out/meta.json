@@ -1,0 +1,7 @@
+{
+ "reactions": 27,
+ "reactors": 40,
+ "refinement_max_change_pct": 0.1691782189483737,
+ "solver_version": "OpenFOAM v2512",
+ "species": 10
+}

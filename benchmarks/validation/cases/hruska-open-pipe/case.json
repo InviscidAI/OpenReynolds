@@ -1,0 +1,23 @@
+{
+  "slug": "hruska-open-pipe",
+  "title": "Open end of an organ pipe",
+  "family": "Acoustics",
+  "kind": "experiment",
+  "paper": {
+    "authors": "Hruska, V. and Dlask, P.",
+    "year": 2021,
+    "title": "Revisiting the Open-End Reflection Coefficient and Turbulent Losses in an Organ Pipe with Low Mach Number Flow",
+    "journal": "Archives of Acoustics 46(2), 197-204",
+    "doi": "10.24425/aoa.2021.136575"
+  },
+  "reference": {
+    "url": "https://czasopisma.pan.pl/Content/119917",
+    "how": "Measured reflection coefficient and end correction of figure 7 at the pipe's first twelve harmonics, taken as marker centres in the vector drawing of the journal PDF. The pipe is rectangular; the authors use the radius of the circle of equal area, 28 mm, and a 7 mm wall, and so does the calculation. The authors say the third harmonic's reflection coefficient, above one, is a measurement error; it is left in the comparison. The sound speed is not given and is taken as 343 m/s.",
+    "primary_read": true,
+    "retrieved": "2026-12-01"
+  },
+  "conditions": {"Pipe": "equal-area radius 28 mm, wall 7 mm", "ka": "0.11 to 1.3 (210 to 2520 Hz)", "Mean flow Mach number": "0.005, solved at rest", "Wall": "rigid"},
+  "solver": "Axisymmetric Helmholtz finite elements (P2, PML, scipy sparse direct)",
+  "model": "Linear, lossless, no mean flow",
+  "what": "Reflection coefficient and end correction of an open pipe against frequency."
+}

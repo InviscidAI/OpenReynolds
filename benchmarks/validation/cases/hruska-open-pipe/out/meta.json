@@ -1,0 +1,5 @@
+{
+ "cells": 9994,
+ "solver_version": "scipy sparse LU, gmsh P2 triangles",
+ "thin_wall_end_correction_60Hz": 0.6145883240056614
+}

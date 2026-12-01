@@ -1,0 +1,21 @@
+# Bergant, Simpson & Vitkovsky 2001, figure 2(a), measured head at the valve, V0 = 0.10 m/s (Re 1870), t = 0 at the start of valve closure
+# read by eye from a 7x enlargement of the figure (1 source pixel = 4.3 ms, 0.3 m)
+# middle of each half wave, averaging the ripple by eye; reading error 0.3 m, 4 ms
+t_s,head_m
+0.0347,45.81
+0.0949,18.72
+0.1494,45.09
+0.2083,19.44
+0.2642,44.23
+0.3231,20.17
+0.3820,43.80
+0.4471,20.73
+0.4936,43.16
+0.5575,21.71
+0.6083,42.52
+0.6691,22.31
+0.7230,41.88
+0.7819,23.08
+0.8408,41.45
+0.8985,23.72
+0.9555,40.81

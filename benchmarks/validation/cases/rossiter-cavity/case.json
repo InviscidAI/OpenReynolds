@@ -1,0 +1,23 @@
+{
+  "slug": "rossiter-cavity",
+  "title": "Cavity tones, length to depth 2",
+  "family": "Acoustics",
+  "kind": "experiment",
+  "paper": {
+    "authors": "Rossiter, J. E.",
+    "year": 1964,
+    "title": "Wind-Tunnel Experiments on the Flow over Rectangular Cavities at Subsonic and Transonic Speeds",
+    "journal": "ARC Reports and Memoranda 3438",
+    "doi": ""
+  },
+  "reference": {
+    "url": "https://reports.aerade.cranfield.ac.uk/handle/1826.2/4020",
+    "how": "Figure 10, the cavity of length to depth 2: filled symbols (dominant frequency) and open symbols (other frequencies present), read by eye from a 600 dpi enlargement; reading error about 10 Hz and 0.005 in Mach number. The analyser's bandwidth was 15.5%. Cavity size, Reynolds number per foot and boundary-layer thickness are the report's. The tunnel's stagnation temperature is not given and is taken as 20 C, which is consistent with the frequency curve the report draws through its points.",
+    "primary_read": true,
+    "retrieved": "2026-12-01"
+  },
+  "conditions": {"Cavity": "8 in long, 4 in deep", "Mach number": "0.5 to 1.2", "Reynolds number": "2.2 million per foot", "Boundary layer at the lip": "0.65 in thick", "Width in the experiment": "2 in, solved as two-dimensional"},
+  "solver": "rhoPimpleFoam",
+  "model": "k-omega SST (2D URANS, wall functions)",
+  "what": "Frequency of the dominant pressure tone in a cavity against Mach number."
+}

@@ -1,0 +1,19 @@
+# Slack 1977, ignition delays of stoichiometric hydrogen in air at 2 atm behind reflected shocks, as tabulated in the ChemKED database (hydrogen/Slack_1977/Slack_1977_st_p2atm.yaml)
+# H2 .2958 O2 .1479 N2 .5563 (mole fractions); tau_us to the steepest rise of OH; rel_sd is the database editors relative standard deviation
+T_K,p_Pa,tau_us,rel_sd
+984,202650,637.9,0.17
+992,202650,421.9,0.17
+993,202650,308.4,0.17
+993,202650,492,0.17
+1004,202650,361.4,0.17
+1013,202650,281.3,0.17
+1024,202650,124,0.17
+1028,202650,146.3,0.17
+1031,202650,118.2,0.17
+1045,202650,81.4,0.17
+1059,202650,58.7,0.17
+1076,202650,48.5,0.17
+1102,202650,36.6,0.17
+1143,202650,27.3,0.17
+1169,202650,21.2,0.17
+1184,202650,22.3,0.17

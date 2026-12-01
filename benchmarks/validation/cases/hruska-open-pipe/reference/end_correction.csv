@@ -1,0 +1,15 @@
+# Hruska & Dlask 2021, figure 7, measured at the harmonics of a flue organ pipe, open-end radius a = 28 mm (equal area), wall 7 mm
+# marker centres from the vector drawing in the journal PDF
+f_hz,l_over_a
+210.2,0.7093
+420.4,0.7270
+630.6,0.6950
+840.9,0.6542
+1051.1,0.7102
+1261.3,0.6238
+1471.5,0.6290
+1681.8,0.6745
+1892.0,0.5906
+2102.2,0.6483
+2312.5,0.6461
+2522.7,0.6487
