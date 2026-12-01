@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "openreynolds"
 dynamic = ["version"]
-description = "A UI-less CFD agent: an Anthropic tool-use loop over a real OpenFOAM workspace."
+description = "Describe a flow in plain English, get a solved and checked CFD case back: an open-source agent with a real OpenFOAM workspace."
 readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"

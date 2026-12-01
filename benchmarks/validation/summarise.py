@@ -94,11 +94,43 @@ def readme(results: list[dict]) -> str:
     return "\n".join(out) + "\n"
 
 
+# What the front page names: one per kind of physics, a number a reader can picture. Which
+# ones is a choice; what is printed beside them is read from the results, and the line above
+# them counts every case.
+FRONT = [
+    ("ladson-naca0012", "Lift of a NACA 0012 at 10 degrees"),
+    ("heave-decay-sphere", "A floating sphere dropped in water, first trough"),
+    ("sajben-diffuser-strong", "Where the shock stands in a transonic diffuser"),
+    ("solitary-runup-synolakis", "How far a solitary wave runs up a beach"),
+    ("driver-seegmiller-step", "Reattachment behind a backward-facing step"),
+    ("nasa-mach-2-5-impinging", "Peak pressure under a Mach 2.5 shock"),
+    ("akron-hull", "Drag of an airship hull"),
+    ("e387-langley", "Drag of an Eppler 387 aerofoil"),
+]
+
+
+def num(v: float) -> str:
+    return "%.4g" % v
+
+
 def block(results: list[dict]) -> str:
-    """What goes between the markers: counts every case, the misses included."""
-    return ("%d published experiments from %d publications, replicated and compared with what was\n"
-            "measured. The difference is each case's headline, every case counted:\n\n%s\n" % (
-                len(results), papers(results), families(results)))
+    """What goes between the markers. The counts are of every case, the misses included."""
+    off = [off_by(r) for r in results]
+    by = {r["case"]["slug"]: r for r in results}
+    out = ["The solvers are validated against **%d published experiments** from %d papers, replicated and compared\n"
+           "with what was measured. Half land within %.0f%% of the measurement and %d within 15%%;\n"
+           "[every one is listed](https://github.com/InviscidAI/OpenReynolds/blob/main/benchmarks/validation/README.md), the misses as well.\n"
+           % (len(results), papers(results), statistics.median(off), sum(o <= 15 for o in off)),
+           "| | Measured | Ours | |", "|---|---|---|---|"]
+    for slug, what in FRONT:
+        r = by[slug]
+        h, c = headline(r), r["case"]
+        unit = (" " + h["unit"]) if h.get("unit") else ""
+        out.append("| %s <br><sub>%s, %d</sub> | %s%s | %s%s | **%+.1f%%** |" % (
+            what, c["paper"]["authors"].split(",")[0], c["paper"]["year"], num(h["ref"]), unit, num(h["ours"]), unit, h["error_pct"]))
+    out.append("\nThe measured data, the case and the grader for each are in [`benchmarks/validation`]"
+               "(https://github.com/InviscidAI/OpenReynolds/tree/main/benchmarks/validation), and the tests regrade all of them.\n")
+    return "\n".join(out)
 
 
 def documents(results: list[dict]) -> dict[Path, str]:
@@ -111,39 +143,49 @@ def documents(results: list[dict]) -> dict[Path, str]:
     return docs
 
 
+SAMPLE = ["ladson-naca0012", "rae2822-case-6", "heave-decay-sphere", "keulegan-beij-curved-pipe",
+          "sajben-diffuser-strong", "nakayama-supercritical", "greenblatt-hump", "roshko-cylinder-strouhal",
+          "gregory-oreilly-naca0012", "nasa-mach-2-5-impinging", "dam-break-marin", "nakayama-wake"]
+
+
+SAMPLE = ["ladson-naca0012", "rae2822-case-6", "heave-decay-sphere", "keulegan-beij-curved-pipe",
+          "sajben-diffuser-strong", "nakayama-supercritical", "greenblatt-hump", "roshko-cylinder-strouhal",
+          "gregory-oreilly-naca0012", "nasa-mach-2-5-impinging", "dam-break-marin", "nakayama-wake"]
+
+
 def overview(results: list[dict]) -> None:
-    """The first chart of the closest cases, at most two from a family so the physics varies."""
+    """A sample of the charts, for the README. All of them are at tryreynolds.com/validation."""
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
-    picked, per = [], {}
-    for r in sorted(results, key=off_by):
-        f = r["case"]["family"]
-        if per.get(f, 0) < 2 and r["panels"][0]["exp"] and r["panels"][0]["sim"]:
-            per[f] = per.get(f, 0) + 1
-            picked.append(r)
-    picked = picked[:16]
-    f, ax = plt.subplots(-(-len(picked) // 4), 4, figsize=(16, 3.3 * -(-len(picked) // 4)))
-    for a in ax.flat[len(picked):]:
-        a.axis("off")
-    for a, r in zip(ax.flat, picked):
-        p = r["panels"][0]
+    by = {r["case"]["slug"]: r for r in results}
+    f, ax = plt.subplots(3, 4, figsize=(17, 10.2))
+    f.patch.set_facecolor("#14151a")
+    for a, slug in zip(ax.flat, SAMPLE):
+        r = by[slug]
+        p, c, h = r["panels"][0], r["case"], headline(r)
+        a.set_facecolor("#14151a")
         for i, s in enumerate(p["sim"]):
-            a.plot(s["x"], s["y"], lw=1.8, color=["#2d60b4", "#c9482a", "#7a4fb0", "#00909a"][i % 4])
+            a.plot(s["x"], s["y"], lw=2.2, color=["#5b8fd6", "#d9654f", "#9a7ad0", "#2fa39a"][i % 4], zorder=2)
         for i, e in enumerate(p["exp"]):
-            a.plot(e["x"], e["y"], "os^Dv"[i % 5], ms=3.6, mfc="white", mec="black", mew=.8)
+            a.plot(e["x"], e["y"], "os^Dv"[i % 5], ms=4.6, mfc="#14151a", mec="#f2f1ee", mew=1.0, zorder=3)
         if p.get("logx"):
             a.set_xscale("log")
         if p.get("logy"):
             a.set_yscale("log")
-        c = r["case"]
-        a.set_title("%s\n%s (%d)" % (c["title"], c["paper"]["authors"].split(",")[0], c["paper"]["year"]), fontsize=8.5)
-        a.set_xlabel(p["x"], fontsize=8)
-        a.set_ylabel(p["y"], fontsize=8)
-        a.tick_params(labelsize=7)
-        a.grid(alpha=.25)
-    f.tight_layout()
-    f.savefig(HERE / "overview.png", dpi=80, facecolor="white")
+        a.set_title(c["title"] if len(c["title"]) < 44 else c["title"][:42].rsplit(" ", 1)[0] + " ...", fontsize=11, color="#f2f1ee", loc="left", pad=20)
+        diff = "%.1f%% rms" % h["rms_pct"] if h.get("kind") == "profile" else "%+.1f%%" % h["error_pct"]
+        a.text(0, 1.03, "%s (%d)" % (c["paper"]["authors"].split(",")[0], c["paper"]["year"]), transform=a.transAxes, fontsize=9, color="#a2a3ab")
+        a.text(1, 1.03, diff, transform=a.transAxes, fontsize=10, color="#7fd09a", ha="right", weight="bold")
+        a.set_xlabel(p["x"], fontsize=9, color="#a2a3ab")
+        a.set_ylabel(p["y"], fontsize=9, color="#a2a3ab")
+        a.tick_params(labelsize=8, colors="#a2a3ab")
+        a.grid(color="#2a2c34", lw=.7)
+        for side in a.spines.values():
+            side.set_visible(False)
+    f.tight_layout(pad=1.6, h_pad=2.4)
+    f.savefig(HERE / "overview.png", dpi=85, facecolor="#14151a")
+    plt.close(f)
 
 
 def main() -> None:

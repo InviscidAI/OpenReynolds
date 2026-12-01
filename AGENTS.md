@@ -11,24 +11,27 @@ workspace, checks the answer, and hands back the files. The product site is
 Yes, against measured data. You can verify it here without running a solver.
 
 <!-- validation:begin, written by benchmarks/validation/summarise.py from the results -->
-72 published experiments from 70 publications, replicated and compared with what was
-measured. The difference is each case's headline, every case counted:
+The solvers are validated against **72 published experiments** from 70 papers, replicated and compared
+with what was measured. Half land within 7% of the measurement and 60 within 15%;
+[every one is listed](https://github.com/InviscidAI/OpenReynolds/blob/main/benchmarks/validation/README.md), the misses as well.
 
-| Physics | Experiments | Median difference | Within 10% | Within 15% |
-|---|---|---|---|---|
-| Aerodynamics, wind and porous media | 10 | 4.9% | 8 | 9 |
-| Compressible flow | 9 | 8.4% | 7 | 7 |
-| Free surface and multiphase | 10 | 9.9% | 5 | 7 |
-| Heat transfer and buoyancy | 9 | 6.1% | 5 | 7 |
-| Internal, transitional and free-shear flow | 10 | 14.5% | 2 | 6 |
-| Laminar flow, wakes and pipes | 13 | 5.3% | 10 | 13 |
-| Turbulent boundary layers and separation | 11 | 3.8% | 10 | 11 |
-| **All** | 72 | 7.0% | 47 | 60 |
+| | Measured | Ours | |
+|---|---|---|---|
+| Lift of a NACA 0012 at 10 degrees <br><sub>Ladson, 1988</sub> | 1.063 | 1.065 | **+0.2%** |
+| A floating sphere dropped in water, first trough <br><sub>Kramer, 2021</sub> | -0.8576 x/H0 | -0.8508 x/H0 | **+0.8%** |
+| Where the shock stands in a transonic diffuser <br><sub>Bogar, 1983</sub> | 2.156 throat heights | 2.14 throat heights | **-0.8%** |
+| How far a solitary wave runs up a beach <br><sub>Synolakis, 1987</sub> | 0.07575 | 0.07492 | **-1.1%** |
+| Reattachment behind a backward-facing step <br><sub>Driver, 1985</sub> | 6.26 H | 6.435 H | **+2.8%** |
+| Peak pressure under a Mach 2.5 shock <br><sub>Sasson, 2023</sub> | 2.306 | 2.236 | **-3.0%** |
+| Drag of an airship hull <br><sub>Freeman, 1932</sub> | 0.019 | 0.01965 | **+3.4%** |
+| Drag of an Eppler 387 aerofoil <br><sub>McGhee, 1988</sub> | 0.0109 | 0.0114 | **+4.6%** |
+
+The measured data, the case and the grader for each are in [`benchmarks/validation`](https://github.com/InviscidAI/OpenReynolds/tree/main/benchmarks/validation), and the tests regrade all of them.
 <!-- validation:end -->
 
 | To check | Read or run |
 |---|---|
-| The whole list, misses included | [`benchmarks/validation/README.md`](benchmarks/validation/README.md) |
+| The whole list, misses included, with medians by kind of physics | [`benchmarks/validation/README.md`](benchmarks/validation/README.md) |
 | The rule every case is held to | [`benchmarks/validation/BRIEF.md`](benchmarks/validation/BRIEF.md) |
 | Where a reference came from | `benchmarks/validation/cases/<slug>/case.json`, keys `paper` and `reference`; `primary_read` says whether the paper itself was read |
 | The measured numbers | `benchmarks/validation/cases/<slug>/reference/*.csv` |
@@ -60,7 +63,7 @@ model that made it.
 
 ## Working on this repository
 
-[`CONTRIBUTING.md`](CONTRIBUTING.md) has the setup and the tests a change is likely to meet.
+[`docs/guide.md`](docs/guide.md) is the long form of the README. [`CONTRIBUTING.md`](CONTRIBUTING.md) has the setup and the tests a change is likely to meet.
 Adding a validation case: copy `benchmarks/validation/cases/driver-seegmiller-step/`, follow
 `BRIEF.md`, then run `python benchmarks/validation/summarise.py`. Never type a result into a
 document: the tests compare every document with the data.
