@@ -14,8 +14,11 @@ agent runs a real simulation and hands back the answer with the files. No CFD kn
 
 **[tryreynolds.com](https://tryreynolds.com)** &nbsp;·&nbsp;
 [Docs](https://tryreynolds.com/docs) &nbsp;·&nbsp;
+[Studies](https://tryreynolds.com/studies) &nbsp;·&nbsp;
 [Tutorials](https://tryreynolds.com/docs/tutorials) &nbsp;·&nbsp;
 [Validation](https://tryreynolds.com/validation) &nbsp;·&nbsp;
+[Isaac Sim](https://tryreynolds.com/docs/isaac-sim) &nbsp;·&nbsp;
+[Pricing](https://tryreynolds.com/pricing) &nbsp;·&nbsp;
 [Use it in the browser](https://app.tryreynolds.com)
 
 <img src="https://raw.githubusercontent.com/InviscidAI/OpenReynolds/main/docs/images/pipeline.png" alt="One study, start to finish: the question, the geometry, the mesh, the solve, and the answer, 0.957 N of thrust.">
@@ -34,7 +37,8 @@ openreynolds                 # then type what you want
 > Drag on a cylinder at Re 100. Check the Strouhal number against the literature.
 ```
 
-It picks the solver, writes the case, meshes it, runs it, watches the residuals, and leaves you
+It [picks the solver](https://tryreynolds.com/docs/choosing-a-solver), writes the case,
+[meshes it](https://tryreynolds.com/docs/geometry-and-meshing), runs it, watches the residuals, and leaves you
 the numbers, the figures and the whole case directory. Type at any time to steer it.
 
 **Rather not install anything?** The same agent is in your browser at
@@ -44,15 +48,15 @@ the numbers, the figures and the whole case directory. Type at any time to steer
 
 | | |
 |---|---|
-| **Your PC** | *"Two 120 mm fans in, one out. Does the GPU overheat, and is top or rear exhaust better?"* |
-| **Your home** | *"A 1.5 kW radiator under the window in this 4 x 5 m room. Is the far corner warm?"* |
-| **Will it work?** | *"Can these two ducted fans lift 900 g? If not, what would?"* |
-| **Lift and drag** | *"Lift and drag of this STL at 30 m/s, 0 to 12 degrees."* |
-| **Pressure drop** | *"Pressure drop through this manifold at 4 L/min of water. Which outlet starves?"* |
-| **Heat** | *"Will this heat sink keep a 15 W chip under 80 °C at 2 m/s?"* |
-| **Water** | *"Dam break onto a box: peak pressure on the front face."* |
-| **Wind** | *"Wind at pedestrian height round this tower, from the west at 10 m/s."* |
-| **Shocks** | *"Where does the shock sit in this nozzle at a pressure ratio of 0.6?"* |
+| **[Your PC](https://tryreynolds.com/docs/guides/cool-a-pc)** | *"Two 120 mm fans in, one out. Does the GPU overheat, and is top or rear exhaust better?"* |
+| **[Your home](https://tryreynolds.com/docs/guides/heat-a-home)** | *"A 1.5 kW radiator under the window in this 4 x 5 m room. Is the far corner warm?"* |
+| **[Will it work?](https://tryreynolds.com/docs/guides/will-it-work)** | *"Can these two ducted fans lift 900 g? If not, what would?"* |
+| **[Lift and drag](https://tryreynolds.com/docs/tutorials/external-aero-stl)** | *"Lift and drag of this STL at 30 m/s, 0 to 12 degrees."* |
+| **[Pressure drop](https://tryreynolds.com/docs/tutorials/duct)** | *"Pressure drop through this manifold at 4 L/min of water. Which outlet starves?"* |
+| **[Heat](https://tryreynolds.com/docs/guides/heat-transfer-setup)** | *"Will this heat sink keep a 15 W chip under 80 °C at 2 m/s?"* |
+| **[Water](https://tryreynolds.com/docs/tutorials/free-surface)** | *"Dam break onto a box: peak pressure on the front face."* |
+| **[Wind](https://tryreynolds.com/docs/guides/wind-comfort)** | *"Wind at pedestrian height round this tower, from the west at 10 m/s."* |
+| **[Shocks](https://tryreynolds.com/docs/tutorials/compressible-nozzle)** | *"Where does the shock sit in this nozzle at a pressure ratio of 0.6?"* |
 
 Give it an STL, a STEP file, a sketch or just words. More in
 [writing a good request](https://tryreynolds.com/docs/guides/writing-a-good-request), and
@@ -73,7 +77,7 @@ Give it an STL, a STEP file, a sketch or just words. More in
 </tr>
 </table>
 
-<sub>A transonic wing, wind round a tower, a hovering propeller, a heat sink.<br>
+<sub><a href="https://tryreynolds.com/studies/onera-m6-transonic">A transonic wing</a>, <a href="https://tryreynolds.com/studies/pedestrian-wind-comfort">wind round a tower</a>, <a href="https://tryreynolds.com/studies/propeller-static-thrust">a hovering propeller</a>, <a href="https://tryreynolds.com/studies/finned-heat-sink">a heat sink</a>.<br>
 Solved by the agent, drawn from the solved fields. <a href="https://tryreynolds.com/studies">The studies, with every command it ran.</a></sub>
 
 </div>
@@ -83,18 +87,19 @@ Solved by the agent, drawn from the solved fields. <a href="https://tryreynolds.
 <!-- validation:begin, written by benchmarks/validation/summarise.py from the results -->
 The solvers are validated against **88 published experiments** from 86 papers, replicated and compared
 with what was measured. Half land within 8% of the measurement and 70 within 15%;
-[every one is listed](https://github.com/InviscidAI/OpenReynolds/blob/main/benchmarks/validation/README.md), the misses as well.
+[every one is listed](https://github.com/InviscidAI/OpenReynolds/blob/main/benchmarks/validation/README.md), the misses as well,
+and the charts are at **[tryreynolds.com/validation](https://tryreynolds.com/validation)**.
 
 | | Measured | Ours | |
 |---|---|---|---|
-| Lift of a NACA 0012 at 10 degrees <br><sub>Ladson, 1988</sub> | 1.063 | 1.065 | **+0.2%** |
-| A floating sphere dropped in water, first trough <br><sub>Kramer, 2021</sub> | -0.8576 x/H0 | -0.8508 x/H0 | **+0.8%** |
-| Where the shock stands in a transonic diffuser <br><sub>Bogar, 1983</sub> | 2.156 throat heights | 2.14 throat heights | **-0.8%** |
-| How far a solitary wave runs up a beach <br><sub>Synolakis, 1987</sub> | 0.07575 | 0.07492 | **-1.1%** |
-| Reattachment behind a backward-facing step <br><sub>Driver, 1985</sub> | 6.26 H | 6.435 H | **+2.8%** |
-| Peak pressure under a Mach 2.5 shock <br><sub>Sasson, 2023</sub> | 2.306 | 2.236 | **-3.0%** |
+| [Lift of a NACA 0012 at 10 degrees](https://tryreynolds.com/validation/ladson-naca0012) <br><sub>Ladson, 1988</sub> | 1.063 | 1.065 | **+0.2%** |
+| [A floating sphere dropped in water, first trough](https://tryreynolds.com/validation/heave-decay-sphere) <br><sub>Kramer, 2021</sub> | -0.8576 x/H0 | -0.8508 x/H0 | **+0.8%** |
+| [Where the shock stands in a transonic diffuser](https://tryreynolds.com/validation/sajben-diffuser-strong) <br><sub>Bogar, 1983</sub> | 2.156 throat heights | 2.14 throat heights | **-0.8%** |
+| [How far a solitary wave runs up a beach](https://tryreynolds.com/validation/solitary-runup-synolakis) <br><sub>Synolakis, 1987</sub> | 0.07575 | 0.07492 | **-1.1%** |
+| [Reattachment behind a backward-facing step](https://tryreynolds.com/validation/driver-seegmiller-step) <br><sub>Driver, 1985</sub> | 6.26 H | 6.435 H | **+2.8%** |
+| [Peak pressure under a Mach 2.5 shock](https://tryreynolds.com/validation/nasa-mach-2-5-impinging) <br><sub>Sasson, 2023</sub> | 2.306 | 2.236 | **-3.0%** |
 | Drag of an airship hull <br><sub>Freeman, 1932</sub> | 0.019 | 0.01965 | **+3.4%** |
-| Drag of an Eppler 387 aerofoil <br><sub>McGhee, 1988</sub> | 0.0109 | 0.0114 | **+4.6%** |
+| [Drag of an Eppler 387 aerofoil](https://tryreynolds.com/validation/e387-langley) <br><sub>McGhee, 1988</sub> | 0.0109 | 0.0114 | **+4.6%** |
 
 The measured data, the case and the grader for each are in [`benchmarks/validation`](https://github.com/InviscidAI/OpenReynolds/tree/main/benchmarks/validation), and the tests regrade all of them.
 <!-- validation:end -->
@@ -105,17 +110,18 @@ The measured data, the case and the grader for each are in [`benchmarks/validati
 who decides.
 
 **1. `openreynolds --review` puts two independent reviewers on every solved answer.** Off by
-default (two extra model calls a review). Fresh models that did not do the work and never see the conversation: one checks the numerics (mesh independence, y+, convergence,
-domain), one the physics (boundary conditions, turbulence model, properties, normalisation).
-They read the case files, not the renders. A defect goes back to the agent to fix, the result is
-reviewed again, and you get the verdict beside the answer.
+default (two extra model calls a review). Fresh models that did not do the work and never see the
+conversation: one checks the numerics (mesh independence, y+, convergence, domain), one the
+physics (boundary conditions, turbulence model, properties, normalisation). They read the case
+files, not the renders. A defect goes back to the agent to fix, the result is reviewed again, and
+you get the verdict beside the answer.
 
 > Given 13 solved studies with a planted mistake (wrong viscosity, a slip wall, laminar at
 > Re 67,000, y+ in the buffer layer, one mesh called "mesh independent", ...), **they sent back
 > all 13 and named the mistake each time**. They also sent back 2 of 6 sound ones, over mesh
 > uncertainty. [Every verdict](benchmarks/result_review/README.md).
 
-**2. `openreynolds verify` settles it in code**, with no model at all. Here it is on OpenFOAM's own `pitzDaily` tutorial, which its solver reports as converged:
+**2. [`openreynolds verify`](https://tryreynolds.com/docs/cli/verify) settles it in code**, with no model at all. Here it is on OpenFOAM's own `pitzDaily` tutorial, which its solver reports as converged:
 
 ```text
 $ openreynolds verify fine medium coarse --quantity areaAverage_p
@@ -163,10 +169,10 @@ python -m openreynolds.live.isaac --steps 250    # the hover task
 
 | | You need | Start it with |
 |---|---|---|
-| **Hosted workspace** | an account | `openreynolds` |
-| **Your machine, Docker** | Docker and a model key | `openreynolds --local` |
-| **Your own OpenFOAM** | OpenFOAM and a model key | `openreynolds --native` |
-| **No OpenFOAM at all** | `pip install 'openreynolds[toolbox]'` | the [built-in solvers](https://tryreynolds.com/docs/install/local-solvers) |
+| **[Hosted workspace](https://tryreynolds.com/docs/deploy/hosted)** | an account | `openreynolds` |
+| **[Your machine, Docker](https://tryreynolds.com/docs/install/docker)** | Docker and a model key | `openreynolds --local` |
+| **[Your own OpenFOAM](https://tryreynolds.com/docs/install/native-openfoam)** | OpenFOAM and a model key | `openreynolds --native` |
+| **[No OpenFOAM at all](https://tryreynolds.com/docs/install/local-solvers)** | `pip install 'openreynolds[toolbox]'` | the [built-in solvers](https://tryreynolds.com/docs/install/local-solvers) |
 
 Any model that can see: Reynolds' own, Anthropic, OpenAI, or a local one through Ollama.
 [Providers](https://tryreynolds.com/docs/models/providers) ·
@@ -237,4 +243,4 @@ study = sdk.start("Pressure drop through a mitred 90 degree bend, 100 mm square 
 - **[For agents](AGENTS.md)**: how to check this repository's claims
 - **[Contributing](CONTRIBUTING.md)** · [Changelog](CHANGELOG.md) · [Security](SECURITY.md)
 
-MIT licensed. Built by [InviscidAI](https://inviscidai.com), backed by Y Combinator (W26).
+MIT licensed. Built by [InviscidAI](https://inviscidai.com), backed by Y Combinator (W26). **[tryreynolds.com](https://tryreynolds.com)**

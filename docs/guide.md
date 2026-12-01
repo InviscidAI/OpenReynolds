@@ -24,6 +24,8 @@ its files, in code, and refuses one with no mesh study behind it.
 
 **[tryreynolds.com](https://tryreynolds.com)** &middot;
 [Documentation](https://tryreynolds.com/docs) &middot;
+[Tutorials](https://tryreynolds.com/docs/tutorials) &middot;
+[Validation](https://tryreynolds.com/validation) &middot;
 [Worked studies](https://tryreynolds.com/studies) &middot;
 [Hosted app](https://app.tryreynolds.com) &middot;
 [PyPI](https://pypi.org/project/openreynolds/)

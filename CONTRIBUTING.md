@@ -1,5 +1,8 @@
 # Contributing
 
+OpenReynolds is the open-source agent behind [Reynolds](https://tryreynolds.com). How it works, page by page,
+is in [the documentation](https://tryreynolds.com/docs).
+
 ## Setting up
 
 ```bash

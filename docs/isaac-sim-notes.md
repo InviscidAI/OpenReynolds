@@ -1,5 +1,7 @@
 # Isaac Sim on Modal
 
+The user documentation is [tryreynolds.com/docs/isaac-sim](https://tryreynolds.com/docs/isaac-sim); this is the working record behind it.
+
 What was established by running it, on 2026-11-23, against `isaacsim` 6.2.0.0 on Modal
 A10G and L40S containers. The app that produced every number here is
 `benchmarks/live/modal_isaacsim.py`; its entrypoints are `vulkan`, `deplist`, `probe`,
