@@ -183,30 +183,28 @@ rather than repaired.
 
 ---
 
-## `isaacsim-freesurface.gif` and `isaacsim-submarine.gif` -- RTX, inside Kit
+## `isaacsim-carry.gif`, `-boat.gif`, `-freesurface.gif`, `-submarine.gif` -- path traced, inside Kit
 
-**What they show.** The two demos rendered by Isaac Sim 6.2.0.0's RTX path on a Modal
-L40S: a 144 x 64 x 64 dam break with the water as a heightfield mesh rebuilt each frame
-(40 frames), and the submarine swimming and then taking a dive pulse, with its wake
-drawn as a point instancer over the decimated velocity field (44 frames). Copied from
-`results/isaacsim/`.
+**What they show.** Four scenes solved and path traced in one Isaac Sim 6.2.0.0 process on a
+Modal L40S, 48 samples a pixel at 1920 x 1080, 2026-12-02. Water is a surface fitted to the
+solved particles, clear, with an index of 1.333 and absorption by depth; the submarine's
+ribbons are pathlines of the solved velocity. The full-rate clips are in `renders/`.
 
-**The numbers.** From `freesurface-l40s.json`: 144-cell lattice, 3,920 steps over 40
-frames, 0.5162 simulated seconds, water volume holding at 0.002351 m3 against an initial
-0.0023525 (**0.06%** over the run). From `submarine-l40s.json`: a 480 x 160 x 200 lattice
-= **15.36 M nodes**, 23,184 solid cells in the hull against an analytic volume of
-2.8798e-6 m3 (voxelised 2.898e-6, **+0.6%**), 5,236 steps over 10.437 simulated seconds.
-The coupling numbers these runs support -- drag against thrust `|Fx|/T` = 0.815 and
-momentum balance 0.879 over 347 wrench samples -- are in `PROGRESS_LIVE.md`.
+**The numbers.**
 
-**What they do NOT show.** A validated result. These are demonstrations that the
-extension runs, couples and renders inside a live Kit process; neither has a published
-reference and neither contributes a row to the scorecard. "It rendered" is itself a
-measured claim here and not an assumption -- `--check` reports a per-channel standard
-deviation and a unique colour count for every frame, because a whole-array standard
-deviation scored 51.32 on a flat teal frame whose true colour count was 1. The submarine
-GIF's median frame is the dimmest thing in this directory (channel sigma 28.5) and that
-is the scene, not an encoding failure.
+| | solved | measured |
+| --- | --- | --- |
+| carry | 116,194 fluid particles at 1.4 mm, 0.1 m at 3.5 m/s2 | 22.7 mL of 319 over the rim, none before the move; highest at 0.53 s, 0.19 s after the mug stopped; slosh period 0.338 s against Lamb's linear 0.305 |
+| boat | 742,780 at 2.0 mm, a Wigley hull at 0.46 m/s, Fr 0.40 | bow wave 12.9 mm mean, 15.7 peak; at rest the hull carries 1.018 of its displaced weight |
+| freesurface | 399,521 at 1.8 mm, the 0.12 x 0.16 x 0.12 m column | front at the far wall at 0.189 s |
+| submarine | 480 x 160 x 200 = 15.36 M nodes, 5,250 coupled steps, 10.46 s | drag over thrust 0.828 over 347 wrench samples; drag over thrust less m a 1.09, standard error 0.07, over 68 pre-dive frames; voxel volume +0.6% of the capsule's |
+
+**What they do NOT show.** A validated result: none of the four is graded against a
+published measurement and none contributes a row to the scorecard. The carried mug, the
+driven hull and the dam break were re-measured when they were redrawn, because the earlier
+runs measured water that had not settled -- `docs/isaac-sim-notes.md` section 12.1 has both
+sets. A particle outside the surface is drawn as a drop of about an eighth of its volume, and a still surface sits
+about a quarter of a spacing low; every number above is read off the particles.
 
 ---
 

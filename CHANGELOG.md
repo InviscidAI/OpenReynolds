@@ -6,7 +6,22 @@ All notable changes to this project are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- The four Isaac Sim demos are path traced, with water drawn as a surface fitted to the solved
+  particles (`openreynolds.live.surface_mesh`) in clear glass. `--water-render particles` keeps
+  the old look.
+
+### Changed
+
+- The Isaac Sim dam break runs on the particle solver; `--solver lattice` is the old one. The
+  driven hull is a Wigley hull in a 0.60 x 0.20 m tank.
+
 ### Fixed
+
+- The carried-mug and driven-hull demos measured water that had not settled: the fill threw it
+  out of the mug before the hand moved and stood the tank 36 mm too deep. They start from water
+  at rest now, and their numbers changed (`docs/isaac-sim-notes.md`, section 12.1).
 
 - With `--review`, an answer given while a job was still listed is what the reviewers read,
   and not only the short turn that followed when the job's notice arrived.
