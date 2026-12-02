@@ -270,6 +270,8 @@ class Loop:
 
     def say(self, text: str) -> None:
         """Add a turn from the user."""
+        # A new message from the person ends a stage they let through (#217).
+        self.ctx.approved_stage = ""
         self.messages.append({"role": "user", "content": text})
         self._record("user", text)
 
@@ -645,6 +647,7 @@ class Loop:
                 said = "\n".join(self._typed) or None
                 self._typed = []
                 if said:
+                    self.ctx.approved_stage = ""
                     results.append({"type": "text", "text": said})
                     self.view.interjection(said)
                     self._record("user", said)
@@ -944,6 +947,8 @@ class Loop:
                     "mode and nobody is here to answer.")
         stage = _stage(tool_input)
         if stage and stage.lower() == self.ctx.approved_stage:
+            self.view.notice(f"ran without asking: you approved all {stage} jobs")
+            self.event(f"ran without asking: you approved all {stage} jobs")
             return None
         # A job in any other stage, or in none, ends the run the person let through.
         self.ctx.approved_stage = ""

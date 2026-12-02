@@ -291,7 +291,7 @@ openreynolds --mode partial              # or OPENREYNOLDS_MODE=partial, or "mod
 Answer a question with `/yes`, `/no <reason>` or `/all`. Typing `y` or `yes` approves;
 any other words decline and go back to the agent as your reason, verbatim. `/yes stage`
 (or `s`) approves a job and the rest of the stage the agent put it in, such as the mesh
-and its retries. `/all` approves and switches the session to full auto for the rest of it. `/mode <name>`
+and its retries, until you send a message or switch mode. `/all` approves and switches the session to full auto for the rest of it. `/mode <name>`
 switches mid-session from the next tool call, and the agent is told. A resumed study
 keeps its mode unless you give one. `-p` with a mode other than `auto` is refused with
 exit code `2`, because nobody is there to answer.

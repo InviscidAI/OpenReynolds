@@ -39,10 +39,11 @@ class AskingView(RecordingView):
         self.modes.append(mode)
 
 
-def ask(lines, local=None):
+def ask(lines, local=None, kind="job", choices=None):
     view = AskingView()
     reader = ScriptedReader(lines)
-    decision = Approver(view, reader, local=local).ask("job", "Start a job: solve", "cmd: x")
+    decision = Approver(view, reader, local=local).ask(
+        kind, "Start a job: solve", "cmd: x", choices)
     return decision, view, reader
 
 
@@ -84,9 +85,27 @@ def test_outcomes_are_named():
 
 @pytest.mark.parametrize("line", ["/yes stage", "/y Stage", "s", "stage", "S.", "approve stage"])
 def test_a_stage_answer_approves_this_and_the_rest_of_its_stage(line):
-    decision, view, _ = ask([line])
+    decision, view, _ = ask([line], choices=choices_for("job", "mesh"))
     assert (decision.approved, decision.stage, decision.all) == (True, True, False)
     assert view.answers[0][1] == "approved_stage"
+
+
+@pytest.mark.parametrize("line", ["s", "stage", "/yes stage"])
+def test_the_stage_words_stop_a_study_at_the_ceiling(line):
+    """"s" is what people type for "stop". Only a job that offered a stage takes it as a
+    stage answer; at the ceiling it is steering, which stops the study."""
+    decision, view, _ = ask([line], kind="ceiling")
+    if line == "/yes stage":
+        assert (decision.approved, decision.stage) == (True, False)
+    else:
+        assert (decision.approved, decision.note) == (False, line)
+    assert view.answers[0][1] != "approved_stage"
+
+
+@pytest.mark.parametrize("kind", ["checkpoint", "job"])
+def test_the_stage_words_are_steering_where_no_stage_is_offered(kind):
+    decision, view, _ = ask(["s"], kind=kind)
+    assert (decision.approved, decision.note) == (False, "s")
 
 
 def test_a_job_with_a_stage_offers_approving_the_rest_of_it():
@@ -457,13 +476,36 @@ def test_switching_mode_ends_an_approved_stage(ctx, store, backend):
     assert len(view.questions) == 2
 
 
-def test_a_stage_answer_where_there_is_no_stage_is_a_plain_yes(ctx, store, backend):
-    """Nothing is offered, but "s" is still a yes: it approves this job and no more."""
+def test_a_stage_word_where_there_is_no_stage_is_steering(ctx, store, backend):
+    """Nothing is offered, so "s" is the person's words, not an answer: the job does not run."""
+    view = AskingView()
+    loop = _partial(ctx, store, view, ["s"])
+
+    refused = loop._consult("job_start", {"cmd": "simpleFoam"})
+
+    assert "declined" in refused and "What they said: s" in refused
+    assert view.questions[0][4] == ["approve", "decline", "approve all"]
+
+
+def test_a_job_let_through_by_a_stage_says_so(ctx, store, backend):
+    view = AskingView()
+    loop = _partial(ctx, store, view, ["s"])
+    notices = []
+    view.notice = notices.append
+
+    loop._consult("job_start", {"cmd": "blockMesh", "stage": "mesh"})
+    assert notices == []
+    loop._consult("job_start", {"cmd": "checkMesh", "stage": "mesh"})
+
+    assert notices == ["ran without asking: you approved all mesh jobs"]
+
+
+def test_a_new_message_ends_an_approved_stage(ctx, store, backend):
     view = AskingView()
     loop = _partial(ctx, store, view, ["s", "/yes"])
 
-    assert loop._consult("job_start", {"cmd": "simpleFoam"}) is None
-    assert loop._consult("job_start", {"cmd": "simpleFoam"}) is None
+    assert loop._consult("job_start", {"cmd": "blockMesh", "stage": "mesh"}) is None
+    loop.say("make the mesh finer")
+    assert loop._consult("job_start", {"cmd": "blockMesh", "stage": "mesh"}) is None
 
     assert len(view.questions) == 2
-    assert view.questions[0][4] == ["approve", "decline", "approve all"]

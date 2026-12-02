@@ -341,8 +341,8 @@ JOB_STAGE: dict[str, Any] = {
     "description": (
         "The part of the study this job belongs to, such as `mesh` or `solve`. Give "
         "every job of one stage the same label: `mesh` for blockMesh, snappyHexMesh and "
-        "checkMesh alike. Shown to the person when a job waits for their yes, and they "
-        "can approve the rest of that stage at once. Optional."
+        "checkMesh alike. Label a job with the stage it really belongs to. Shown to the "
+        "person when a job waits for their yes. Optional."
     ),
 }
 """`stage` on both `job_start` schemas. The agent's label and nothing more: the harness

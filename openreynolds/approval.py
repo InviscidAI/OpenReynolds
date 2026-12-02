@@ -66,7 +66,7 @@ class Decision:
     """Approve this and stop asking: the session switches to full auto."""
     stage: bool = False
     """Approve this and the jobs after it that the agent puts in the same stage
-    (`Loop._consult` keeps which stage). Where the question has no stage, a plain yes."""
+    (`Loop._consult` keeps which stage). Only set when the question offered it."""
 
     @property
     def outcome(self) -> str:
@@ -106,11 +106,17 @@ class Approver:
         a side question is, and the question stays open either way."""
         self.open: str | None = None
         """The id of the question waiting for an answer, if any."""
+        self._stage_offered = False
+        """Whether the open question offers "approve all <stage> jobs". Only then are the
+        stage words an answer: at a ceiling or a checkpoint "s" is steering, as on main."""
 
     def ask(self, kind: str, title: str, detail: str, choices: list[str] | None = None) -> Decision:
         request_id = uuid.uuid4().hex[:8]
         self.open = request_id
-        self.view.approval(request_id, kind, title, detail, list(choices or choices_for(kind)))
+        offered = list(choices or choices_for(kind))
+        self._stage_offered = kind == "job" and any(
+            c.startswith("approve all ") and c.endswith(" jobs") for c in offered)
+        self.view.approval(request_id, kind, title, detail, offered)
         try:
             decision = self._wait()
         finally:
@@ -136,7 +142,8 @@ class Approver:
         if kind == commands.YES:
             # "/yes all" is the same answer as "/all"; "/yes stage" the same as "s".
             rest = command.text.strip().lower()
-            return Decision(True, all=rest == "all", stage=rest == "stage")
+            return Decision(True, all=rest == "all",
+                            stage=rest == "stage" and self._stage_offered)
         if kind == commands.NO:
             return Decision(False, command.text)
         if kind == commands.ALL:
@@ -165,7 +172,7 @@ class Approver:
                 return Decision(False)
             if word in _ALL or word in ("yes all", "approve all"):
                 return Decision(True, all=True)
-            if word in _STAGE:
+            if word in _STAGE and self._stage_offered:
                 return Decision(True, stage=True)
         # Anything else is the person steering: the call does not run, and their words
         # are what the model gets back.

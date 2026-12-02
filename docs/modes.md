@@ -44,7 +44,7 @@ You answer with one of these:
 | --- | --- |
 | `/yes`, or `y`, `yes`, `ok`, `go`, `approve` typed on its own | The call runs. |
 | `/no [reason]`, or `n`, `no`, or any other words | The call does not run. The agent gets an error result saying you declined, with your words verbatim when you gave any. |
-| `/yes stage`, or `s`, `stage` | Offered when the job has a stage. The call runs, and so does every job after it in the same stage, unasked, until a job comes in another stage or none, or you switch mode. Where there is no stage it is a plain yes. |
+| `/yes stage`, or `s`, `stage` | Offered when the job has a stage. The call runs, and so does every job after it in the same stage, unasked, until a job comes in another stage or none, you send a message, or you switch mode. Each such job is noted as it runs. Only a job question that offers it takes this answer; anywhere else `s` is your words, not a yes. |
 | `/all`, or `/yes all`, `a`, `all` | The call runs and the session switches to full auto for the rest of the session. The agent is told so. |
 
 Anything you type that is not a yes, a no, a "stage" or an "all" is steering: it declines the call

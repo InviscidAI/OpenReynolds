@@ -18,7 +18,8 @@ All notable changes to this project are recorded here. The format follows
   (`mesh`, `solve`), shown in the question; nothing works a stage out from the command.
   A job with a stage offers *approve all `<stage>` jobs* (`/yes stage`, `s`, or
   `approve_stage` over MCP, HTTP and the SDK): later jobs in that stage run unasked until
-  one comes in another stage or none, or the mode changes.
+  one comes in another stage or none, you send a message, or the mode changes. Each is
+  noted as it runs. Only a job question that offers the stage takes `s`.
 
 ### Changed
 
