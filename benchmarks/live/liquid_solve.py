@@ -141,7 +141,7 @@ def solve_carry(emit: Emit, *, radius: float = 0.0007, frames: int = 150,
     emit("slow_motion", round(1.0 / (FPS * stride * world.dt), 2))
     emit("simulated_seconds", round(frames * stride * world.dt, 4))
 
-    kept: State = {"x": [], "mug_x": [], "t": [], "a_cmd": [], "out": []}
+    kept: State = {"x": [], "speed": [], "mug_x": [], "t": [], "a_cmd": [], "out": []}
     slosh, trace = [], []
     solver = 0.0
     t = -lead
@@ -165,6 +165,8 @@ def solve_carry(emit: Emit, *, radius: float = 0.0007, frames: int = 150,
             continue
         out = int((r > r_in + wall).sum())
         kept["x"].append((points - [cx, cy, 0.0]).astype(np.float32))
+        # Row for row with `x`: the solver's own speed, which `carry_export` colours by.
+        kept["speed"].append(np.linalg.norm(world.velocities(), axis=1).astype(np.float16))
         kept["mug_x"].append(x)
         kept["t"].append(t)
         kept["a_cmd"].append(a_cmd)
