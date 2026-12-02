@@ -96,6 +96,62 @@ def test_an_inch_step_is_read_through_its_conversion_unit(cad, tmp_path):
     assert found["metres"] == pytest.approx(0.0254)
 
 
+def iges_with_global(parameters: str) -> str:
+    """An IGES Start and Global section around `parameters`, laid out as the format
+    lays it out: 72 columns of data, the section letter in column 73, a sequence number."""
+    start = f"{'a fixture':<72}S{1:>7}"
+    rows = [parameters[i:i + 72] for i in range(0, len(parameters), 72)]
+    globals_ = [f"{row:<72}G{n:>7}" for n, row in enumerate(rows, start=1)]
+    return "\n".join([start, *globals_]) + "\n"
+
+
+def iges_global(*, delimiters: str, product: str, flag: int, unit: str) -> str:
+    """Global parameters 1 to 26, with the three this test varies spelled out."""
+    def h(text):
+        return f"{len(text)}H{text}"
+    return ",".join([
+        delimiters, h(product), h("part.igs"), h("a CAD system"), h("v1"),
+        "32", "38", "6", "308", "15", h(product), "1.", str(flag), h(unit), "1", "0.01",
+        h("20261128.120000"), "1E-07", "100.", h("an author"), h("an org"), "11", "0",
+        h("20261128.120000"),
+    ]) + ";"
+
+
+IGES_UNITS = {
+    # A Global section that states its delimiters, as most CAD systems write it: the
+    # comma inside parameter 1 moved every later parameter up one place.
+    "stated delimiters, millimetres": ("1H,,1H;", "a part", 2, "MM", "mm", 1e-3),
+    # Defaulted delimiters, and a unit name ending in H: `strip("0123456789H")` read
+    # 4HINCH as "inc".
+    "defaulted delimiters, inches": (",", "a part", 1, "INCH", "inch", 0.0254),
+    # A comma inside a string parameter is the string's, not a separator.
+    "a comma in the product name": ("1H,,1H;", "bracket, rev B", 1, "IN", "in", 0.0254),
+}
+
+
+@pytest.mark.parametrize("case", sorted(IGES_UNITS))
+def test_an_iges_declared_unit_is_read_off_its_global_section(cad, tmp_path, case):
+    delimiters, product, flag, unit, name, metres = IGES_UNITS[case]
+    path = tmp_path / "declared.igs"
+    path.write_text(iges_with_global(iges_global(
+        delimiters=delimiters, product=product, flag=flag, unit=unit)))
+    found = cad.declared_unit(path)
+    assert found["unit"] == name
+    assert found["metres"] == pytest.approx(metres)
+    assert found["evidence"] == f"IGES Global parameter 15 = {unit!r}"
+
+
+def test_an_iges_unit_this_does_not_know_is_still_no_unit(cad, tmp_path):
+    """Miles are a legal IGES unit and not one this converts; the file is refused as
+    declaring nothing it reads, rather than read as something else."""
+    path = tmp_path / "far.igs"
+    path.write_text(iges_with_global(iges_global(
+        delimiters="1H,,1H;", product="a part", flag=5, unit="MI")))
+    found = cad.declared_unit(path)
+    assert found["unit"] is None and found["metres"] is None
+    assert "names no unit" in found["evidence"]
+
+
 # -- the two refusals ---------------------------------------------------------------
 
 
