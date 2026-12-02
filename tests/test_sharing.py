@@ -619,8 +619,14 @@ def test_a_redirect_is_not_followed(seen, monkeypatch):
 
 
 def _with_transport(client, reply):
-    """`sharing._client`'s own settings (redirects included), over a scripted transport."""
+    """`sharing._client`'s own settings (redirects included), over a scripted transport.
+
+    The proxy mounts go too. httpx reads HTTPS_PROXY when the client is made and routes
+    through a mount of its own, so on a machine with a proxy set the scripted transport
+    was never asked: the post went to the real proxy, `hosts` stayed empty and the test
+    failed for a reason that had nothing to do with redirects."""
     client._transport = httpx.MockTransport(reply)
+    client._mounts = {}
     return client
 
 
