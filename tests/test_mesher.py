@@ -154,6 +154,28 @@ def test_a_png_the_command_named_comes_back_as_a_picture(backend, store):
     assert blocks[1]["source"]["media_type"] == "image/png"
 
 
+@pytest.mark.parametrize("named,written", [
+    ("../renders/look.png", "/work/study/renders/look.png"),
+    ("./look.png", "/work/study/mesh/look.png"),
+    (".look.png", "/work/study/mesh/.look.png"),
+    ("/work/study/renders/look.png", "/work/study/renders/look.png"),
+])
+def test_a_png_named_relative_to_the_case_is_found_where_it_was_written(backend, store,
+                                                                         named, written):
+    """The path is resolved against the case, not stripped of leading dots and slashes:
+    `lstrip('./')` turned `../renders/look.png` into `renders/look.png` inside the case,
+    so a picture drawn one folder up never came back, and a file that happened to sit at
+    the stripped path would have come back in its place."""
+    desk = mesher(backend, store, [block(f"python3 mesh_look.py . --out {named}"),
+                                   block(f"echo {MESH_DONE}")])
+    answers(backend, {"--out": ExecResult(0, "drawn", False, None),
+                      "--json": ExecResult(0, OK_JSON, False, None)})
+    backend.files[written] = RAW_PNG
+    result = desk.run("a duct")
+    assert result.steps[0].image == written
+    assert [b["type"] for b in desk.provider.calls[1]["messages"][-1]["content"]] == ["text", "image"]
+
+
 def test_a_png_that_was_never_written_is_simply_not_attached(backend, store):
     desk = mesher(backend, store, [block("echo would draw look.png"),
                                    block(f"echo {MESH_DONE}")])
