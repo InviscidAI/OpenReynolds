@@ -69,7 +69,7 @@ from .backend.base import (
     JobStatus,
     WORKSPACE_ROOT,
 )
-from .store import Store
+from .store import Store, stop_code
 
 SLOW_COMMAND_S = 10.0
 """Past this, how long a command took is worth saying."""
@@ -190,6 +190,10 @@ class ToolContext:
     plan_approved: bool = False
     """Structured mode: whether a checkpoint has been approved since the session entered
     the mode. Until one has, `job_start` is held."""
+    approved_stage: str = ""
+    """Ask before compute: the stage, lowercased, whose jobs the person let through with
+    "approve all <stage> jobs" (#217). Ended by a job in another stage or none, and by a
+    mode switch (`Loop._consult`, `Loop.set_mode`)."""
     approver: Any = None
     """The `approval.Approver` that puts a question to the person. None when nobody can
     answer (a one-shot run), which is why a non-auto mode refuses to start there."""
@@ -330,6 +334,22 @@ do is the same class of bug as a listing that does not say it was cut short.
 Identical in both descriptions on purpose. They are read independently -- a model
 looking at `job_start` alone must get the whole fact -- and one wording repeated is
 cheaper to keep true than two that drift."""
+
+
+JOB_STAGE: dict[str, Any] = {
+    "type": "string",
+    "description": (
+        "The part of the study this job belongs to, such as `mesh` or `solve`. Give "
+        "every job of one stage the same label: `mesh` for blockMesh, snappyHexMesh and "
+        "checkMesh alike. Label a job with the stage it really belongs to. Shown to the "
+        "person when a job waits for their yes. Optional."
+    ),
+}
+"""`stage` on both `job_start` schemas. The agent's label and nothing more: the harness
+does not work a stage out from the command (#217), it only shows the person the one it
+was given, so they can approve the rest of that stage in one answer (`Loop._consult`).
+One label per stage is asked for in words because the pipeline's own phases keep `mesh`
+and `checkMesh` apart, and a retry labelled apart would end the approval each time."""
 
 
 TOOLS: list[dict[str, Any]] = [
@@ -551,6 +571,7 @@ TOOLS: list[dict[str, Any]] = [
                         "launch is refused instead."
                     ),
                 },
+                "stage": JOB_STAGE,
             },
             "required": ["cmd"],
         },
@@ -739,6 +760,7 @@ FELIX_JOB_START: dict[str, Any] = {
                     "the job and the matching line is reported back. Optional."
                 ),
             },
+            "stage": JOB_STAGE,
         },
         "required": ["cmd"],
     },
@@ -1125,6 +1147,7 @@ def _promoted(ctx: ToolContext, args: dict[str, Any], result: Any, *, asked: int
             status=status.status,
             end_reason=status.end_reason,
             exit_code=status.exit_code,
+            stopped_for=stop_code(getattr(status, "killed_by", None)),
             log_offset=next_offset,
         )
         _announce_jobs(ctx)
@@ -1849,6 +1872,7 @@ def _job_check(ctx: ToolContext, args: dict[str, Any]) -> str:
         status=status.status,
         end_reason=status.end_reason,
         exit_code=status.exit_code,
+        stopped_for=stop_code(getattr(status, "killed_by", None)),
         log_offset=next_offset,
     )
     _announce_jobs(ctx)
@@ -1946,7 +1970,8 @@ def _running_on(ctx: ToolContext, record: Any, status: JobStatus) -> str:
 def _job_kill(ctx: ToolContext, args: dict[str, Any]) -> str:
     status = ctx.backend.job_kill(args["job_id"])
     ctx.store.update_job(
-        args["job_id"], status=status.status, end_reason=status.end_reason
+        args["job_id"], status=status.status, end_reason=status.end_reason,
+        stopped_for=stop_code(getattr(status, "killed_by", None)),
     )
     _announce_jobs(ctx)
     return describe_job(status)

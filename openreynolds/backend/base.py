@@ -421,6 +421,15 @@ class Backend(Protocol):
         blocked by a listing that failed."""
         return []
 
+    def workspace_shape(self) -> dict[str, float] | None:
+        """The size of the remote workspace jobs run on, as `cpu` and `mem_gb`.
+
+        None means there is no remote workspace: jobs run on this computer. An empty
+        dict means they run on a remote one whose size is not known just now. Never
+        raises. Hosted asks once with a 5s timeout; a pending workspace answers {}
+        without waiting."""
+        return None
+
     # -- the cell channel ------------------------------------------------------
     #
     # A long-lived kernel in the workspace, beside `exec` rather than instead of it.

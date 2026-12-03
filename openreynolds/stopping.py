@@ -16,7 +16,7 @@ import time
 from dataclasses import dataclass, field
 
 from .backend.base import WORKSPACE_ROOT, Backend, BackendError
-from .store import Store
+from .store import Store, stop_code
 
 SOLVERS = ("simpleFoam", "pimpleFoam", "interFoam", "icoFoam", "buoyantSimpleFoam",
            "potentialFoam", "snappyHexMesh", "blockMesh", "mpirun", "reconstructPar")
@@ -238,12 +238,14 @@ def stop_everything(
             # -- and the kill answered with that ending. Recorded as it is, and not
             # reported as stopped: writing `killed_by_client` over it showed a crash
             # as a stop.
-            store.update_job(record.job_id, status=ended.status, end_reason=ended.end_reason)
+            store.update_job(record.job_id, status=ended.status, end_reason=ended.end_reason,
+                             stopped_for=stop_code(getattr(ended, "killed_by", None)))
             report.ended.append((label, ended.end_reason))
             continue
         report.killed.append(label)
         stopped.append(record)
-        store.update_job(record.job_id, status="killed", end_reason="killed_by_client")
+        store.update_job(record.job_id, status="killed", end_reason="killed_by_client",
+                         stopped_for=None)
 
     if report.killed:
         time.sleep(SETTLE_S)
@@ -309,9 +311,13 @@ def settle_after_shutdown(backend: Backend, store: Store, report: StopReport) ->
         if (status is None or status.status in ("running", "unknown")
                 or (status.end_reason == "sandbox_expired"
                     and (status.killed_by or "").startswith(MACHINE_STOPPED))):
-            store.update_job(job_id, status="killed", end_reason="killed_by_client")
+            # The person ended the study, and the service's own stop (if any) only
+            # raced it: recorded as their stop, not as the limit's.
+            store.update_job(job_id, status="killed", end_reason="killed_by_client",
+                             stopped_for=None)
             stopped.append(label)
         else:
             store.update_job(job_id, status=status.status,
-                             end_reason=status.end_reason, exit_code=status.exit_code)
+                             end_reason=status.end_reason, exit_code=status.exit_code,
+                             stopped_for=stop_code(getattr(status, "killed_by", None)))
     return stopped

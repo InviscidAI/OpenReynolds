@@ -719,6 +719,7 @@ class FoamdClient:
         timeout: float | None = None,
         repeatable: bool | None = None,
         max_attempts: int | None = None,
+        wait_out_429: bool = True,
         **kwargs: Any,
     ) -> httpx.Response:
         """Issue one request, retrying cold starts and transient failures.
@@ -743,6 +744,10 @@ class FoamdClient:
         so must not sit through five retries of a request that is timing out because
         the service is stuck on it, not because it blinked (see `mirror.py`'s
         `LIVE_PULL_TIMEOUT_S`). Left `None`, behaviour is exactly what it was.
+
+        `max_attempts` does not bound a 429, which has a patience of its own
+        (`_THROTTLE_ATTEMPTS`). `wait_out_429=False` raises it at once, for a call
+        whose answer is not worth waiting for.
         """
         repeat_ok = (
             method.upper() in _REPEATABLE_METHODS if repeatable is None else repeatable
@@ -842,7 +847,7 @@ class FoamdClient:
                 # constant.
                 if response.status_code == _THROTTLE_STATUS:
                     throttle_attempts += 1
-                    if throttle_attempts >= _THROTTLE_ATTEMPTS:
+                    if not wait_out_429 or throttle_attempts >= _THROTTLE_ATTEMPTS:
                         raise last_error
                     time.sleep(_throttle_delay(response, throttle_attempts))
                     continue
@@ -1089,6 +1094,7 @@ class HostedBackend(KernelHost, Backend):
     def __init__(self, client: FoamdClient, instance_id: str):
         self._client = client
         self.instance_id = instance_id
+        self._shape: dict[str, float] | None = None
         self.was_already_running = False
         """Whether somebody else's session had it up before this one asked."""
         self.instances_held = 0
@@ -1216,6 +1222,28 @@ class HostedBackend(KernelHost, Backend):
             raise
         except Exception as exc:  # noqa: BLE001 - a bad body is not worth an exit failing
             raise BackendError(f"could not list this workspace's jobs: {exc}") from exc
+
+    def workspace_shape(self) -> dict[str, float]:
+        """`resources` on the instance's row. Tried once and briefly: a question is
+        waiting to be put to the person, and it can go without the numbers.
+
+        httpx applies the 5s to each hop. The one redirect known here is the edge's,
+        a single hop (`_MAX_REDIRECTS`), so the worst case is about 10s. The size does
+        not change within a session, so the service's first answer is kept, an empty
+        one included; a failed ask is not, and the next question asks again."""
+        if self._shape is not None:
+            return self._shape
+        try:
+            row = _json(self._client.request(
+                "GET", self._instance_path(""), timeout=5.0, max_attempts=1,
+                wait_out_429=False))
+        except Exception:  # noqa: BLE001 - no shape is fine, the question goes out without it
+            return {}
+        try:
+            self._shape = {key: float(row["resources"][key]) for key in ("cpu", "mem_gb")}
+        except Exception:  # noqa: BLE001 - a default-size workspace has no `resources`
+            self._shape = {}
+        return self._shape
 
     def close(self) -> None:
         """The kernel goes down with the session that started it; the volume, and

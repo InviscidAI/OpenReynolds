@@ -478,3 +478,24 @@ def test_an_interrupted_turn_keeps_a_fact_said_during_it(loop):
     content = loop.messages[-1]["content"]
     assert content[0]["type"] == "tool_result"
     assert "full auto" in content[-1]["text"]
+
+
+def test_approving_a_stage_runs_the_rest_of_it_and_asks_at_the_next(loop, backend, view, store):
+    """#217, through the whole loop: one answer covers the mesh, and the solve is put
+    to the person again."""
+    loop.ctx.mode = "partial"
+    loop.approver = Approver(view, ScriptedReader(["/yes stage", "/no not yet"]))
+    install_model(loop, [
+        message([tool_block("job_start", {"cmd": "blockMesh", "stage": "mesh"})],
+                stop_reason="tool_use"),
+        message([tool_block("job_start", {"cmd": "checkMesh", "stage": "mesh"}, "tu_2")],
+                stop_reason="tool_use"),
+        message([tool_block("job_start", {"cmd": "simpleFoam", "stage": "solve"}, "tu_3")],
+                stop_reason="tool_use"),
+        message([text_block("meshed")]),
+    ])
+    loop.say("go")
+    loop.run()
+
+    assert [s["cmd"] for s in backend.started] == ["blockMesh", "checkMesh"]
+    assert loop.ctx.mode == "partial"

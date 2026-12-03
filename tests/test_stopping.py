@@ -99,6 +99,23 @@ def test_a_job_that_had_already_crashed_keeps_its_ending_rather_than_reading_sto
     assert "solve had already ended (failed)" in report.lines()
 
 
+def test_a_job_the_service_had_stopped_at_a_limit_keeps_why_when_the_study_ends(backend, store):
+    """The person comes back and ends the study before the watch read the job's end:
+    the kill answers with the service's stop, and the record keeps its reason."""
+    with_jobs(backend, store, "render")
+    processes(backend)
+    (job_id,) = store.session.jobs
+    backend.jobs[job_id] = JobStatus(
+        job_id=job_id, status="killed", name="render", end_reason="sandbox_expired",
+        killed_by="machine_stopped: study_paused. The study this job was for reached ...")
+    backend.job_kill = lambda jid, signal="TERM": backend.jobs[jid]
+
+    stop_everything(backend, store)
+
+    record = store.session.jobs[job_id]
+    assert (record.end_reason, record.stopped_for) == ("sandbox_expired", "study_paused")
+
+
 def test_a_job_that_had_already_ended_is_not_sent_the_escalated_kill(backend, store):
     """Survivors bring a KILL to the jobs this stop signalled; sending it to one that
     had already crashed reported the crash as a stop that ignored its first signal."""

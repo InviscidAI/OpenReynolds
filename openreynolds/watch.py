@@ -21,7 +21,7 @@ from .backend.base import Backend, BackendError, JobStatus
 from .browse import human
 from .progress import (_READ_FELIX_FACTS, TIME, felix_job_facts, felix_job_summary,
                        how_it_ended, is_felix_solve)
-from .store import Store
+from .store import Store, stop_code
 from .tools import describe_job
 from .view import View
 
@@ -354,6 +354,7 @@ def _collect_finished(
             status=status.status,
             end_reason=status.end_reason,
             exit_code=status.exit_code,
+            stopped_for=stop_code(getattr(status, "killed_by", None)),
         )
         view.info(f"job {record.name or record.job_id[:8]} -> {status.status}")
         # And in the shape a reader can act on. `view.jobs` used to be called only
@@ -463,6 +464,7 @@ def situation(store: Store, backend: Backend | None = None) -> str:
                     status=status.status,
                     end_reason=status.end_reason,
                     exit_code=status.exit_code,
+                    stopped_for=stop_code(getattr(status, "killed_by", None)),
                 )
         (live if record.status == "running" else done).append(record)
     store.save()

@@ -67,9 +67,93 @@ def test_a_machine_whose_python3_already_runs_is_left_exactly_alone(
     """So a Linux or macOS session runs the string the agent wrote, unmodified. A
     rewrite nobody needs is a rewrite that can go wrong."""
     monkeypatch.setattr(local_backend, "_python3_works", lambda: True)
+    monkeypatch.setattr(local_backend, "_python3_is_short", lambda: False)
     workspace.python3_line = local_backend._python3_line()
 
     assert workspace._wrap("python3 -c 'x'") == "python3 -c 'x'"
+
+
+def test_a_python3_short_of_what_this_interpreter_has_is_pointed_at_this_one(
+        workspace, monkeypatch):
+    """macOS, in a virtualenv. `python3` runs, so nothing was defined -- and it was
+    Apple's, because `bash -lc` puts `/usr/bin` back ahead of the virtualenv. The
+    toolbox installed beside this package then raised `No module named 'numpy'` from
+    `lbm.py`, and the kernel said `No module named 'jupyter_client'`."""
+    monkeypatch.setattr(local_backend, "_python3_works", lambda: True)
+    monkeypatch.setattr(local_backend, "_python3_is_short", lambda: True)
+    workspace.python3_line = local_backend._python3_line()
+
+    wrapped = workspace._wrap("python3 /x/lbm.py --help")
+
+    assert wrapped.startswith("python3() {")
+    assert sys.executable.replace(chr(92), "/") in wrapped
+    assert wrapped.rstrip().endswith("python3 /x/lbm.py --help")
+
+
+@pytest.mark.parametrize("here,there,short", [
+    # The shell's python3 has neither and this interpreter has both: the macOS case.
+    ({"numpy", "jupyter_client"}, "", True),
+    ({"numpy", "jupyter_client"}, "numpy", True),
+    # The same interpreter, or one as well equipped: left alone.
+    ({"numpy", "jupyter_client"}, "numpy jupyter_client", False),
+    (set(), "", False),
+    # A pipx install beside a system Python that has numpy. Pointing `python3` here
+    # would take numpy away, so it is left alone as well.
+    (set(), "numpy", False),
+    ({"jupyter_client"}, "numpy", False),
+    # A login profile that greets: its words are on the same stdout and are not modules.
+    ({"numpy", "jupyter_client"}, "Now using node v22.1.0\nnumpy", True),
+    ({"numpy", "jupyter_client"}, "welcome back\nnumpy jupyter_client", False),
+], ids=["neither there", "one there", "both there", "neither anywhere",
+        "more there", "one each", "a banner and one there", "a banner and both there"])
+def test_python3_is_short_only_where_this_interpreter_has_all_of_it_and_more(
+        monkeypatch, here, there, short):
+    monkeypatch.setattr(local_backend, "_PYTHON3_SHORT", None)
+    monkeypatch.setattr(local_backend, "_has_module", lambda name: name in here)
+    asked: list[list[str]] = []
+
+    def answer(cmd, **kwargs):
+        asked.append(cmd)
+        return subprocess.CompletedProcess(cmd, 0, stdout=there.encode() + b"\n", stderr=b"")
+
+    monkeypatch.setattr(local_backend.subprocess, "run", answer)
+
+    assert local_backend._python3_is_short() is short
+    # Through the login shell, which is the only place the answer is the one `exec` gets.
+    assert asked[0][:2] == [local_backend.SHELL, "-lc"] and "python3 -c" in asked[0][2]
+
+
+def test_the_second_python3_question_waits_no_longer_than_the_first(monkeypatch):
+    """A login shell that hangs holds the workspace start for as long as this waits."""
+    monkeypatch.setattr(local_backend, "_PYTHON3_OK", None)
+    monkeypatch.setattr(local_backend, "_PYTHON3_SHORT", None)
+    waits: list[float] = []
+
+    def answer(cmd, **kwargs):
+        waits.append(kwargs["timeout"])
+        return subprocess.CompletedProcess(cmd, 0, stdout=b"", stderr=b"")
+
+    monkeypatch.setattr(local_backend.subprocess, "run", answer)
+    local_backend._python3_works()
+    local_backend._python3_is_short()
+
+    assert len(waits) == 2 and waits[1] <= waits[0]
+
+
+@pytest.mark.parametrize("outcome", ["no shell", "python3 exits 1"])
+def test_a_python3_that_cannot_be_asked_is_not_called_short(monkeypatch, outcome):
+    """Then `_python3_works` decides, as it did before there was a second question."""
+    monkeypatch.setattr(local_backend, "_PYTHON3_SHORT", None)
+    monkeypatch.setattr(local_backend, "_has_module", lambda name: True)
+
+    def refuse(cmd, **kwargs):
+        if outcome == "no shell":
+            raise OSError("no such thing")
+        return subprocess.CompletedProcess(cmd, 1, stdout=b"", stderr=b"boom")
+
+    monkeypatch.setattr(local_backend.subprocess, "run", refuse)
+
+    assert local_backend._python3_is_short() is False
 
 
 def test_the_python3_probe_runs_an_interpreter_rather_than_looking_for_the_name(

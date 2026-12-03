@@ -291,6 +291,12 @@ class PendingBackend(Backend):
         active = getattr(live, "active_jobs", None)
         return active() if active is not None else []
 
+    def workspace_shape(self) -> dict[str, float]:
+        """Not waited for: only a hosted workspace is ever pending, so before it is
+        here the answer is remote, size unknown."""
+        live = self._live
+        return live.workspace_shape() if live is not None else {}
+
     def list_stored(self, path: str, depth: int) -> StoredListing | None:
         """The live backend's listing of the workspace, or None while there is no
         live backend yet.

@@ -133,7 +133,9 @@ COMMANDS: tuple[Spec, ...] = (
     Spec("/yes", ("/approve", "/y"), YES, "",
          "approve what the agent is asking to run",
          "Answers an open question: in partial mode a job_start call, in "
-         "structured mode a checkpoint. Typing y, yes or ok on its own does the same."),
+         "structured mode a checkpoint. Typing y, yes or ok on its own does the same. "
+         "/yes stage (or s) approves a job and the rest of the stage the agent put it "
+         "in, until a job comes in another stage or none, or you send a message."),
     Spec("/no", ("/deny", "/n"), NO, "[reason]",
          "decline it; anything after /no goes back to the agent as your reason",
          "The call does not run and the agent is told you declined it, with your reason "
@@ -529,7 +531,8 @@ def completions(
     elif spec.kind == HELP:
         choices = list(TOPICS)
     elif spec.kind == YES:
-        choices = [("all", "approve this and everything after it")]
+        choices = [("all", "approve this and everything after it"),
+                   ("stage", "approve this and the rest of its stage")]
     else:
         return []
     for value, summary in choices:

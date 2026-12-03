@@ -270,6 +270,15 @@ def test_an_approval_is_asked_and_answered(world):
     assert status["last_message"] == "approval: /yes"
 
 
+@pytest.mark.parametrize("decision,line", [
+    ("approve", "/yes"), ("approve_stage", "/yes stage"), ("approve_all", "/all"),
+    ("decline", "/no"),
+])
+def test_each_decision_is_the_line_a_person_would_type(decision, line):
+    """MCP, the HTTP route and the SDK all answer through this one map."""
+    assert core.approval_line(decision) == line
+
+
 def test_a_side_question_comes_back_under_side(world):
     world.studies.ready.set()
     sid = call(world, "start_study", task="first")["session_id"]

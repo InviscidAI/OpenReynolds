@@ -187,8 +187,22 @@ def test_job_state_reaches_the_stream_as_data():
     event = [r for r in read(sink) if r["type"] == "jobs"][0]
     assert event["jobs"] == [{
         "id": "job-1", "name": "solve", "status": "exited", "exit_code": 0,
-        "end_reason": None, "cmd": "simpleFoam", "cwd": "",
+        "end_reason": None, "stopped_for": None, "cmd": "simpleFoam", "cwd": "",
     }]
+
+
+def test_a_service_row_reaches_the_stream_with_its_stop_reason():
+    """A service JobStatus has no `stopped_for`; it is read off its killed_by."""
+    from openreynolds.backend.base import JobStatus
+
+    sink = io.StringIO()
+    view = JsonView(sink)
+    view.header("s", "i", "m", "/d")
+    view.jobs([JobStatus(job_id="job-1", name="solve", status="killed",
+                         end_reason="sandbox_expired",
+                         killed_by="machine_stopped: exhausted. The account had no usage left")])
+    event = [r for r in read(sink) if r["type"] == "jobs"][0]
+    assert event["jobs"][0]["stopped_for"] == "exhausted"
 
 
 def test_an_unchanged_progress_picture_is_not_said_again():

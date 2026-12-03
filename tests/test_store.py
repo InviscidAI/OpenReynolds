@@ -5,7 +5,7 @@ import threading
 
 import pytest
 
-from openreynolds.store import Store, TornRecord, list_studies, new_study_id
+from openreynolds.store import Store, TornRecord, list_studies, new_study_id, stop_code
 
 
 def test_sequence_numbers_are_monotonic_across_a_restart(tmp_path):
@@ -33,6 +33,52 @@ def test_job_records_survive_a_restart(tmp_path):
     assert set(reopened.session.jobs) == {"job-1", "job-2"}
     assert [job.job_id for job in reopened.live_jobs()] == ["job-1"]
     assert reopened.session.jobs["job-2"].end_reason == "completed"
+
+
+@pytest.mark.parametrize("killed_by, code", [
+    ("machine_stopped: study_paused. The study this job was for reached ...", "study_paused"),
+    ("machine_stopped: exhausted. The account had no usage left ...", "exhausted"),
+    ("machine_stopped: expired. The workspace reached its longest allowed run ...", "expired"),
+    # an older service's sentence names no reason; neither does any other ending
+    ("machine_stopped: this service ended the workspace's compute on purpose -- ...", None),
+    ("container_gone: no Sandbox could be attached ...", None),
+    ("machine_stopped: somethingnew. ...", None),
+    ("", None), (None, None),
+])
+def test_the_stop_code_is_read_off_the_services_sentence(killed_by, code):
+    assert stop_code(killed_by) == code
+
+
+def test_a_job_field_this_version_does_not_know_is_dropped_not_torn(tmp_path):
+    """A record a newer version wrote, with a job field added since, still loads."""
+    root = tmp_path / "studies"
+    store = Store(root, "s1")
+    store.record_job("job-1", cmd="simpleFoam", name="solve")
+    store.update_job("job-1", status="killed", end_reason="sandbox_expired",
+                     stopped_for="study_paused")
+    path = store.dir / "session.json"
+    raw = json.loads(path.read_text())
+    raw["jobs"]["job-1"]["from_the_future"] = 1
+    path.write_text(json.dumps(raw))
+    reopened = Store(root, "s1")
+    assert reopened.session.jobs["job-1"].stopped_for == "study_paused"
+
+
+def test_a_job_with_no_stop_reason_is_written_without_the_field(tmp_path):
+    """An agent rolled back past `stopped_for` still loads every study whose jobs never
+    carried one: the key is only on disk where it says something."""
+    root = tmp_path / "studies"
+    store = Store(root, "s1")
+    store.record_job("job-1", cmd="simpleFoam", name="solve")
+    store.record_job("job-2", cmd="render", name="render")
+    store.update_job("job-1", status="exited", end_reason="completed", exit_code=0)
+    store.update_job("job-2", status="killed", end_reason="sandbox_expired",
+                     stopped_for="study_paused")
+    jobs = json.loads((store.dir / "session.json").read_text())["jobs"]
+    assert "stopped_for" not in jobs["job-1"]
+    assert jobs["job-2"]["stopped_for"] == "study_paused"
+    assert store.session.jobs["job-1"].stopped_for is None, "memory keeps the field"
+    assert Store(root, "s1").session.jobs["job-2"].stopped_for == "study_paused"
 
 
 def test_the_model_and_the_provider_that_served_it_survive_a_restart(tmp_path):
@@ -245,7 +291,9 @@ def test_a_live_store_mends_a_record_torn_under_it_rather_than_dying_on_it(tmp_p
     b"[1, 2]",
     b'{"study_id": "s1", "jobs": [1, 2]}',
     b'{"study_id": "s1", "jobs": {"j": 5}}',
-    b'{"study_id": "s1", "jobs": {"j": {"job_id": "j", "unknown": 1}}}',
+    # A job with no id. (An unknown job field is NOT this: it is a newer version's,
+    # and is dropped -- test_a_job_field_this_version_does_not_know_is_dropped_not_torn.)
+    b'{"study_id": "s1", "jobs": {"j": {"name": "solve"}}}',
 ])
 def test_a_record_that_is_not_a_study_is_refused_and_named_in_the_listing(tmp_path, data):
     root = tmp_path / "studies"

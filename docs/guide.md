@@ -289,8 +289,9 @@ openreynolds --mode partial              # or OPENREYNOLDS_MODE=partial, or "mod
 ```
 
 Answer a question with `/yes`, `/no <reason>` or `/all`. Typing `y` or `yes` approves;
-any other words decline and go back to the agent as your reason, verbatim. `/all`
-approves and switches the session to full auto for the rest of it. `/mode <name>`
+any other words decline and go back to the agent as your reason, verbatim. `/yes stage`
+(or `s`) approves a job and the rest of the stage the agent put it in, such as the mesh
+and its retries, until you send a message or switch mode. `/all` approves and switches the session to full auto for the rest of it. `/mode <name>`
 switches mid-session from the next tool call, and the agent is told. A resumed study
 keeps its mode unless you give one. `-p` with a mode other than `auto` is refused with
 exit code `2`, because nobody is there to answer.
@@ -847,7 +848,7 @@ what stops paying for the workspace, and neither of these calls it for you.
 | `POST /studies` | Start a study, or continue one: `{"task", "depth", "mode", "model", "effort", "notes", "solver", "study_id", "upload_ids"}`. Answers with the `session_id`. |
 | `GET /sessions/<session_id>?after_seq=0&wait=30` | What it is doing, and what was said since `after_seq`. Holds the call open for up to `wait` seconds (50 maximum) and returns the moment the study needs you. |
 | `POST /sessions/<session_id>/messages` | `{"text": "..."}` -- an answer, a requirement, a slash command. |
-| `POST /sessions/<session_id>/approvals` | `{"decision": "approve" \| "decline" \| "approve_all", "note": "..."}`. |
+| `POST /sessions/<session_id>/approvals` | `{"decision": "approve" \| "decline" \| "approve_stage" \| "approve_all", "note": "..."}`. |
 | `DELETE /sessions/<session_id>` | End the session: jobs and workspace stopped, files kept. |
 | `GET /studies` / `GET /studies/<id>/results` | The studies here; one study's final message, `results.json`, reports, pictures and file list. |
 | `GET /studies/<id>/file?path=...` | One of its files, as bytes. A path outside the study's workspace is refused. |
