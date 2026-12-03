@@ -168,6 +168,11 @@ IGES_FLAG_AND_NAME = [
     ((-1, "MM"), (None, None, None)),
     ((3, " IN"), (None, None, 1e-3)),             # the name as written: not inches
     ((3, "IN "), (None, None, 1e-3)),
+    (("2.", "IN"), ("inch", 0.0254, 0.0254)),     # only a plain integer is a flag
+    (("1e0", "MM"), ("mm", 1e-3, 1e-3)),
+    (("6e0", ""), (None, None, 0.0254)),
+    (("inf", "MM"), ("mm", 1e-3, 1e-3)),
+    (("+2", ""), ("mm", 1e-3, 1e-3)),
 ]
 
 
@@ -199,6 +204,18 @@ def test_an_iges_name_the_reader_does_not_know_is_not_called_a_disagreement(cad,
     assert found["unit"] == "mm"
     assert "disagrees" not in found["evidence"]
     assert "not one OpenCASCADE reads" in found["evidence"]
+
+
+@pytest.mark.parametrize("flag", ["3", ""])
+def test_a_bare_unit_name_is_no_name(cad, tmp_path, flag):
+    """OpenCASCADE reads a unit name only as a Hollerith string: `,3,MM,` is no name and
+    the file is read as inches, so it must not be reported as millimetres."""
+    fields = iges_global(delimiters="1H,,1H;", product="a part", flag=flag, unit="MM")
+    path = tmp_path / "part.igs"
+    path.write_text(iges_with_global(fields.replace(",2HMM,", ",MM,")))
+    found = cad.declared_unit(path)
+    assert found["unit"] is None
+    assert found["reader_metres"] == pytest.approx(0.0254)
 
 
 def test_an_unreadable_iges_global_section_is_refused_for_what_it_is(cad, tmp_path):
