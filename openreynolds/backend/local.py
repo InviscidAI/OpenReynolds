@@ -231,7 +231,8 @@ def _python3_is_short() -> bool:
     numpy is the same split the other way round, and pointing `python3` here would take
     numpy away from it.
 
-    Cached for the process, like `_python3_works`, and false on any failure to ask."""
+    Cached for the process, like `_python3_works`, with the same 20 s to answer in, and
+    false on any failure to ask."""
     global _PYTHON3_SHORT
     if _PYTHON3_SHORT is None:
         here = {name for name in _PROBED_MODULES if _has_module(name)}
@@ -239,9 +240,12 @@ def _python3_is_short() -> bool:
                   f"{_PROBED_MODULES!r} if u.find_spec(n)))")
         try:
             done = subprocess.run(
-                [SHELL, "-lc", f'python3 -c "{asking}"'], capture_output=True, timeout=60,
+                [SHELL, "-lc", f'python3 -c "{asking}"'], capture_output=True, timeout=20,
             )
-            there = set(done.stdout.decode("utf-8", "replace").split())
+            # Only the names asked about. A login profile that prints a banner or a
+            # version manager's greeting puts its words on the same stdout, and one
+            # stray word made `there` no subset of anything.
+            there = set(done.stdout.decode("utf-8", "replace").split()) & set(_PROBED_MODULES)
             _PYTHON3_SHORT = done.returncode == 0 and there < here
         except (OSError, subprocess.SubprocessError):
             _PYTHON3_SHORT = False

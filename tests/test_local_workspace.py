@@ -101,8 +101,11 @@ def test_a_python3_short_of_what_this_interpreter_has_is_pointed_at_this_one(
     # would take numpy away, so it is left alone as well.
     (set(), "numpy", False),
     ({"jupyter_client"}, "numpy", False),
+    # A login profile that greets: its words are on the same stdout and are not modules.
+    ({"numpy", "jupyter_client"}, "Now using node v22.1.0\nnumpy", True),
+    ({"numpy", "jupyter_client"}, "welcome back\nnumpy jupyter_client", False),
 ], ids=["neither there", "one there", "both there", "neither anywhere",
-        "more there", "one each"])
+        "more there", "one each", "a banner and one there", "a banner and both there"])
 def test_python3_is_short_only_where_this_interpreter_has_all_of_it_and_more(
         monkeypatch, here, there, short):
     monkeypatch.setattr(local_backend, "_PYTHON3_SHORT", None)
@@ -118,6 +121,23 @@ def test_python3_is_short_only_where_this_interpreter_has_all_of_it_and_more(
     assert local_backend._python3_is_short() is short
     # Through the login shell, which is the only place the answer is the one `exec` gets.
     assert asked[0][:2] == [local_backend.SHELL, "-lc"] and "python3 -c" in asked[0][2]
+
+
+def test_the_second_python3_question_waits_no_longer_than_the_first(monkeypatch):
+    """A login shell that hangs holds the workspace start for as long as this waits."""
+    monkeypatch.setattr(local_backend, "_PYTHON3_OK", None)
+    monkeypatch.setattr(local_backend, "_PYTHON3_SHORT", None)
+    waits: list[float] = []
+
+    def answer(cmd, **kwargs):
+        waits.append(kwargs["timeout"])
+        return subprocess.CompletedProcess(cmd, 0, stdout=b"", stderr=b"")
+
+    monkeypatch.setattr(local_backend.subprocess, "run", answer)
+    local_backend._python3_works()
+    local_backend._python3_is_short()
+
+    assert len(waits) == 2 and waits[1] <= waits[0]
 
 
 @pytest.mark.parametrize("outcome", ["no shell", "python3 exits 1"])
