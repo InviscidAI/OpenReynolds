@@ -962,6 +962,18 @@ def summary() -> str:
     return "\n".join(lines)
 
 
+def grading_command() -> str:
+    """The grader's command line for the case as it is configured above.
+
+    All three constants, because the grader requires all three and defaults none of
+    them. The line printed at the end used to stop after `--mean-velocity`, so the one
+    command this template tells a person to run next exited 2 with `the following
+    arguments are required: --half-height`."""
+    return ("python3 benchmarks/mhd/grade.py hartmann . "
+            f"--hartmann {HARTMANN_NUMBER:g} --mean-velocity {MEAN_VELOCITY_M_S:g} "
+            f"--half-height {HALF_HEIGHT_M:g}")
+
+
 def main() -> None:
     case = Path.cwd()
     write_case(case)
@@ -994,8 +1006,7 @@ def main() -> None:
           "    until mhdFoam >> log.mhdFoam 2>&1; do echo resuming >> log.mhdFoam; "
           "sleep 5; done\n"
           "    postProcess -func sample -noZero\n"
-          f"    python3 benchmarks/mhd/grade.py hartmann . "
-          f"--hartmann {HARTMANN_NUMBER:g} --mean-velocity {MEAN_VELOCITY_M_S:g}\n"
+          f"    {grading_command()}\n"
           "watch the `magnetic flux divergence error` line mhdFoam prints: a growing"
           "\none is the pB projection failing and not a physics result.")
 
