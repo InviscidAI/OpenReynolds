@@ -38,6 +38,7 @@ not say.
 
 from __future__ import annotations
 
+import importlib.util
 import os
 import re
 import shutil
@@ -202,6 +203,64 @@ def _python3_works() -> bool:
 
 _PYTHON3_OK: bool | None = None
 
+_PROBED_MODULES = ("numpy", "jupyter_client")
+"""What a workspace's `python3` is asked to import: numpy by every solver and nearly
+every script in the toolbox, `jupyter_client` by the kernel's driver. Neither is a
+dependency of the package, so having them is a fact about one interpreter and not about
+the machine."""
+
+
+def _python3_is_short() -> bool:
+    """Whether the `python3` a command gets lacks a module this interpreter has.
+
+    `_python3_works` asks the name directly; every command is run by `bash -lc`. Those
+    are not the same question on macOS. A login shell there starts by running
+    `path_helper`, which puts the system directories back at the front of `PATH`, so
+    inside it `python3` is `/usr/bin/python3` however the session was started --
+    measured in an activated virtualenv, where `which python3` is the virtualenv's from
+    `bash -c` and Apple's from `bash -lc`. Apple's has no numpy and no `jupyter_client`.
+    So `pip install 'openreynolds[toolbox]'` into a virtualenv, the documented install,
+    left `lbm.py` and `sph.py` raising `ModuleNotFoundError: No module named 'numpy'`
+    and the kernel answering "no kernel on this workspace", beside a note advising the
+    install that had just been done.
+
+    Asked of the two interpreters and not of the platform: true only where this
+    interpreter has everything of `_PROBED_MODULES` that the shell's has, and more. A
+    `python3` that already has what this one has is left alone, and so is one that has
+    something this one does not -- a `pipx` install beside a system Python that carries
+    numpy is the same split the other way round, and pointing `python3` here would take
+    numpy away from it.
+
+    Cached for the process, like `_python3_works`, with the same 20 s to answer in, and
+    false on any failure to ask."""
+    global _PYTHON3_SHORT
+    if _PYTHON3_SHORT is None:
+        here = {name for name in _PROBED_MODULES if _has_module(name)}
+        asking = ("import importlib.util as u; print(' '.join(n for n in "
+                  f"{_PROBED_MODULES!r} if u.find_spec(n)))")
+        try:
+            done = subprocess.run(
+                [SHELL, "-lc", f'python3 -c "{asking}"'], capture_output=True, timeout=20,
+            )
+            # Only the names asked about. A login profile that prints a banner or a
+            # version manager's greeting puts its words on the same stdout, and one
+            # stray word made `there` no subset of anything.
+            there = set(done.stdout.decode("utf-8", "replace").split()) & set(_PROBED_MODULES)
+            _PYTHON3_SHORT = done.returncode == 0 and there < here
+        except (OSError, subprocess.SubprocessError):
+            _PYTHON3_SHORT = False
+    return _PYTHON3_SHORT
+
+
+def _has_module(name: str) -> bool:
+    try:
+        return importlib.util.find_spec(name) is not None
+    except (ImportError, ValueError):
+        return False
+
+
+_PYTHON3_SHORT: bool | None = None
+
 
 def _python3_line() -> str:
     """A `python3` for a machine that has Python under another name, or not at all.
@@ -218,9 +277,11 @@ def _python3_line() -> str:
     `export -f` carries the definition into child shells, which is as far as an
     `Allrun` or a `Makefile` reaches.
 
-    Empty where `python3` already works, so a Linux or macOS machine runs exactly
-    the string the agent wrote and this function is a no-op off Windows."""
-    if _python3_works():
+    Empty where `python3` already works and is as well equipped as this interpreter,
+    so a Linux machine, and a macOS one whose login shell finds the same Python the
+    session did, run exactly the string the agent wrote. `_python3_is_short` is the
+    macOS case where it does not."""
+    if _python3_works() and not _python3_is_short():
         return ""
     exe = (sys.executable or "").replace("\\", "/")
     if not exe or '"' in exe:
@@ -311,8 +372,9 @@ def _numpy_here(backend: "LocalBackend") -> bool:
     Asked through `exec` rather than by importing numpy in this process, because the
     two can be different interpreters -- and on Windows usually are, since
     `_python3_line` points `python3` at `sys.executable` only when the name does not
-    already work. A failure to even run counts as no numpy; the shell note above has
-    already covered the case where nothing runs."""
+    already work, or works and is short of what this interpreter has. A failure to
+    even run counts as no numpy; the shell note above has already covered the case
+    where nothing runs."""
     try:
         return backend.exec("python3 -c 'import numpy'", timeout_s=60).exit_code == 0
     except BackendError:
