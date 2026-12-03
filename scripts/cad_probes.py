@@ -441,7 +441,7 @@ def occ_faces(shape):
     from OCP.TopAbs import TopAbs_FACE
     from OCP.TopoDS import TopoDS
 
-    return [TopoDS.Face_s(f) for f in sub_shapes(shape, TopAbs_FACE)]
+    return [TopoDS.Face(f) for f in sub_shapes(shape, TopAbs_FACE)]
 
 
 def occ_volume(shape) -> float:
@@ -473,9 +473,13 @@ def free_edges(shape) -> int:
     """Edges bounding exactly one face. On a closed solid this is zero."""
     from OCP.TopAbs import TopAbs_EDGE, TopAbs_FACE
     from OCP.TopExp import TopExp
-    from OCP.TopTools import TopTools_IndexedDataMapOfShapeListOfShape
+    # OCP 8 binds the collections once, in `OCP.collections`, named from their template
+    # arguments; this is what `TopTools_IndexedDataMapOfShapeListOfShape` was a typedef of.
+    from OCP.collections import (
+        IndexedDataMap_TopoDS_Shape_List_TopoDS_Shape_TopTools_ShapeMapHasher,
+    )
 
-    mapping = TopTools_IndexedDataMapOfShapeListOfShape()
+    mapping = IndexedDataMap_TopoDS_Shape_List_TopoDS_Shape_TopTools_ShapeMapHasher()
     TopExp.MapShapesAndAncestors_s(shape, TopAbs_EDGE, TopAbs_FACE, mapping)
     loose = 0
     for i in range(1, mapping.Extent() + 1):
@@ -589,9 +593,9 @@ def fixture_is_the_hard_case(invalid_before: int) -> None:
 
 def defeature(shape, faces_to_remove):
     from OCP.BRepAlgoAPI import BRepAlgoAPI_Defeaturing
-    from OCP.TopTools import TopTools_ListOfShape
+    from OCP.collections import List_TopoDS_Shape  # was `TopTools_ListOfShape`
 
-    listing = TopTools_ListOfShape()
+    listing = List_TopoDS_Shape()
     for face in faces_to_remove:
         listing.Append(face)
     op = BRepAlgoAPI_Defeaturing()
@@ -858,8 +862,10 @@ def _extent_of(shape) -> list:
 
     box = Bnd_Box()
     BRepBndLib.Add_s(shape, box)
-    xmin, ymin, zmin, xmax, ymax, zmax = box.Get()
-    return [round(xmax - xmin, 6), round(ymax - ymin, 6), round(zmax - zmin, 6)]
+    # `box.Get()` returns a `Bnd_Box::Limits` on OCCT 8.0, which OCP cannot convert.
+    low, high = box.CornerMin(), box.CornerMax()
+    return [round(high.X() - low.X(), 6), round(high.Y() - low.Y(), 6),
+            round(high.Z() - low.Z(), 6)]
 
 
 def probe3b_unit_leak() -> dict:

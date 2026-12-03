@@ -90,12 +90,14 @@ ENV IMAGEIO_NO_INTERNET=1
 # reproducible. `build123d>=0.9` resolved to 0.9.x when this layer was written and to
 # 0.13.0 by November, whose OCP dropped `TopTools_IndexedMapOfShape` and changed what
 # `Bnd_Box.Get()` returns -- 18 of the suite's tests with it, and the CAD desk's
-# patch-export path among them. 0.11.1 is the version b123d_api.md is checked against.
-# OCP is pinned beside it because OCP is what actually broke and build123d 0.11.1 only
-# bounds it to `>=7.9,<8.0`, three releases wide.
+# patch-export path among them. The pin went back to 0.11.1 / OCP 7.9.3.1.1 until the
+# code was moved across (#131), and this pair is that move made on purpose: 0.13.0 is
+# the version b123d_api.md is checked against, and OCP 8.0.1.1.0 is the one the floated
+# image had resolved beside it. OCP is pinned beside build123d because OCP is what
+# actually broke, and build123d bounds it only to a range of releases.
 ARG GMSH_VERSION=4.15.2
-ARG BUILD123D_VERSION=0.11.1
-ARG OCP_VERSION=7.9.3.1.1
+ARG BUILD123D_VERSION=0.13.0
+ARG OCP_VERSION=8.0.1.1.0
 RUN python3 -m pip install --no-cache-dir --break-system-packages "gmsh==${GMSH_VERSION}" \
     && sed -i '1s|.*|#!/usr/bin/python3|' /usr/local/bin/gmsh && chmod +x /usr/local/bin/gmsh \
     && python3 -m pip install --no-cache-dir --break-system-packages \

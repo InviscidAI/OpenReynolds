@@ -63,7 +63,7 @@ def requirements() -> dict[str, list[str]]:
 
 def extras() -> dict[str, set[str]]:
     """Extra name -> the distribution names it declares, lower-cased and unpinned."""
-    # "imageio[ffmpeg]>=2.31" -> "imageio"; "cadquery-ocp-novtk==7.9.3.1.1" -> itself.
+    # "imageio[ffmpeg]>=2.31" -> "imageio"; "cadquery-ocp-novtk==8.0.1.1.0" -> itself.
     return {
         name: {re.split(r"[\[<>=!;~ ]", requirement, 1)[0].strip().lower()
                for requirement in declared}

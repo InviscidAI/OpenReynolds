@@ -76,7 +76,7 @@ class Refused(Exception):
 def _index(shape):
     """Every face of the shape, once, and the identity test against it, in one object.
 
-    `TopTools_IndexedMapOfShape` rather than a centroid match or a face index:
+    OpenCASCADE's indexed map of shapes rather than a centroid match or a face index:
     `FindIndex` answers *is this face part of this shape* exactly, in one call, and
     returns 0 for a face that is not. A centroid match would have to pick a tolerance,
     and a bare face index is OpenCASCADE's own ordering, which changes when anything
@@ -88,10 +88,18 @@ def _index(shape):
     them de-duplicates a face shared by two solids and the other does not, and an export
     keyed on their agreeing is correct until a conjugate case turns up and silently wrong
     afterwards.
+
+    The class is `NCollection_IndexedMap<TopoDS_Shape, TopTools_ShapeMapHasher>` under
+    the name OCP 8 gives it. OCCT 8.0 dropped the `TopTools_IndexedMapOfShape` typedef
+    this file used to import, and OCP now binds each collection once, in
+    `OCP.collections`, under a name spelled from its template arguments. Same hasher,
+    so the same identity: two faces are one key when they share a `TShape` and a
+    location, whatever their orientation, which is what makes a face between two solids
+    one entry here and two in a traversal that does not de-duplicate.
     """
+    from OCP.collections import IndexedMap_TopoDS_Shape_TopTools_ShapeMapHasher
     from OCP.TopAbs import TopAbs_FACE
     from OCP.TopExp import TopExp
-    from OCP.TopTools import TopTools_IndexedMapOfShape
 
     if not hasattr(shape, "wrapped"):
         raise Refused(
@@ -99,7 +107,7 @@ def _index(shape):
             "build123d shape -- the solid you are about to mesh -- not a list of faces, "
             "not a path, and not a Compound you assembled out of loose faces."
         )
-    mapping = TopTools_IndexedMapOfShape()
+    mapping = IndexedMap_TopoDS_Shape_TopTools_ShapeMapHasher()
     TopExp.MapShapes_s(shape.wrapped, TopAbs_FACE, mapping)
     if mapping.Extent() == 0:
         raise Refused(
@@ -115,7 +123,7 @@ def _faces_from(mapping) -> list:
     """
     from OCP.TopoDS import TopoDS
 
-    return [TopoDS.Face_s(mapping.FindKey(i)) for i in range(1, mapping.Extent() + 1)]
+    return [TopoDS.Face(mapping.FindKey(i)) for i in range(1, mapping.Extent() + 1)]
 
 
 def _wrap(topods):

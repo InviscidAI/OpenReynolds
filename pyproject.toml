@@ -100,13 +100,13 @@ toolbox = [
 # docker/workspace/Dockerfile, for the reason #132 pinned them there: `build123d>=0.9`
 # resolved to 0.9.x when that floor was written and later to 0.11, and the OCP that came
 # with it broke production for four days. A floor is not reproducible, and a user
-# post-processing locally against `b123d_api.md` -- which documents 0.11.1's API -- wants
+# post-processing locally against `b123d_api.md` -- which documents 0.13.0's API -- wants
 # the software the hosted run had, not whatever resolves today. The pins are asserted
 # equal to the Dockerfile's ARGs by a test, so the two cannot drift silently.
 cad = [
     "gmsh==4.15.2",
-    "build123d==0.11.1",
-    "cadquery-ocp-novtk==7.9.3.1.1",
+    "build123d==0.13.0",
+    "cadquery-ocp-novtk==8.0.1.1.0",
 ]
 # `openreynolds/live/`: the GPU lattice Boltzmann backend and its Newton coupling, run
 # on the user's own machine by `openreynolds live` and by the agent's `live_sim` tool.

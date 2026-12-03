@@ -121,7 +121,7 @@ def faces(shape: TopoDS_Shape) -> list:
     out = []
     explorer = TopExp_Explorer(shape, TopAbs_FACE)
     while explorer.More():
-        out.append(TopoDS.Face_s(explorer.Current()))
+        out.append(TopoDS.Face(explorer.Current()))
         explorer.Next()
     return out
 
@@ -130,7 +130,7 @@ def edges(shape: TopoDS_Shape) -> list:
     out = []
     explorer = TopExp_Explorer(shape, TopAbs_EDGE)
     while explorer.More():
-        out.append(TopoDS.Edge_s(explorer.Current()))
+        out.append(TopoDS.Edge(explorer.Current()))
         explorer.Next()
     return out
 

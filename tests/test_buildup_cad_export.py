@@ -466,6 +466,45 @@ def test_a_face_from_an_earlier_build_is_named_as_such(cad_export, finned, tmp_p
 
 
 @needs_cad
+def test_a_face_between_two_solids_is_one_entry_in_the_index(cad_export):
+    """The conjugate case `_index` is written for, on whatever OpenCASCADE is installed.
+
+    Two unit boxes glued on a face: twelve faces by traversal, eleven distinct. The map
+    this file reads its face list from is the one that says eleven, and it says the
+    shared face has one index whichever solid it is reached through. Written when the
+    map's class changed name (OCCT 8.0 dropped `TopTools_IndexedMapOfShape`): restoring
+    the import would have passed every other test here with a map that counts twelve.
+    """
+    import build123d as bd
+    from OCP.BOPAlgo import BOPAlgo_Builder
+    from OCP.TopAbs import TopAbs_FACE
+    from OCP.TopExp import TopExp_Explorer
+
+    glue = BOPAlgo_Builder()
+    glue.AddArgument(bd.Box(1, 1, 1).wrapped)
+    glue.AddArgument((bd.Pos(1, 0, 0) * bd.Box(1, 1, 1)).wrapped)
+    glue.Perform()
+    both = bd.Compound(glue.Shape())
+    left, right = both.solids()
+
+    visited, explorer = 0, TopExp_Explorer(both.wrapped, TopAbs_FACE)
+    while explorer.More():
+        visited += 1
+        explorer.Next()
+    assert visited == 12
+
+    mapping = cad_export._index(both)
+    assert mapping.Extent() == 11
+    faces = cad_export._faces_from(mapping)
+    assert [mapping.FindIndex(face) for face in faces] == list(range(1, 12))
+    through_left = {mapping.FindIndex(face.wrapped) for face in left.faces()}
+    through_right = {mapping.FindIndex(face.wrapped) for face in right.faces()}
+    assert len(through_left & through_right) == 1 and 0 not in through_left | through_right
+    # And a face of another build is still not in it.
+    assert mapping.FindIndex(bd.Box(1, 1, 1).faces()[0].wrapped) == 0
+
+
+@needs_cad
 def test_the_export_is_idempotent(cad_export, finned, tmp_path):
     """`build.py` is re-run from empty and compared against what is on disk.
 

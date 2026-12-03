@@ -316,6 +316,37 @@ def test_the_shipped_index_is_what_the_generator_produces(index):
     assert shipped == index, "b123d_api.md is stale; re-run `python3 b123d_api.py`"
 
 
+def test_a_class_is_listed_with_its_constructor_and_not_its_metaclass(api):
+    """build123d 0.13.0 put a metaclass with `__call__(cls, *args, **kwargs)` on every
+    object class, and `inspect.signature` of a class reads the metaclass first. The
+    regenerated index said `Box(*args, **kwargs)` for `Box`, `Cylinder`, `Rectangle` and
+    thirty-one more, with every name resolving and `--check` passing: the version bump
+    had emptied the file of how anything is called, and nothing was red."""
+    class Firewall(type):
+        def __call__(cls, *args, **kwargs):
+            return super().__call__(*args, **kwargs)
+
+    class Block(metaclass=Firewall):
+        def __init__(self, length, width, height=1.0, mode="add"):
+            pass
+
+    class Opaque(metaclass=Firewall):
+        def __init__(self, *args, **kwargs):
+            pass
+
+    assert api.signature_of(Block) == "(length, width, height=1.0)"
+    # A constructor that says nothing either is left as the nothing it is.
+    assert api.signature_of(Opaque) == "(*args, **kwargs)"
+
+
+@pytest.mark.parametrize("shape", ["Box", "Cylinder", "Sphere", "Rectangle", "Circle"])
+def test_the_primitives_are_listed_with_their_dimensions(index, shape):
+    """The same failure, read off the index itself: the five shapes every part starts
+    from each say what they are sized by."""
+    line = next(line for line in index.splitlines() if line.startswith(f"- `{shape}("))
+    assert "*args" not in line and "**kwargs" not in line, line
+
+
 # -- the index: what is in it --------------------------------------------------
 
 @pytest.mark.parametrize("operator,meaning", [
