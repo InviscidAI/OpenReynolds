@@ -214,6 +214,18 @@ def test_expired_sandbox_is_reported_as_such(backend, store, view):
     assert "sandbox_expired" in report
 
 
+def test_a_job_the_service_stopped_on_purpose_keeps_why(backend, store, view):
+    """The web app says "stopped: usage limit" from this, not "ended unexpectedly"."""
+    job_id = start_job(backend, store)
+    backend.jobs[job_id] = JobStatus(
+        job_id=job_id, name="solve", status="killed", end_reason="sandbox_expired", log_size=0,
+        killed_by="machine_stopped: study_paused. The study this job was for reached its "
+                  "usage ceiling and nobody raised it, so this service stopped ...")
+    report = _collect_finished(backend, store, view)
+    assert "usage ceiling" in report, "the model reads the reason"
+    assert store.session.jobs[job_id].stopped_for == "study_paused"
+
+
 # -- the poll loop -------------------------------------------------------------
 
 

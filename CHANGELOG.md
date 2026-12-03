@@ -8,6 +8,12 @@ All notable changes to this project are recorded here. The format follows
 
 ### Added
 
+- A job record keeps why the hosted service stopped the job's workspace on purpose
+  (`JobRecord.stopped_for`: `study_paused`, `exhausted` or `expired`), read off the
+  service's `machine_stopped: <reason>.` sentence, and the `jobs` stream event carries it.
+  A job left running that the service stopped at a limit no longer looks like a crash to a
+  client that shows `sandbox_expired` alone. Job records also load when they hold a field
+  this version does not know, rather than reading as a torn record.
 - The four Isaac Sim demos are path traced, with water drawn as a surface fitted to the solved
   particles (`openreynolds.live.surface_mesh`) in clear glass. `--water-render particles` keeps
   the old look.
