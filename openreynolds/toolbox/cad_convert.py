@@ -148,7 +148,7 @@ def _format_name(path: Path) -> str:
 _HOLLERITH = re.compile(r"\s*(\d+)H")
 
 
-def _iges_global_parameters(text: str) -> list[str]:
+def _iges_global_parameters(text: str, strings: list[bool] | None = None) -> list[str]:
     """The IGES Global section's parameters, in order, with each string's text alone.
 
     Splitting on "," and stripping "0123456789H" off the unit name read two kinds of
@@ -161,6 +161,9 @@ def _iges_global_parameters(text: str) -> list[str]:
     A string parameter is a Hollerith constant, `nH` followed by exactly n characters,
     so it is read by its count, and parameters 1 and 2 say which characters separate
     the parameters and end the section (a comma and a semicolon when left empty).
+
+    `strings`, when given, gets one entry per parameter: True where it was written as a
+    Hollerith string, False where it was a bare token.
     """
     params: list[str] = []
     delimiter, end, i = ",", ";", 0
@@ -169,11 +172,15 @@ def _iges_global_parameters(text: str) -> list[str]:
         if match:
             start = match.end()
             value, i = text[start:start + int(match.group(1))], start + int(match.group(1))
+            if strings is not None:
+                strings.append(True)
         else:
             j = i
             while j < len(text) and text[j] not in (delimiter, end):
                 j += 1
             value, i = text[i:j].strip(), j
+            if strings is not None:
+                strings.append(False)
         params.append(value)
         if len(params) == 1 and len(value) == 1:
             delimiter = value
@@ -185,6 +192,89 @@ def _iges_global_parameters(text: str) -> list[str]:
             break
         i += 1
     return params
+
+
+IGES_UNIT_FLAGS = {
+    1: ("inch", 0.0254), 2: ("mm", 1e-3), 4: ("ft", 0.3048), 5: ("mile", 1609.344),
+    6: ("m", 1.0), 7: ("km", 1000.0), 8: ("mil", 2.54e-5), 9: ("micron", 1e-6),
+    10: ("cm", 1e-2), 11: ("microinch", 2.54e-8),
+}
+"""IGES Global parameter 14, the units flag, as IGES 5.3 numbers it. 3 means "the name
+in parameter 15 says", and is not here."""
+
+IGES_UNIT_NAMES = {
+    "IN": 1, "INCH": 1, "MM": 2, "FT": 4, "MI": 5, "M": 6, "KM": 7, "MIL": 8, "UM": 9,
+    "CM": 10, "UIN": 11,
+}
+"""The parameter-15 names OpenCASCADE's IGES reader recognises, exactly as written:
+measured on the workspace image (gmsh 4.15.2), `FOOT`, `METER`, `MICRON` and a lowercase
+`mm` are not among them."""
+
+
+_IGES_FLAG = re.compile(r"[+-]?\d+")
+
+
+def _iges_unit(fields: list[str], strings: list[bool] | None = None) -> dict:
+    """The unit an IGES file's Global section declares, read the way OpenCASCADE reads it.
+
+    OpenCASCADE scales by the units **flag** (parameter 14) and reads the **name**
+    (parameter 15) only when the flag is 3 or empty. Reading the name first, as this
+    once did, reported `flag 1, "MM"` as millimetres while the geometry was scaled as
+    inches: a factor of 25.4 between the report and the mesh. Measured on the workspace
+    image with a 1-unit box per header, `Geometry.OCCTargetUnit = M`:
+
+    - flag 1-2 or 4-11: that unit, whatever the name says;
+    - flag 3 or empty, a name in `IGES_UNIT_NAMES`: that unit;
+    - flag 3, no name: inches. Flag 3, any other name: millimetres;
+    - flag and name both empty: inches (IGES's default flag is 1);
+    - flag empty with any other name, or a flag above 11 or below 0: the import fails.
+
+    A flag of 0, or one that is not a plain integer (`2.`, `1e0`, `X`), is read as an
+    empty flag. The name is matched as written, spaces included (`3H IN` is not `IN`),
+    and only when it is a Hollerith string: a bare `MM` is no name.
+
+    `unit`/`metres` are set only for the first two, where the file states its unit.
+    `reader_metres` is what OpenCASCADE will apply regardless, which `--unit` has to
+    undo on a file that states none; `None` where the reader cannot read the file.
+    """
+    if len(fields) < 14:
+        return {"unit": None, "metres": None, "reader_metres": None,
+                "evidence": "IGES Global section ends before parameter 14, the units flag"}
+    raw_flag = fields[13].strip()
+    # The name as written: OpenCASCADE does not trim it, and `3H IN` under flag 3 is read
+    # as millimetres, not inches (measured), so a stripped lookup would mislabel it.
+    # A bare token is not a name to OpenCASCADE either: `,3,MM,` is read as no name
+    # (inches), so only a Hollerith string counts.
+    name = fields[14] if len(fields) > 14 and (strings is None or strings[14]) else ""
+    said = (f"IGES Global parameter 14 (units flag) = {raw_flag or 'empty'}, "
+            f"parameter 15 (unit name) = {name!r}")
+    # Measured: OpenCASCADE takes the flag only as a plain integer. `2.`, `1e0` or `1.9`
+    # count as no flag, so the name decides, and so does 0; truncating `2.` to 2 would
+    # call a file millimetres that is read as inches.
+    flag = int(raw_flag) if _IGES_FLAG.fullmatch(raw_flag) else None
+    if flag == 0:
+        flag = None
+    if flag in IGES_UNIT_FLAGS:
+        unit, metres = IGES_UNIT_FLAGS[flag]
+        named = IGES_UNIT_NAMES.get(name)
+        note = ""
+        if named is not None and named != flag:
+            note = "; the name disagrees and OpenCASCADE scales by the flag, so this does too"
+        elif name and named is None:
+            note = "; the name is not one OpenCASCADE reads, and the flag decides"
+        return {"unit": unit, "metres": metres, "reader_metres": metres,
+                "evidence": f"{said}{note}"}
+    if flag in (None, 3) and name in IGES_UNIT_NAMES:
+        unit, metres = IGES_UNIT_FLAGS[IGES_UNIT_NAMES[name]]
+        return {"unit": unit, "metres": metres, "reader_metres": metres, "evidence": said}
+    if flag in (None, 3) and not name:
+        reader = 0.0254
+    elif flag == 3:
+        reader = 1e-3
+    else:
+        reader = None
+    return {"unit": None, "metres": None, "reader_metres": reader,
+            "evidence": f"{said}: names no unit this reads"}
 
 
 def declared_unit(path: Path) -> dict:
@@ -226,24 +316,13 @@ def declared_unit(path: Path) -> dict:
         }
 
     if suffix in IGES_SUFFIXES:
-        # The Global section is comma-delimited with a 'G' in column 73. Parameter 14
-        # is the units flag and 15 the unit name; both are frequently 3/"MM" or 1/"IN".
+        # Data in columns 1-72 of the lines with 'G' in column 73.
         globals_text = "".join(
             line[:72] for line in head.splitlines() if len(line) > 72 and line[72] == "G"
         )
-        fields = _iges_global_parameters(globals_text)
-        if len(fields) > 14:
-            name = fields[14].strip().lower()
-            metres = METRES_PER_UNIT.get(name)
-            if metres:
-                return {
-                    "unit": name, "metres": metres,
-                    "evidence": f"IGES Global parameter 15 = {fields[14]!r}",
-                }
-        return {
-            "unit": None, "metres": None,
-            "evidence": "IGES Global section names no unit this reads",
-        }
+        strings: list[bool] = []
+        fields = _iges_global_parameters(globals_text, strings)
+        return _iges_unit(fields, strings)
 
     if suffix in BREP_SUFFIXES:
         # Not a gap in the reading: a BREP file has no unit field to read. OpenCASCADE
@@ -398,6 +477,21 @@ def _release_occ_target_unit(gmsh, calls: list[str] | None = None) -> bool:
         return True
     except Exception:
         return False
+
+
+def _prime_occ_target_unit(gmsh, calls: list[str] | None = None) -> None:
+    """Initialise OpenCASCADE's unit static before an IGES import sets the target unit.
+
+    The same seed read as `_release_occ_target_unit`, for the opposite end of an import:
+    gmsh writes `Geometry.OCCTargetUnit` into a static that only exists once a STEP has
+    been read or written in the process, and an IGES import does not create it. Without
+    this, every IGES conversion that sets the target unit in a fresh process fails with
+    "Could not set OpenCASCADE target unit 'M'".
+    """
+    _release_occ_target_unit(gmsh)
+    if calls is not None:
+        calls.append("gmsh.model.occ.importShapes(<one-point seed>)  # so an IGES import "
+                     "can set the target unit")
 
 
 def _normalise_groups(groups) -> list[dict]:
@@ -648,6 +742,23 @@ def export_patches(
 
     if declared["metres"] is None and supplied is None:
         raise Refused(NO_UNIT.format(name=path.name, evidence=declared["evidence"]))
+    iges = path.suffix.lower() in IGES_SUFFIXES
+    if iges and declared["metres"] is None and declared.get("reader_metres") is None:
+        if declared["evidence"].startswith("IGES Global parameter 14"):
+            raise Refused(
+                f"refused: {path.name}'s unit fields are ones OpenCASCADE cannot read "
+                f"({declared['evidence']}), so it will not import the file at all and "
+                "--unit has nothing to apply to. Parameter 14 has to be a units flag "
+                "from 1 to 11, or 3 with a unit name such as MM in parameter 15."
+            )
+        if declared["evidence"].startswith("unreadable"):
+            raise Refused(f"refused: {path.name} could not be read ({declared['evidence']}).")
+        raise Refused(
+            f"refused: the units in {path.name}'s IGES Global section could not be read "
+            f"({declared['evidence']}), so what OpenCASCADE will take them as is not "
+            "known and --unit cannot be applied on top of it. Check that the Global "
+            "section's lines carry 'G' in column 73."
+        )
 
     if location_in_mesh is not None:
         location_in_mesh = [float(v) for v in location_in_mesh]
@@ -686,17 +797,29 @@ def export_patches(
         gmsh.option.setNumber("Geometry.Tolerance", tolerance)
         call(f"gmsh.option.setNumber('Geometry.Tolerance', {tolerance!r})")
 
-        # Units, one of two ways, and never both.
+        # Units, one of three ways, and never two.
         #
         # A declared unit is converted by OpenCASCADE's own reader: OCCTargetUnit = M
-        # makes it hand back metres whatever the file said. A file that declares
-        # nothing gets an explicit dilate instead -- measured, OCCTargetUnit is a
-        # no-op on such a file (it converts *from* a declared unit and there is none),
+        # makes it hand back metres whatever the file said. A STEP or BREP file that
+        # declares nothing gets an explicit dilate instead -- measured, OCCTargetUnit is
+        # a no-op on such a file (it converts *from* a declared unit and there is none),
         # so using it as an override would silently do nothing at all.
-        if declared["metres"] is not None:
+        #
+        # An IGES file is never unitless to OpenCASCADE: a Global section that names no
+        # unit is still read as inches or millimetres (`_iges_unit`), so --unit there is
+        # a dilate that undoes that reading first, on top of OCCTargetUnit = M. A plain
+        # dilate by --unit made a file with no unit 25.4 times too large.
+        if iges:
+            # Measured on the workspace image: in a fresh process gmsh cannot set the
+            # target unit for an IGES import ("Could not set OpenCASCADE target unit")
+            # until something has initialised OpenCASCADE's unit static, which a STEP
+            # read does. The seed is that read.
+            _prime_occ_target_unit(gmsh, calls)
+        if declared["metres"] is not None or iges:
             gmsh.option.setString("Geometry.OCCTargetUnit", "M")
             target_unit_set = True
             call("gmsh.option.setString('Geometry.OCCTargetUnit', 'M')")
+        if declared["metres"] is not None:
             factor = None
             interpretation = (
                 f"file declares {declared['unit']} ({declared['evidence']}); "
@@ -707,6 +830,15 @@ def export_patches(
                     f"; --unit {unit} was given and is ignored -- the file's own "
                     "declaration wins over a flag"
                 )
+        elif iges:
+            reader = declared["reader_metres"]
+            factor = supplied / reader
+            interpretation = (
+                f"file declares no unit ({declared['evidence']}); OpenCASCADE reads it "
+                f"as {reader:g} m per file unit regardless, so --unit {unit} "
+                f"({supplied:g} m per file unit) is applied as occ.dilate by {factor:g} "
+                "after Geometry.OCCTargetUnit = M"
+            )
         else:
             factor = supplied
             interpretation = (
@@ -971,6 +1103,8 @@ def render_tessellation(path: Path, directory: Path) -> Path:
     try:
         gmsh.option.setNumber("General.Terminal", 0)
         if declared["metres"] is not None:
+            if path.suffix.lower() in IGES_SUFFIXES:
+                _prime_occ_target_unit(gmsh)
             gmsh.option.setString("Geometry.OCCTargetUnit", "M")
             target_unit_set = True
         gmsh.model.add(path.stem)
