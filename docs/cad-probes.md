@@ -19,12 +19,20 @@ and names the probe and the path that moved.
 
 ## These answers are NOT from the image, and all six still owe an image run
 
-| | |
-|---|---|
-| Measured on | the dev machine, 2026-09-11 |
-| gmsh | 4.15.2 — **the image's pin**, so gmsh-side answers are expected to carry over |
-| OCCT via `cadquery-ocp-novtk` | **7.9.3.1.1** — the image is **7.8.1**, and this is the difference that matters |
-| build123d | 0.11.1 |
+| | first record | re-run for the move to OCCT 8 (`#131`) |
+|---|---|---|
+| Measured on | the dev machine, 2026-09-11 | 2026-12-03, on both pairs side by side |
+| gmsh | 4.15.2 — **the image's pin**, so gmsh-side answers are expected to carry over | 4.15.2 |
+| OCCT via `cadquery-ocp-novtk` | **7.9.3.1.1** — the image is **7.8.1**, and this is the difference that matters | **8.0.1.1.0**, which `docker/workspace/Dockerfile` now pins |
+| build123d | 0.11.1 | 0.13.0, likewise |
+
+`RECORDED` carries the second column's versions. Between the two pairs one answer moved,
+and it was the measurement that was loose and not the file: probe 3 took the real
+fixture's extent from `BRepBndLib.Add`, OCCT's quick box, which read 46.83811 across y on
+7.9.3 and 46.836544 on 8.0.1. `AddOptimal`, the exact box, reads **53.95 × 46.29 × 31.3**
+on both, so that is what probe 3 measures now and there is one row to keep, not two. The
+suite count under probe 3 is re-recorded with it, 29 to 68: the tests added since, none
+of them for OCCT 8.
 
 `#14` reserved the unit-declaration re-run precisely because that behaviour "is exactly
 the class of thing that moves between OCC versions". Certifying 7.8.1 from a 7.9.3 run
@@ -181,6 +189,7 @@ reason.)
 
 `tests/test_toolbox_cad_convert.py` in full: **29 passed, 0 failed**, with `HAS_GMSH`
 true (no test skipped for a missing gmsh). Recorded so a changed count is a finding.
+(**68 passed** on 2026-12-03: the IGES unit tests and the rest added since.)
 
 The two refusal texts are pinned by hash, and these are the hashes of the texts on
 `main`:
@@ -195,8 +204,9 @@ The two refusal texts are pinned by hash, and these are the hashes of the texts 
 
 ### The finding nobody asked for: a declaration that is simply wrong
 
-The real fixture declares **metres** — `SI_UNIT($,.METRE.)` — and is **53.95 × 46.84 ×
-31.35** of them across. A lidar module 54 m wide does not exist; the numbers are
+The real fixture declares **metres** — `SI_UNIT($,.METRE.)` — and is **53.95 × 46.29 ×
+31.3** of them across (the exact box; the quick one first recorded here said 46.84 and
+31.35). A lidar module 54 m wide does not exist; the numbers are
 millimetres and the header is wrong by a factor of 1000.
 
 `cad_convert.py` converts it without ceremony, and correctly so by its own rules: the

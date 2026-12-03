@@ -40,6 +40,10 @@ All notable changes to this project are recorded here. The format follows
   constructor: 0.13.0's metaclass had turned every primitive into `Box(*args, **kwargs)`.
   On macOS the two OpenCASCADEs now care which is loaded first: `import gmsh` before
   `build123d` in a process that uses both, or gmsh's first boolean or STEP import segfaults.
+  A kernel session does that for you: on macOS the driver loads gmsh before the first cell,
+  so the prep recipe's order (build123d in one cell, gmsh in a later one) no longer kills
+  the kernel on the native backend. `scripts/cad_probes.py` measures the real fixture with
+  OCCT's exact box, 53.95 x 46.29 x 31.3 on both pairs, where the quick box had moved.
 
 ### Fixed
 
