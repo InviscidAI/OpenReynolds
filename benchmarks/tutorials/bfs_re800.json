@@ -1,0 +1,40 @@
+{
+  "case": "Gartling's backward-facing step, Re 800 on the downstream channel height H, lengths in H",
+  "measured": "2026-12-03",
+  "solver": "simpleFoam, OpenFOAM v2512",
+  "schemes": "SIMPLEC, linearUpwind convection, uniform square cells",
+  "where": "opencfd/openfoam-default:2512 on linux/arm64, the image the workspace image is built on, one core",
+  "u_residual": "the larger of the two velocity components' initial residuals at the iteration recorded",
+  "grids": [
+    {
+      "cells": 20,
+      "iterations": 1420,
+      "u_residual": 9.871036227e-11,
+      "p_residual": 1.250222922e-10,
+      "stopped": "on its residuals (p 1e-9, U 1e-10)",
+      "lower_reattachment": 5.386495395051955,
+      "upper_separation": 4.171545263279293,
+      "upper_reattachment": 10.172297037117678
+    },
+    {
+      "cells": 40,
+      "iterations": 40000,
+      "u_residual": 1.61850304e-09,
+      "p_residual": 2.107967975e-09,
+      "stopped": "at the iteration limit, with the residuals flat since about 8,000 and the three positions the same to five figures at 38,000, 39,000 and 40,000",
+      "lower_reattachment": 5.918153523988733,
+      "upper_separation": 4.6799914634977675,
+      "upper_reattachment": 10.433935599284023
+    },
+    {
+      "cells": 80,
+      "iterations": 23000,
+      "u_residual": 1.008694911e-08,
+      "p_residual": 7.570295728e-09,
+      "stopped": "by hand, with the three positions the same to five decimals at 21,000, 22,000 and 23,000",
+      "lower_reattachment": 6.051947887967261,
+      "upper_separation": 4.809874091125027,
+      "upper_reattachment": 10.470475582678143
+    }
+  ]
+}
