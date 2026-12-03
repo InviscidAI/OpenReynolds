@@ -245,6 +245,35 @@ reproduces the contamination if anyone wants to see it.
 
 ---
 
+## Probe 3c — IGES units: the flag decides, and the import needs a primed static
+
+Measured 2026-12-02 in the workspace image (`ghcr.io/inviscidai/reynolds-workspace:2512`)
+and on the dev machine, with the same answers: gmsh 4.15.2 in both, which carries its own
+OpenCASCADE, so the `cadquery-ocp-novtk` version does not enter. Each row is a 1-unit box
+whose IGES Global section was given that units flag (parameter 14) and unit name
+(parameter 15), imported alone in a fresh process with `Geometry.OCCTargetUnit = M`.
+
+| flag | name | OpenCASCADE scales by |
+|---|---|---|
+| 1, 2, 4-11 | anything | the flag: `1, "MM"` is inches, `2, "INCH"` millimetres |
+| 3 or empty | IN, INCH, MM, FT, MI, M, KM, MIL, UM, CM, UIN | the name |
+| 3 | none | inches |
+| 3 | any other, e.g. FOOT, METER, MICRON, lowercase `mm` | millimetres |
+| empty | none | inches (IGES's default flag is 1) |
+| empty | any other name | the import fails ("Empty bounding box") |
+| 12 | MM | the import fails |
+
+`cad_convert.declared_unit` follows this table (`_iges_unit`). A file whose flag or
+recognised name states a unit is converted by OpenCASCADE; one that states none is
+refused, and `--unit` on it is a dilate by `--unit / what OpenCASCADE read it as`.
+
+**The import itself.** In a fresh process, setting the target unit and importing an IGES
+file fails with "Could not set OpenCASCADE target unit 'M'". The static gmsh writes the
+option through only exists once a STEP has been read or written in the process.
+`tests/test_toolbox_cad_convert.py` never saw this because its fixture writes a STEP
+first. `cad_convert` now reads the one-point `SEED_STEP` before an IGES import, the
+same read `_release_occ_target_unit` already does.
+
 ## Probe 4 — `healShapes` on a real file
 
 What it repairs on `real/ldrobot_ld19_lidar.step`. Answer: nothing, and it breaks the

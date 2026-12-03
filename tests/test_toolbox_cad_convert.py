@@ -105,10 +105,11 @@ def iges_with_global(parameters: str) -> str:
     return "\n".join([start, *globals_]) + "\n"
 
 
-def iges_global(*, delimiters: str, product: str, flag: int, unit: str) -> str:
-    """Global parameters 1 to 26, with the three this test varies spelled out."""
+def iges_global(*, delimiters: str, product: str, flag, unit: str) -> str:
+    """Global parameters 1 to 26, with the three this test varies spelled out. An empty
+    `flag` or `unit` is a defaulted parameter, as a file leaves it."""
     def h(text):
-        return f"{len(text)}H{text}"
+        return f"{len(text)}H{text}" if text else ""
     return ",".join([
         delimiters, h(product), h("part.igs"), h("a CAD system"), h("v1"),
         "32", "38", "6", "308", "15", h(product), "1.", str(flag), h(unit), "1", "0.01",
@@ -125,7 +126,7 @@ IGES_UNITS = {
     # 4HINCH as "inc".
     "defaulted delimiters, inches": (",", "a part", 1, "INCH", "inch", 0.0254),
     # A comma inside a string parameter is the string's, not a separator.
-    "a comma in the product name": ("1H,,1H;", "bracket, rev B", 1, "IN", "in", 0.0254),
+    "a comma in the product name": ("1H,,1H;", "bracket, rev B", 1, "IN", "inch", 0.0254),
 }
 
 
@@ -138,18 +139,50 @@ def test_an_iges_declared_unit_is_read_off_its_global_section(cad, tmp_path, cas
     found = cad.declared_unit(path)
     assert found["unit"] == name
     assert found["metres"] == pytest.approx(metres)
-    assert found["evidence"] == f"IGES Global parameter 15 = {unit!r}"
+    assert found["evidence"] == (f"IGES Global parameter 14 (units flag) = {flag}, "
+                                 f"parameter 15 (unit name) = {unit!r}")
 
 
-def test_an_iges_unit_this_does_not_know_is_still_no_unit(cad, tmp_path):
-    """Miles are a legal IGES unit and not one this converts; the file is refused as
-    declaring nothing it reads, rather than read as something else."""
-    path = tmp_path / "far.igs"
+IGES_FLAG_AND_NAME = [
+    # (flag, name) -> (unit, metres per file unit as stated, what OpenCASCADE applies).
+    # Each right-hand side was measured on the workspace image (gmsh 4.15.2): a 1-unit
+    # box under that header, imported with Geometry.OCCTargetUnit = M.
+    ((1, "MM"), ("inch", 0.0254, 0.0254)),        # the flag wins over the name
+    ((2, "INCH"), ("mm", 1e-3, 1e-3)),
+    ((2, ""), ("mm", 1e-3, 1e-3)),                # a flag alone is a declaration
+    ((6, ""), ("m", 1.0, 1.0)),
+    ((5, "MI"), ("mile", 1609.344, 1609.344)),
+    ((10, "CM"), ("cm", 1e-2, 1e-2)),
+    ((3, "MM"), ("mm", 1e-3, 1e-3)),              # 3: the name says
+    ((3, "INCH"), ("inch", 0.0254, 0.0254)),
+    (("", "MM"), ("mm", 1e-3, 1e-3)),             # no flag: the name says
+    ((3, ""), (None, None, 0.0254)),              # nothing stated, read as inches
+    (("", ""), (None, None, 0.0254)),
+    ((3, "METER"), (None, None, 1e-3)),           # a name it does not know: millimetres
+    ((3, "mm"), (None, None, 1e-3)),
+    (("", "FOOT"), (None, None, None)),           # and with no flag, no import at all
+    ((12, "MM"), (None, None, None)),
+]
+
+
+@pytest.mark.parametrize("flag_name,expected", IGES_FLAG_AND_NAME,
+                         ids=[f"flag {f!r} name {n!r}" for (f, n), _ in IGES_FLAG_AND_NAME])
+def test_an_iges_unit_is_the_one_opencascade_scales_by(cad, tmp_path, flag_name, expected):
+    """The unit flag decides, as it does in OpenCASCADE's reader; the name only when the
+    flag is 3 or empty. Reading the name first reported `flag 1, "MM"` as millimetres
+    while the mesh was scaled as inches (#310)."""
+    (flag, name), (unit, metres, reader) = flag_name, expected
+    path = tmp_path / "part.igs"
     path.write_text(iges_with_global(iges_global(
-        delimiters="1H,,1H;", product="a part", flag=5, unit="MI")))
+        delimiters="1H,,1H;", product="a part", flag=flag, unit=name)))
     found = cad.declared_unit(path)
-    assert found["unit"] is None and found["metres"] is None
-    assert "names no unit" in found["evidence"]
+    assert found["unit"] == unit
+    assert found["metres"] == (pytest.approx(metres) if metres else None)
+    assert found["reader_metres"] == (pytest.approx(reader) if reader else None)
+    if unit is None:
+        assert "names no unit" in found["evidence"]
+    if flag == 1 and name == "MM":
+        assert "disagrees" in found["evidence"]
 
 
 # -- the two refusals ---------------------------------------------------------------
@@ -401,6 +434,65 @@ def test_iges_converts_too(cad, parts, tmp_path):
     assert report["format"] == "IGES"
     assert report["entities"]["surfaces"] == 8
     assert report["facets"] > 100
+
+
+def iges_with_units(source: Path, target: Path, flag, name: str) -> Path:
+    """`source`, an IGES file OpenCASCADE wrote with flag 2 and `2HMM`, with its units
+    flag and unit name replaced. The rest of the file is unchanged, so the geometry is
+    the same numbers under a different statement of what they mean."""
+    unit = f"{len(name)}H{name}" if name else ""
+    lines, done = [], False
+    for line in source.read_text().splitlines():
+        if not done and line[72:73] == "G" and ",1.,2,2HMM," in line[:72]:
+            data = line[:72].rstrip().replace(",1.,2,2HMM,", f",1.,{flag},{unit},")
+            assert len(data) <= 72, "the new unit fields do not fit on the line"
+            line, done = f"{data:<72}{line[72:]}", True
+        lines.append(line)
+    assert done, "the fixture's Global section moved; this helper needs its unit fields"
+    target.write_text("\n".join(lines) + "\n")
+    return target
+
+
+@needs_gmsh
+@pytest.mark.parametrize("flag,name,unit,extent", [
+    (1, "MM", None, [2.54, 1.016, 1.143]),         # inches, as OpenCASCADE scales it
+    ("", "", "mm", [0.1, 0.04, 0.045]),            # no unit stated, --unit mm
+    ("", "", "inch", [2.54, 1.016, 1.143]),        # no unit stated, --unit inch
+    (3, "METER", "mm", [0.1, 0.04, 0.045]),        # a name OCC reads as millimetres
+], ids=["flag 1 named MM", "nothing stated, --unit mm", "nothing stated, --unit inch",
+        "flag 3 named METER, --unit mm"])
+def test_an_iges_mesh_is_the_size_its_report_says(cad, parts, tmp_path, flag, name, unit, extent):
+    """The report and the mesh agree on the unit. Before #310 the first case was reported
+    as millimetres and meshed as inches, and --unit on a file stating no unit was applied
+    on top of OpenCASCADE's own reading of it as inches: 25.4 times too large."""
+    path = iges_with_units(parts / "mm.iges", tmp_path / "part.igs", flag, name)
+    report = cad.convert(path, tmp_path / "part.stl", clmax=0.05, unit=unit)
+    assert report["extent_m"] == pytest.approx(extent, rel=1e-3)
+    if unit is None:
+        assert report["declared_unit"]["unit"] == "inch"
+        assert "inch" in report["unit_interpretation"]
+
+
+@needs_gmsh
+def test_an_iges_file_converts_in_a_fresh_process(parts, tmp_path):
+    """In a process that has not read or written a STEP, gmsh could not set the target
+    unit for an IGES import ("Could not set OpenCASCADE target unit 'M'"), so every IGES
+    file that declares its unit failed. The tests above all run after the fixture wrote
+    a STEP, which is why none of them saw it; this one runs alone."""
+    script = (
+        "import sys; from pathlib import Path; sys.path.insert(0, sys.argv[1]); "
+        "import cad_convert as cad; "
+        "r = cad.convert(Path(sys.argv[2]), Path(sys.argv[3]), clmax=0.003); "
+        "print(r['extent_m'])"
+    )
+    done = subprocess.run(
+        [sys.executable, "-c", script, str(TOOLBOX), str(parts / "mm.iges"),
+         str(tmp_path / "part.stl")],
+        capture_output=True, text=True, timeout=300,
+    )
+    assert done.returncode == 0, done.stderr[-2000:]
+    assert [round(float(v), 6) for v in done.stdout.strip().splitlines()[-1].strip("[]").split(",")] \
+        == [0.1, 0.04, 0.045]
 
 
 @needs_gmsh

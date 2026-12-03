@@ -19,6 +19,13 @@ All notable changes to this project are recorded here. The format follows
 
 ### Fixed
 
+- `cad_convert` reads an IGES file's unit the way OpenCASCADE scales it: by the units flag,
+  and by the unit name only when the flag is 3 or empty. A file with flag 1 and the name `MM`
+  was reported as millimetres and meshed as inches (#310). Two more IGES faults went with it:
+  in a fresh process every IGES file that declares a unit failed to import ("Could not set
+  OpenCASCADE target unit"), and `--unit` on a file that names no unit came out 25.4 times
+  too large, because OpenCASCADE had already read it as inches (`docs/cad-probes.md`, probe 3c).
+
 - The carried-mug and driven-hull demos measured water that had not settled: the fill threw it
   out of the mug before the hand moved and stood the tank 36 mm too deep. They start from water
   at rest now, and their numbers changed (`docs/isaac-sim-notes.md`, section 12.1).
