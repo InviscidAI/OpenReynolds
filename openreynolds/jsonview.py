@@ -35,6 +35,7 @@ import time
 from pathlib import Path
 from typing import Any
 
+from .store import stop_code
 from .view import View
 from .watch import NOTHING
 
@@ -409,6 +410,9 @@ def _job(record: Any) -> dict[str, Any]:
         "status": getattr(record, "status", ""),
         "exit_code": getattr(record, "exit_code", None),
         "end_reason": getattr(record, "end_reason", None),
+        # A record keeps the reason; a service row carries it in its killed_by.
+        "stopped_for": getattr(record, "stopped_for", None)
+        or stop_code(getattr(record, "killed_by", None)),
         "cmd": getattr(record, "cmd", ""),
         "cwd": getattr(record, "cwd", ""),
     }

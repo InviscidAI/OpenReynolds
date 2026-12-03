@@ -69,7 +69,7 @@ from .backend.base import (
     JobStatus,
     WORKSPACE_ROOT,
 )
-from .store import Store
+from .store import Store, stop_code
 
 SLOW_COMMAND_S = 10.0
 """Past this, how long a command took is worth saying."""
@@ -1125,6 +1125,7 @@ def _promoted(ctx: ToolContext, args: dict[str, Any], result: Any, *, asked: int
             status=status.status,
             end_reason=status.end_reason,
             exit_code=status.exit_code,
+            stopped_for=stop_code(getattr(status, "killed_by", None)),
             log_offset=next_offset,
         )
         _announce_jobs(ctx)
@@ -1849,6 +1850,7 @@ def _job_check(ctx: ToolContext, args: dict[str, Any]) -> str:
         status=status.status,
         end_reason=status.end_reason,
         exit_code=status.exit_code,
+        stopped_for=stop_code(getattr(status, "killed_by", None)),
         log_offset=next_offset,
     )
     _announce_jobs(ctx)
@@ -1946,7 +1948,8 @@ def _running_on(ctx: ToolContext, record: Any, status: JobStatus) -> str:
 def _job_kill(ctx: ToolContext, args: dict[str, Any]) -> str:
     status = ctx.backend.job_kill(args["job_id"])
     ctx.store.update_job(
-        args["job_id"], status=status.status, end_reason=status.end_reason
+        args["job_id"], status=status.status, end_reason=status.end_reason,
+        stopped_for=stop_code(getattr(status, "killed_by", None)),
     )
     _announce_jobs(ctx)
     return describe_job(status)

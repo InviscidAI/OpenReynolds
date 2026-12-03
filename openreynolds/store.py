@@ -48,6 +48,11 @@ class JobRecord:
     """Where the command ran. The progress line finds the case's controlDict from it;
     records written before it existed load with it empty and are shown without an end."""
     """How far the model has already read this job's log."""
+    stopped_for: str | None = None
+    """Why the service stopped this job's workspace under it, when it did so on purpose:
+    `study_paused`, `exhausted` or `expired` (`stop_code`). None for every other ending.
+    The web app reads it to say "stopped" with the reason, where `sandbox_expired` alone
+    would read as a crash."""
     ceiling_pause_handled: bool = True
     """Whether this job's output has already been looked at for a ceiling refusal
     (`ceiling.handle_finished_felix_job`).
@@ -58,6 +63,35 @@ class JobRecord:
     load as looked at: the first turn after resuming an older study would otherwise
     re-examine every failed Felix solve in it and could ask about a refusal the person
     dealt with days ago."""
+
+
+STOP_CODES = ("study_paused", "exhausted", "expired")
+"""The reasons the service names when it stops a workspace on purpose: the study at its
+usage ceiling, the account out of usage, the longest allowed run."""
+
+
+def stop_code(killed_by: str | None) -> str | None:
+    """The reason in a service `killed_by` of the form `machine_stopped: <reason>. ...`
+    (OpenFoam_Instance app/jobs.py `machine_stopped`), or None. Only the known words
+    count, so an older service's sentence, which has no reason, gives None."""
+    text = (killed_by or "").strip()
+    head = "machine_stopped: "
+    if not text.startswith(head):
+        return None
+    word = text[len(head):].split(".", 1)[0].strip()
+    return word if word in STOP_CODES else None
+
+
+_UNSAID_WHEN_NONE = frozenset({"stopped_for"})
+"""Job fields left out of `session.json` while None (`Store._save_locked`)."""
+
+
+def _job_record(rec: dict[str, Any]) -> JobRecord:
+    """A job record from disk, keeping only the fields this version knows: a record a
+    newer version wrote, with a field added since, still loads rather than reading as
+    torn."""
+    known = JobRecord.__dataclass_fields__
+    return JobRecord(**{k: v for k, v in rec.items() if k in known})
 
 
 @dataclass
@@ -210,7 +244,7 @@ class Store:
             if not isinstance(raw, dict):
                 raise ValueError(f"a JSON {type(raw).__name__}, not an object")
             for rec in (raw.get("jobs") or {}).values():
-                JobRecord(**rec)
+                _job_record(rec)
         except (ValueError, TypeError, AttributeError) as exc:
             raise TornRecord(
                 f"{self._session_path} will not parse ({exc}); it has not been written "
@@ -222,7 +256,7 @@ class Store:
         raw = self._read()
         if not raw:
             return
-        jobs = {jid: JobRecord(**rec) for jid, rec in (raw.pop("jobs", {}) or {}).items()}
+        jobs = {jid: _job_record(rec) for jid, rec in (raw.pop("jobs", {}) or {}).items()}
         self._solver_on_record = "solver" in raw
         known = {f.name for f in Session.__dataclass_fields__.values()}
         # A null on disk is dropped as an unknown key is, so the field's own default
@@ -327,12 +361,22 @@ class Store:
                                          int(disk.get("capture_seq") or 0))
         except (TypeError, ValueError):
             payload["capture_seq"] = mine.get("capture_seq") or 0
+        # A job field newer than an older reader is written only when it says something,
+        # so a version rolled back past it can still load every study whose jobs never
+        # carried one (an older `JobRecord(**rec)` calls an unknown key a torn record).
+        written = dict(payload)
+        jobs = payload.get("jobs")
+        if isinstance(jobs, dict):
+            written["jobs"] = {
+                jid: {k: v for k, v in rec.items() if not (k in _UNSAID_WHEN_NONE and v is None)}
+                if isinstance(rec, dict) else rec
+                for jid, rec in jobs.items()}
         # A temp name of this writer's own: with one shared name, a second save
         # truncates the file the first is about to move into place.
         tmp = self._session_path.with_name(
             f"{self._session_path.name}.{os.getpid()}.{uuid.uuid4().hex[:8]}.tmp")
         try:
-            tmp.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+            tmp.write_text(json.dumps(written, indent=2) + "\n", encoding="utf-8")
             _replace(tmp, self._session_path)
         finally:
             tmp.unlink(missing_ok=True)
@@ -419,8 +463,12 @@ class Store:
                 continue
             setattr(self.session, name, value)
         rows = payload.get("jobs")
+        if isinstance(rows, dict):
+            # As read back from disk, where a None `stopped_for` is left out (`save`).
+            rows = {jid: {**dict.fromkeys(_UNSAID_WHEN_NONE), **rec} if isinstance(rec, dict) else rec
+                    for jid, rec in rows.items()}
         if isinstance(rows, dict) and rows != mine.get("jobs"):
-            self.session.jobs = {jid: JobRecord(**rec) for jid, rec in rows.items()}
+            self.session.jobs = {jid: _job_record(rec) for jid, rec in rows.items()}
 
     # -- messages --------------------------------------------------------------
 
