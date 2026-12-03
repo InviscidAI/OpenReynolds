@@ -217,7 +217,10 @@ def _iges_unit(fields: list[str]) -> dict:
     - flag 3 or empty, a name in `IGES_UNIT_NAMES`: that unit;
     - flag 3, no name: inches. Flag 3, any other name: millimetres;
     - flag and name both empty: inches (IGES's default flag is 1);
-    - flag empty with any other name, or a flag outside 1-11: the import fails.
+    - flag empty with any other name, or a flag above 11 or below 0: the import fails.
+
+    A flag of 0, or one that is not a number, is read as an empty flag. The name is
+    matched as written, spaces included: `3H IN` is not `IN`.
 
     `unit`/`metres` are set only for the first two, where the file states its unit.
     `reader_metres` is what OpenCASCADE will apply regardless, which `--unit` has to
@@ -227,19 +230,25 @@ def _iges_unit(fields: list[str]) -> dict:
         return {"unit": None, "metres": None, "reader_metres": None,
                 "evidence": "IGES Global section ends before parameter 14, the units flag"}
     raw_flag = fields[13].strip()
-    name = fields[14].strip() if len(fields) > 14 else ""
+    # The name as written: OpenCASCADE does not trim it, and `3H IN` under flag 3 is read
+    # as millimetres, not inches (measured), so a stripped lookup would mislabel it.
+    name = fields[14] if len(fields) > 14 else ""
     said = (f"IGES Global parameter 14 (units flag) = {raw_flag or 'empty'}, "
             f"parameter 15 (unit name) = {name!r}")
     try:
         flag = int(float(raw_flag)) if raw_flag else None
     except ValueError:
-        flag = 0
+        flag = None  # measured: a flag that is not a number is read as an empty one
+    if flag == 0:
+        flag = None  # and so is 0
     if flag in IGES_UNIT_FLAGS:
         unit, metres = IGES_UNIT_FLAGS[flag]
         named = IGES_UNIT_NAMES.get(name)
         note = ""
-        if name and named != flag:
+        if named is not None and named != flag:
             note = "; the name disagrees and OpenCASCADE scales by the flag, so this does too"
+        elif name and named is None:
+            note = "; the name is not one OpenCASCADE reads, and the flag decides"
         return {"unit": unit, "metres": metres, "reader_metres": metres,
                 "evidence": f"{said}{note}"}
     if flag in (None, 3) and name in IGES_UNIT_NAMES:
@@ -720,11 +729,18 @@ def export_patches(
         raise Refused(NO_UNIT.format(name=path.name, evidence=declared["evidence"]))
     iges = path.suffix.lower() in IGES_SUFFIXES
     if iges and declared["metres"] is None and declared.get("reader_metres") is None:
+        if declared["evidence"].startswith("IGES Global parameter 14"):
+            raise Refused(
+                f"refused: {path.name}'s unit fields are ones OpenCASCADE cannot read "
+                f"({declared['evidence']}), so it will not import the file at all and "
+                "--unit has nothing to apply to. Parameter 14 has to be a units flag "
+                "from 1 to 11, or 3 with a unit name such as MM in parameter 15."
+            )
         raise Refused(
-            f"refused: {path.name}'s unit fields are ones OpenCASCADE cannot read "
-            f"({declared['evidence']}), so it will not import the file at all and "
-            "--unit has nothing to apply to. Parameter 14 has to be a units flag from 1 "
-            "to 11, or 3 with a unit name such as MM in parameter 15."
+            f"refused: the units in {path.name}'s IGES Global section could not be read "
+            f"({declared['evidence']}), so what OpenCASCADE will take them as is not "
+            "known and --unit cannot be applied on top of it. Check that the Global "
+            "section's lines carry 'G' in column 73."
         )
 
     if location_in_mesh is not None:

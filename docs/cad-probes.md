@@ -261,7 +261,9 @@ whose IGES Global section was given that units flag (parameter 14) and unit name
 | 3 | any other, e.g. FOOT, METER, MICRON, lowercase `mm` | millimetres |
 | empty | none | inches (IGES's default flag is 1) |
 | empty | any other name | the import fails ("Empty bounding box") |
-| 12 | MM | the import fails |
+| 12, or -1 | MM | the import fails |
+| 0, or not a number | as for an empty flag | as for an empty flag |
+| 3 | ` IN`, `IN ` (a space inside the string) | millimetres: the name is matched as written |
 
 `cad_convert.declared_unit` follows this table (`_iges_unit`). A file whose flag or
 recognised name states a unit is converted by OpenCASCADE; one that states none is

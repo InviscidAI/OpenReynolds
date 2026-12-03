@@ -162,6 +162,12 @@ IGES_FLAG_AND_NAME = [
     ((3, "mm"), (None, None, 1e-3)),
     (("", "FOOT"), (None, None, None)),           # and with no flag, no import at all
     ((12, "MM"), (None, None, None)),
+    ((0, "MM"), ("mm", 1e-3, 1e-3)),              # 0 or a non-number is an empty flag
+    (("X", "MM"), ("mm", 1e-3, 1e-3)),
+    ((0, ""), (None, None, 0.0254)),
+    ((-1, "MM"), (None, None, None)),
+    ((3, " IN"), (None, None, 1e-3)),             # the name as written: not inches
+    ((3, "IN "), (None, None, 1e-3)),
 ]
 
 
@@ -183,6 +189,27 @@ def test_an_iges_unit_is_the_one_opencascade_scales_by(cad, tmp_path, flag_name,
         assert "names no unit" in found["evidence"]
     if flag == 1 and name == "MM":
         assert "disagrees" in found["evidence"]
+
+
+def test_an_iges_name_the_reader_does_not_know_is_not_called_a_disagreement(cad, tmp_path):
+    path = tmp_path / "part.igs"
+    path.write_text(iges_with_global(iges_global(
+        delimiters="1H,,1H;", product="a part", flag=2, unit="MILLIMETER")))
+    found = cad.declared_unit(path)
+    assert found["unit"] == "mm"
+    assert "disagrees" not in found["evidence"]
+    assert "not one OpenCASCADE reads" in found["evidence"]
+
+
+def test_an_unreadable_iges_global_section_is_refused_for_what_it_is(cad, tmp_path):
+    """Fewer than 14 parameters is this reader's failure, not OpenCASCADE's: the
+    refusal says the section could not be read, not that OpenCASCADE cannot import it."""
+    path = tmp_path / "short.igs"
+    path.write_text(iges_with_global("1H,,1H;,4Hpart;"))
+    with pytest.raises(cad.Refused) as raised:
+        cad.convert(path, tmp_path / "out.stl", clmax=0.01, unit="mm")
+    assert "could not be read" in str(raised.value)
+    assert "OpenCASCADE cannot read" not in str(raised.value)
 
 
 # -- the two refusals ---------------------------------------------------------------
