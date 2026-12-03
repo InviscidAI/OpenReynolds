@@ -1749,3 +1749,60 @@ def test_active_jobs_rows_carry_the_services_job_id():
             {"id": "job-2", "name": "old", "status": "running"}]
     backend = hosted_mod.HostedBackend(_client_against(_service_answering(rows)), "inst-1")
     assert [row["job_id"] for row in backend.active_jobs()] == ["job-1", "job-2"]
+
+
+def test_workspace_shape_is_read_from_the_instances_resources():
+    body = {"instance_id": "inst-1", "resources": {"cpu": 8, "mem_gb": 32}}
+    backend = hosted_mod.HostedBackend(_client_against(_service_answering(body)), "inst-1")
+    assert backend.workspace_shape() == {"cpu": 8.0, "mem_gb": 32.0}
+
+
+@pytest.mark.parametrize("status,body", [
+    (200, {}),
+    (200, {"resources": None}),
+    (200, {"resources": {"cpu": 8}}),
+    (503, {"error": "busy", "message": "try later"}),
+    (429, {"error": "rate_limited", "message": "slow down"}),
+])
+def test_an_unknown_workspace_shape_is_empty_after_one_ask(status, body, monkeypatch):
+    """The shape only decorates a question; a service that cannot give it must not
+    stop the question being asked, and a rate limit must not hold it back either."""
+    seen = []
+
+    def handler(request):
+        seen.append(request.url.path)
+        return httpx.Response(status, json=body)
+
+    monkeypatch.setattr(hosted_mod.time, "sleep", lambda s: pytest.fail(f"slept {s}"))
+    backend = hosted_mod.HostedBackend(
+        _client_against(httpx.MockTransport(handler)), "inst-1")
+    assert backend.workspace_shape() == {}
+    assert seen == ["/v1/instances/inst-1"]
+
+
+@pytest.mark.parametrize("body", [
+    {"resources": {"cpu": 8, "mem_gb": 32}},
+    {"resources": {}},
+])
+def test_a_workspace_shape_the_service_gave_is_not_asked_for_again(body):
+    """The size does not change within a session, and each ask can cost seconds. An
+    empty `resources` is an answer too: a default-size workspace has none."""
+    seen = []
+
+    def handler(request):
+        seen.append(request.url.path)
+        return httpx.Response(200, json=body)
+
+    backend = hosted_mod.HostedBackend(
+        _client_against(httpx.MockTransport(handler)), "inst-1")
+    assert backend.workspace_shape() == backend.workspace_shape()
+    assert len(seen) == 1
+
+
+def test_a_workspace_shape_that_failed_is_asked_for_again():
+    answers = [httpx.Response(503, json={"error": "busy", "message": "try later"}),
+               httpx.Response(200, json={"resources": {"cpu": 8, "mem_gb": 32}})]
+    backend = hosted_mod.HostedBackend(
+        _client_against(httpx.MockTransport(lambda request: answers.pop(0))), "inst-1")
+    assert backend.workspace_shape() == {}
+    assert backend.workspace_shape() == {"cpu": 8.0, "mem_gb": 32.0}

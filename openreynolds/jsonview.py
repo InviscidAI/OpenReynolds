@@ -377,7 +377,8 @@ class JsonView(View):
         self.emit("desk_step", **event)
 
     def approval(self, request_id: str, kind: str, title: str, detail: str, choices: list[str]) -> None:
-        """Answered by sending a message: `/yes`, `/no [reason]` or `/all`."""
+        """Answered by sending a message: `/yes`, `/no [reason]`, `/yes stage` (offered
+        when the job has a stage) or `/all`."""
         self.emit("approval", id=request_id, kind=kind, title=title, detail=detail,
                   choices=list(choices))
 

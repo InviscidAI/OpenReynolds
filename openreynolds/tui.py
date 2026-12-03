@@ -682,7 +682,7 @@ class OpenReynoldsApp(App):
     ) -> None:
         """Put a question where it cannot be missed, and make the prompt about it."""
         self.question = request_id
-        hint = _answer_hint(kind)
+        hint = _answer_hint(kind, choices)
         body = Text(detail or "")
         if choices:
             body.append("\n\n" + " / ".join(choices), style="dim")
@@ -704,6 +704,7 @@ class OpenReynoldsApp(App):
             "approved": "approved",
             "declined": "declined",
             "approved_all": "approved, and full auto from here on",
+            "approved_stage": "approved, and the rest of this stage",
         }.get(outcome, outcome.replace("_", " "))
         if note:
             said += f": {note}"
@@ -1180,7 +1181,10 @@ def _open_path(path: Path) -> None:
         pass
 
 
-def _answer_hint(kind: str) -> str:
+def _answer_hint(kind: str, choices: list[str] | None = None) -> str:
+    staged = [c for c in choices or [] if c.startswith("approve all ") and c.endswith(" jobs")]
+    if kind == "job" and staged:
+        return f"y to approve, n to decline (or say why) - s {staged[0]} - a approves all (full auto)"
     if kind == "checkpoint":
         return "y to approve, or say what to change - a approves all (full auto)"
     return "y to approve, n to decline (or say why) - a approves all (full auto)"

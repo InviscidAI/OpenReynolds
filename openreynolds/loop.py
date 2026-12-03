@@ -15,6 +15,7 @@ from contextlib import contextmanager, nullcontext
 from typing import Any, Callable
 
 from . import ceiling, modes, solvers
+from .approval import choices_for
 from .config import CONTEXT_REFRESH_FRACTION, CONTEXT_WINDOW_TOKENS, Config
 from .llm import BadRequest, Listener, Turn, make_provider, refusal_line
 from .prompt import system_prompt
@@ -269,6 +270,8 @@ class Loop:
 
     def say(self, text: str) -> None:
         """Add a turn from the user."""
+        # A new message from the person ends a stage they let through (#217).
+        self.ctx.approved_stage = ""
         self.messages.append({"role": "user", "content": text})
         self._record("user", text)
 
@@ -388,6 +391,8 @@ class Loop:
         self.store.save()
         self.view.mode(canonical)
         if canonical != previous:
+            # The person saying otherwise: a stage they let through ends with the mode.
+            self.ctx.approved_stage = ""
             self.tell(modes.switched(canonical))
         return canonical
 
@@ -642,6 +647,7 @@ class Loop:
                 said = "\n".join(self._typed) or None
                 self._typed = []
                 if said:
+                    self.ctx.approved_stage = ""
                     results.append({"type": "text", "text": said})
                     self.view.interjection(said)
                     self._record("user", said)
@@ -939,17 +945,32 @@ class Loop:
         if self.approver is None:
             return (f"This {name} call did not run: the session is in ask-before-compute "
                     "mode and nobody is here to answer.")
-        title, detail = _question(name, tool_input, self.ctx.home)
-        if before:
-            detail = f"{before}\n{detail}"
+        stage = _stage(tool_input)
+        if stage and stage.lower() == self.ctx.approved_stage:
+            self.view.notice(f"ran without asking: you approved all {stage} jobs")
+            self.event(f"ran without asking: you approved all {stage} jobs")
+            return None
+        # A job in any other stage, or in none, ends the run the person let through.
+        self.ctx.approved_stage = ""
+        # Waiting from before the question is built: on a hosted workspace that
+        # means asking the service for its size, which can take seconds.
         self._busy("waiting")
         try:
-            decision = self.approver.ask("job", title, detail)
+            # Not asked in a Felix study: its solves run on a cloud GPU, so the
+            # workspace's vCPU and RAM would describe a machine the job barely uses.
+            felix = getattr(self.ctx, "solver", None) == solvers.FELIX
+            shape = {} if felix else self.ctx.backend.workspace_shape()
+            title, detail = _question(name, tool_input, self.ctx.home, shape)
+            if before:
+                detail = f"{before}\n{detail}"
+            decision = self.approver.ask("job", title, detail, choices_for("job", stage))
         finally:
             self._unbusy()
         if decision.approved:
             if decision.all:
                 self.set_mode(modes.AUTO)
+            elif decision.stage:
+                self.ctx.approved_stage = stage.lower()
             return None
         if decision.note:
             return f"This {name} call did not run: the person declined it. What they said: {decision.note}"
@@ -1292,12 +1313,28 @@ def _summarize(tool_input: Any, width: int = 100) -> str:
     return text if len(text) <= width else text[: width - 3] + "..."
 
 
-def _question(name: str, tool_input: dict[str, Any], home: str) -> tuple[str, str]:
-    """The title and detail a gated call is put to the person with: what would run."""
+def _stage(tool_input: dict[str, Any]) -> str:
+    """The stage the agent put a job in (`tools.JOB_STAGE`), as it spelled it; "" for
+    none. Shown in the question and matched against an approved one (`Loop._consult`)."""
+    return str(tool_input.get("stage") or "").strip()
+
+
+def _question(name: str, tool_input: dict[str, Any], home: str,
+              shape: dict[str, float] | None) -> tuple[str, str]:
+    """The title and detail a gated call is put to the person with: where it would run
+    (`Backend.workspace_shape`), the stage the agent says it belongs to, and what."""
     if name == "job_start":
         cmd = str(tool_input.get("cmd") or "")
         label = tool_input.get("name") or (cmd.splitlines()[0][:60] if cmd else "")
-        return f"Start a job: {label}", f"cmd: {cmd}\ncwd: {tool_input.get('cwd') or home}"
+        if shape is None:
+            where = "Runs on this computer."
+        else:
+            size = f" ({shape['cpu']:g} vCPU, {shape['mem_gb']:g} GB)" if shape else ""
+            where = f"Runs on your Reynolds cloud workspace{size}, not this computer."
+        stage = _stage(tool_input)
+        stage_line = f"stage: {stage}\n" if stage else ""
+        return (f"Start a job: {label}",
+                f"{where}\n{stage_line}cmd: {cmd}\ncwd: {tool_input.get('cwd') or home}")
     # Only `job_start` is gated (`modes.COMPUTE_TOOLS`); this is the fallback for a
     # tool that is gated later without a question of its own being written for it.
     return f"Run {name}", _summarize(tool_input, width=400)
