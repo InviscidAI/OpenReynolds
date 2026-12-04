@@ -45,10 +45,23 @@ import numpy as np
 # could not load it outside the container. Nothing above the drawing functions touches pv.
 
 
+def plain_text() -> None:
+    """Labels drawn with FreeType, never MathText: a `|U|` colour bar sent there starts
+    VTK's embedded interpreter, which takes over `sys.stdout` for the rest of the run.
+    See `results.plain_text`."""
+    import vtkmodules.vtkRenderingFreeType  # noqa: F401  (registers the text renderer)
+    from vtkmodules.vtkRenderingCore import vtkTextRenderer
+
+    renderer = vtkTextRenderer.GetInstance()
+    if renderer is not None:
+        renderer.SetDefaultBackend(vtkTextRenderer.FreeType)
+
+
 def _pyvista():
     import pyvista as pv
 
     pv.OFF_SCREEN = True
+    plain_text()
     return pv
 
 
