@@ -358,7 +358,7 @@ def test_a_toolbox_script_runs_in_a_local_workspace_by_the_name_the_docs_give(tm
 # -- the option that chooses it ----------------------------------------------
 
 
-def test_native_is_a_flag_of_its_own_and_local_still_means_docker():
+def test_native_is_a_flag_of_its_own_and_local_still_means_docker(monkeypatch):
     """`--local` stays a boolean flag. Making it take `docker` or `native` read
     better and broke `openreynolds --local doctor`: Click consumes `doctor` as the
     value, fails the Choice, and the group callback never runs. That spelling is not
@@ -367,6 +367,13 @@ def test_native_is_a_flag_of_its_own_and_local_still_means_docker():
     from click.testing import CliRunner
 
     from openreynolds import cli
+
+    # The group callback is what reads the flags; `doctor` is only the command they
+    # come before, so its body is not run. Run for real, `--local doctor` started the
+    # workspace container on the person's own ~/.openreynolds/work wherever Docker and
+    # the image were present, left it running after the test, and took 5 s of a test
+    # that otherwise takes none.
+    monkeypatch.setattr(cli.main.commands["doctor"], "callback", lambda **kwargs: None)
 
     # Restored by hand rather than with `monkeypatch.delenv(raising=False)`, which
     # records nothing when the variable is absent and so restores nothing. The CLI
