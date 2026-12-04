@@ -499,8 +499,8 @@ def iges_with_units(source: Path, target: Path, flag, name: str) -> Path:
     # Columns 1-72 are data and a Hollerith string may run across a line end, so the
     # lines are joined at their full width and nothing is stripped.
     glob = "".join(f"{line[:72]:<72}" for line in lines[first:first + count]).rstrip()
-    # The padding that ends a line may sit between the two fields.
-    glob, found = re.subn(r",1\.,2, *2HMM,", f",1.,{flag},{unit},", glob)
+    # The padding that ends a line may sit before either of the two fields.
+    glob, found = re.subn(r",1\., *2, *2HMM,", f",1.,{flag},{unit},", glob)
     assert found == 1, "the fixture's Global section moved; this helper needs its unit fields"
 
     # One parameter at a time, each with the delimiter that ends it. A Hollerith string
