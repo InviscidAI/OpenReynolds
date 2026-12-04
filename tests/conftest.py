@@ -3,8 +3,23 @@ from __future__ import annotations
 import functools
 import os
 import subprocess
+import sys
 from pathlib import Path
 from types import SimpleNamespace
+
+if sys.platform == "darwin":
+    # gmsh before anything in the run can import build123d, and only here. On the macOS
+    # wheels, OCP 8 loaded first leaves gmsh 4.15.2's own OpenCASCADE segfaulting in the
+    # first boolean or STEP import it does; gmsh loaded first, both work, in any order of
+    # use afterwards. Measured on arm64 with build123d 0.13.0 / cadquery-ocp-novtk
+    # 8.0.1.1.0 (and 8.0.1.0.0): `import build123d, gmsh` then `gmsh.model.occ.cut` exits
+    # 139, `import gmsh, build123d` runs. The 0.11.1 / 7.9.3.1.1 pair did not care, and
+    # neither does the Linux image. Without this a shard died wherever collecting
+    # `test_cad_brief.py` came before a test that meshes, which names no test at all.
+    try:
+        import gmsh  # noqa: F401
+    except Exception:  # not installed, or no libGLU: the tests that need it skip
+        pass
 
 import anthropic
 import pytest

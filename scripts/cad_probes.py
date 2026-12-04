@@ -58,7 +58,9 @@ CLEAN_FIXTURE_ADMISSION = (
 # -- the recorded answers ------------------------------------------------------------
 #
 # Measured 2026-09-11 on the dev machine, gmsh 4.15.2 / OCP 7.9.3.1.1, NOT on the image.
-# `--dump` prints this shape exactly, so re-recording is a copy rather than a
+# `versions`, probe 3's extent (now the exact box) and its suite count were re-recorded
+# 2026-12-03 for OCP 8.0.1.1.0 / build123d 0.13.0; no other answer differed between the
+# two pairs. `--dump` prints this shape exactly, so re-recording is a copy rather than a
 # transcription. `versions` is compared like everything else: on the image it will not
 # match, and that is the first thing the run should say.
 
@@ -66,8 +68,8 @@ RECORDED: dict = json.loads("""
 {
   "versions": {
     "gmsh": "4.15.2",
-    "cadquery_ocp": "7.9.3.1.1",
-    "build123d": "0.11.1"
+    "cadquery_ocp": "8.0.1.1.0",
+    "build123d": "0.13.0"
   },
   "fixture": {
     "real_file": "ldrobot_ld19_lidar.step",
@@ -212,15 +214,15 @@ RECORDED: dict = json.loads("""
     "real_fixture_declared_unit": "metre",
     "real_fixture_unit_evidence": "STEP SI_UNIT($,.METRE.)",
     "real_fixture_extent_in_file_units": [
-      53.950047,
-      46.83811,
-      31.350743
+      53.95,
+      46.29,
+      31.3
     ],
     "real_fixture_declaration_is_contradicted_by_its_own_numbers": true,
     "suite": {
       "ran": true,
       "returncode": 0,
-      "passed": 29,
+      "passed": 68,
       "skipped_for_missing_gmsh": false,
       "summary_has_no_failures": true
     }
@@ -441,7 +443,7 @@ def occ_faces(shape):
     from OCP.TopAbs import TopAbs_FACE
     from OCP.TopoDS import TopoDS
 
-    return [TopoDS.Face_s(f) for f in sub_shapes(shape, TopAbs_FACE)]
+    return [TopoDS.Face(f) for f in sub_shapes(shape, TopAbs_FACE)]
 
 
 def occ_volume(shape) -> float:
@@ -473,9 +475,13 @@ def free_edges(shape) -> int:
     """Edges bounding exactly one face. On a closed solid this is zero."""
     from OCP.TopAbs import TopAbs_EDGE, TopAbs_FACE
     from OCP.TopExp import TopExp
-    from OCP.TopTools import TopTools_IndexedDataMapOfShapeListOfShape
+    # OCP 8 binds the collections once, in `OCP.collections`, named from their template
+    # arguments; this is what `TopTools_IndexedDataMapOfShapeListOfShape` was a typedef of.
+    from OCP.collections import (
+        IndexedDataMap_TopoDS_Shape_List_TopoDS_Shape_TopTools_ShapeMapHasher,
+    )
 
-    mapping = TopTools_IndexedDataMapOfShapeListOfShape()
+    mapping = IndexedDataMap_TopoDS_Shape_List_TopoDS_Shape_TopTools_ShapeMapHasher()
     TopExp.MapShapesAndAncestors_s(shape, TopAbs_EDGE, TopAbs_FACE, mapping)
     loose = 0
     for i in range(1, mapping.Extent() + 1):
@@ -589,9 +595,9 @@ def fixture_is_the_hard_case(invalid_before: int) -> None:
 
 def defeature(shape, faces_to_remove):
     from OCP.BRepAlgoAPI import BRepAlgoAPI_Defeaturing
-    from OCP.TopTools import TopTools_ListOfShape
+    from OCP.collections import List_TopoDS_Shape  # was `TopTools_ListOfShape`
 
-    listing = TopTools_ListOfShape()
+    listing = List_TopoDS_Shape()
     for face in faces_to_remove:
         listing.Append(face)
     op = BRepAlgoAPI_Defeaturing()
@@ -857,9 +863,14 @@ def _extent_of(shape) -> list:
     from OCP.BRepBndLib import BRepBndLib
 
     box = Bnd_Box()
-    BRepBndLib.Add_s(shape, box)
-    xmin, ymin, zmin, xmax, ymax, zmax = box.Get()
-    return [round(xmax - xmin, 6), round(ymax - ymin, 6), round(zmax - zmin, 6)]
+    # The exact box, not the quick one. `Add` boxes each surface loosely, by an amount
+    # that is OCCT's to change: on this fixture's y it read 46.83811 on 7.9.3 and
+    # 46.836544 on 8.0.1, for a part that is 46.29 across on both.
+    BRepBndLib.AddOptimal_s(shape, box, True, False)
+    # `box.Get()` returns a `Bnd_Box::Limits` on OCCT 8.0, which OCP cannot convert.
+    low, high = box.CornerMin(), box.CornerMax()
+    return [round(high.X() - low.X(), 6), round(high.Y() - low.Y(), 6),
+            round(high.Z() - low.Z(), 6)]
 
 
 def probe3b_unit_leak() -> dict:

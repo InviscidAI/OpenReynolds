@@ -453,6 +453,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 POLL = 0.02
 MAX_IMAGES = 40
+GMSH_FIRST = "try:\n    __import__('gmsh')\nexcept Exception:\n    pass"
 
 
 def put(name, payload):
@@ -508,6 +509,13 @@ class Driver:
         # up before the first cell rather than left for the cell to remember. Failing
         # is fine and quiet: a workspace without matplotlib still runs cells.
         self.silent("%matplotlib inline")
+        # On macOS, gmsh before anything else that carries OpenCASCADE. The prep recipe
+        # imports build123d in one cell and gmsh in a later one, and with OCP 8's wheel
+        # loaded first a gmsh boolean kills the kernel: the cell never answers, and
+        # every binding of the session is gone. Loaded in this order both work. Quiet
+        # where gmsh isn't installed, and nothing is bound in the session's namespace.
+        if sys.platform == "darwin":
+            self.silent(GMSH_FIRST)
 
     def silent(self, code):
         msg_id = self.kc.execute(code, silent=True, store_history=False)

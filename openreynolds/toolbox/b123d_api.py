@@ -410,6 +410,15 @@ def _format_default(value) -> str:
     return text
 
 
+def _says_nothing(signature: inspect.Signature) -> bool:
+    """Whether a signature is only `*args` and `**kwargs`, which is a wrapper's and
+    describes no call at all."""
+    kinds = {parameter.kind for name, parameter in signature.parameters.items()
+             if name not in ("self", "cls")}
+    return bool(kinds) and kinds <= {inspect.Parameter.VAR_POSITIONAL,
+                                     inspect.Parameter.VAR_KEYWORD}
+
+
 def signature_of(obj) -> str:
     """Parameter names and defaults, annotations dropped, `mode=` dropped.
 
@@ -421,6 +430,19 @@ def signature_of(obj) -> str:
         signature = inspect.signature(obj)
     except (TypeError, ValueError):
         return ""
+    if inspect.isclass(obj) and _says_nothing(signature):
+        # build123d 0.13.0 gave every object class a metaclass whose `__call__` is
+        # `(cls, *args, **kwargs)`, and `inspect.signature` of a class reads the
+        # metaclass before the class. Regenerated as it stood, this file turned `Box`,
+        # `Cylinder`, `Rectangle` and thirty-one more into `Box(*args, **kwargs)`: every
+        # name still resolved, `--check` passed, and the index had stopped saying how
+        # anything is called. The parameters are still on `__init__`.
+        try:
+            constructor = inspect.signature(obj.__init__)
+        except (TypeError, ValueError):
+            constructor = signature
+        if not _says_nothing(constructor):
+            signature = constructor
     rendered = []
     for name, parameter in signature.parameters.items():
         if name in ("self", "cls", "mode"):

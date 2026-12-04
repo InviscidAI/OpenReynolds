@@ -340,9 +340,14 @@ def _occ_measurements(shape) -> dict:
         return props.Mass()
 
     def bounds(one):
+        # The two corners, and not `box.Get()`: OCCT 8.0 has it return a `Bnd_Box::Limits`
+        # that OCP 8 cannot convert, where it used to be these six numbers as a tuple.
+        # The corners carry the box's gap exactly as `Get()` did.
         box = Bnd_Box()
         BRepBndLib.Add_s(one, box)
-        return tuple(round(v, 12) for v in box.Get())
+        low, high = box.CornerMin(), box.CornerMax()
+        return tuple(round(v, 12) for v in (low.X(), low.Y(), low.Z(),
+                                            high.X(), high.Y(), high.Z()))
 
     return {
         "solids": len(solids),

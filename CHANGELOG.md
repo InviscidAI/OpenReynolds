@@ -32,6 +32,19 @@ All notable changes to this project are recorded here. The format follows
 - The Isaac Sim dam break runs on the particle solver; `--solver lattice` is the old one. The
   driven hull is a Wigley hull in a 0.60 x 0.20 m tank.
 
+- The workspace image and the `cad` extra move to build123d 0.13.0 and OCP 8.0.1.1.0 (#131),
+  from the 0.11.1 / 7.9.3.1.1 they were pinned back to. OCCT 8.0 dropped the
+  `TopTools_IndexedMapOfShape` typedef, made `TopoDS` a namespace and changed what
+  `Bnd_Box.Get()` returns; `cad_export.py`, `scripts/cad_probes.py` and the fixture builder
+  use the 8.0 names. `b123d_api.md` is regenerated, and its generator reads a class's
+  constructor: 0.13.0's metaclass had turned every primitive into `Box(*args, **kwargs)`.
+  On macOS the two OpenCASCADEs now care which is loaded first: `import gmsh` before
+  `build123d` in a process that uses both, or gmsh's first boolean or STEP import segfaults.
+  A kernel session does that for you: on macOS the driver loads gmsh before the first cell,
+  so the prep recipe's order (build123d in one cell, gmsh in a later one) no longer kills
+  the kernel on the native backend. `scripts/cad_probes.py` measures the real fixture with
+  OCCT's exact box, 53.95 x 46.29 x 31.3 on both pairs, where the quick box had moved.
+
 ### Fixed
 
 - `cad_convert` reads an IGES file's unit the way OpenCASCADE scales it: by the units flag,

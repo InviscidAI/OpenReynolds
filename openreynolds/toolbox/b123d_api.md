@@ -48,7 +48,7 @@ nothing here does the job, dropping to OCCT is legitimate -- do it deliberately,
 before you call, and keep the expensive part in its own cell.
 
 
-Checked against build123d 0.11.1.
+Checked against build123d 0.13.0.
 
 
 ## The operators -- this is algebra mode
@@ -188,7 +188,7 @@ Built into a `Curve`, closed, and turned into a face with `make_face` when the o
   two points and a radius.
 - `TangentArc(*pts, tangent, tangent_from_first=True)`
   two points, leaving the first along a given tangent.
-- `EllipticalCenterArc(center, x_radius, y_radius, start_angle=0.0, end_angle=None, arc_size=90.0, rotation=0.0, angular_direction=None)`
+- `EllipticalCenterArc(center, x_radius, y_radius, start_angle=0.0, arc_size=90.0, rotation=0.0)`
   an elliptical arc about a centre.
 - `JernArc(start, tangent, radius, arc_size)`
   an arc that starts tangent to where you are -- the one that chains without recomputing a centre.
@@ -238,7 +238,7 @@ Where a thing is, said once at the call rather than fixed up afterwards.
 
 This is the tagging idiom, and the one that has to be stable. Every selector is re-derived from geometry on each run -- a face index from a previous session is not a selector and does not survive a rebuild.
 
-- `faces()`
+- `faces(select=Select.ALL)`
   every face, as a `ShapeList`. Also `edges`, `vertices`, `solids`, `wires`, `shells`.
 - `face()`
   the single face, raising if there is not exactly one. Also `edge`, `vertex`, `solid`.
@@ -338,15 +338,15 @@ The import side is the whole reason OCCT is underneath this.
 
 Mostly so a `repr` or a traceback reads.
 
-- `Part(obj=None, label='', color=None, material='', joints=None, parent=None, children=None)`
+- `Part(obj=None, label='', color=None, material=None, joints=None, parent=None, children=None)`
   a 3D result. `Part()` is the empty one to add to.
-- `Sketch(obj=None, label='', color=None, material='', joints=None, parent=None, children=None)`
+- `Sketch(obj=None, label='', color=None, material=None, joints=None, parent=None, children=None)`
   a 2D face or set of faces.
-- `Curve(obj=None, label='', color=None, material='', joints=None, parent=None, children=None)`
+- `Curve(obj=None, label='', color=None, material=None, joints=None, parent=None, children=None)`
   1D edges, before they are a face.
-- `Compound(obj=None, label='', color=None, material='', joints=None, parent=None, children=None)`
+- `Compound(obj=None, label='', color=None, material=None, joints=None, parent=None, children=None)`
   several shapes as one -- what a multi-solid STEP import is.
-- `Solid(obj=None, label='', color=None, material='', joints=None, parent=None)`
+- `Solid(obj=None, label='', color=None, material=None, joints=None, parent=None)`
   one closed volume.
 - `Shell(obj=None, label='', color=None, parent=None)`
   connected faces; closed, it bounds a solid.
