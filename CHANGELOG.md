@@ -69,6 +69,10 @@ All notable changes to this project are recorded here. The format follows
 
 ### Fixed
 
+- `progress_report.py` says when a run has ended. A steady solve that met its residual
+  controls at iteration 119 of 400 was reported at 30% with "about 2 s left (281 iterations
+  to go)"; the report now carries `log_digest`'s own sentence on how the log ended
+  (convergence, FOAM FATAL, or `End`) and gives no ETA for a run that is over.
 - `cad_convert` reads an IGES file's unit the way OpenCASCADE scales it: by the units flag,
   and by the unit name only when the flag is 3 or empty. A file with flag 1 and the name `MM`
   was reported as millimetres and meshed as inches (#310). Two more IGES faults went with it:
