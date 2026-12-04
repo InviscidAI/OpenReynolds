@@ -189,7 +189,8 @@ reason.)
 
 `tests/test_toolbox_cad_convert.py` in full: **29 passed, 0 failed**, with `HAS_GMSH`
 true (no test skipped for a missing gmsh). Recorded so a changed count is a finding.
-(**68 passed** on 2026-12-03: the IGES unit tests and the rest added since.)
+(**68 passed** on 2026-12-03: the IGES unit tests and the rest added since. **71**
+once the IGES fixture's own three tests came in with #315.)
 
 The two refusal texts are pinned by hash, and these are the hashes of the texts on
 `main`:

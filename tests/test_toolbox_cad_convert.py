@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import importlib.util
 import math
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -483,18 +484,117 @@ def test_iges_converts_too(cad, parts, tmp_path):
 def iges_with_units(source: Path, target: Path, flag, name: str) -> Path:
     """`source`, an IGES file OpenCASCADE wrote with flag 2 and `2HMM`, with its units
     flag and unit name replaced. The rest of the file is unchanged, so the geometry is
-    the same numbers under a different statement of what they mean."""
+    the same numbers under a different statement of what they mean.
+
+    The Global section is laid out again rather than edited in place. OpenCASCADE writes
+    the login name into it as the author, on the line that carries the units, and with a
+    name of 14 characters that line is already 72 columns wide: `5HMETER` in place of
+    `2HMM` did not fit, and the helper failed on its own assertion on any machine whose
+    login is longer than 11. A longer name still moves OpenCASCADE's own line breaks, so
+    the unit fields are found in the section as a whole and not on one line of it."""
     unit = f"{len(name)}H{name}" if name else ""
-    lines, done = [], False
-    for line in source.read_text().splitlines():
-        if not done and line[72:73] == "G" and ",1.,2,2HMM," in line[:72]:
-            data = line[:72].rstrip().replace(",1.,2,2HMM,", f",1.,{flag},{unit},")
-            assert len(data) <= 72, "the new unit fields do not fit on the line"
-            line, done = f"{data:<72}{line[72:]}", True
-        lines.append(line)
-    assert done, "the fixture's Global section moved; this helper needs its unit fields"
+    lines = source.read_text().splitlines()
+    first = next(i for i, line in enumerate(lines) if line[72:73] == "G")
+    count = sum(1 for line in lines if line[72:73] == "G")
+    # Columns 1-72 are data and a Hollerith string may run across a line end, so the
+    # lines are joined at their full width and nothing is stripped.
+    glob = "".join(f"{line[:72]:<72}" for line in lines[first:first + count]).rstrip()
+    # The padding that ends a line may sit before either of the two fields.
+    glob, found = re.subn(r",1\., *2, *2HMM,", f",1.,{flag},{unit},", glob)
+    assert found == 1, "the fixture's Global section moved; this helper needs its unit fields"
+
+    # One parameter at a time, each with the delimiter that ends it. A Hollerith string
+    # is taken by its count, so a comma inside one is not read as the end of it, and the
+    # blanks before a parameter are the padding of the line that was there.
+    fields, at = [], 0
+    while at < len(glob):
+        while glob[at] == " ":
+            at += 1
+        end = at
+        hollerith = re.match(r"(\d+)H", glob[at:])
+        if hollerith:
+            end = at + hollerith.end() + int(hollerith.group(1))
+        while end < len(glob) and glob[end] not in ",;":
+            end += 1
+        fields.append(glob[at:end + 1])
+        at = end + 1
+    wrapped = [""]
+    for field in fields:
+        assert len(field) <= 72, "a Global parameter wider than a line; wrap it in two"
+        if len(wrapped[-1]) + len(field) > 72:
+            wrapped.append("")
+        wrapped[-1] += field
+    section = [f"{data:<72}G{n:07d}" for n, data in enumerate(wrapped, 1)]
+
+    lines[first:first + count] = section
+    for i, line in enumerate(lines):
+        if line[72:73] == "T":
+            # The Terminate record counts the lines of each section, Global among them.
+            record = re.sub(r"G\s*\d+", f"G{len(section):7d}", line[:72], count=1)
+            lines[i] = f"{record:<72}{line[72:]}"
     target.write_text("\n".join(lines) + "\n")
     return target
+
+
+IGES_AS_OPENCASCADE_BREAKS_IT = {
+    # The login name is the author, parameter 22, and it decides where the lines break.
+    # Six characters, as on a CI runner: room to spare on the units line.
+    "a short login": [
+        ",,31HOpen CASCADE IGES processor 7.8,13HFilename.iges,",
+        "16HOpen CASCADE 7.8,31HOpen CASCADE IGES processor 7.8,32,308,15,308,15,",
+        ",1.,2,2HMM,1,0.01,15H20261202.234310,1E-07,100.,6Hrunner,,11,0,",
+        "15H20261202.234310,;",
+    ],
+    # Fourteen: the units line is exactly 72 columns, and `5HMETER` is three wider.
+    "a login that fills the line": [
+        ",,31HOpen CASCADE IGES processor 7.8,13HFilename.iges,",
+        "16HOpen CASCADE 7.8,31HOpen CASCADE IGES processor 7.8,32,308,15,308,15,",
+        ",1.,2,2HMM,1,0.01,15H20261202.234310,1E-07,100.,14Ha.login.of.14c,,11,0,",
+        "15H20261202.234310,;",
+    ],
+    # The unit fields broken across two lines, which a longer product name would do.
+    "the unit fields on two lines": [
+        ",,31HOpen CASCADE IGES processor 7.8,13HFilename.iges,",
+        "16HOpen CASCADE 7.8,31HOpen CASCADE IGES processor 7.8,32,308,15,",
+        "308,15,,1.,2,",
+        "2HMM,1,0.01,15H20261202.234310,1E-07,100.,20Ha login, and a comma,,11,0,",
+        "15H20261202.234310,;",
+    ],
+}
+
+
+@pytest.mark.parametrize("case", sorted(IGES_AS_OPENCASCADE_BREAKS_IT))
+def test_the_iges_fixture_is_rewritten_whatever_the_login_name(cad, tmp_path, case):
+    """`iges_with_units` on a Global section as OpenCASCADE lays it out for three logins.
+
+    It asserted that the new unit fields fit on the line they were on, and they did not
+    on a machine whose login is 12 characters or more: `flag 3 named METER` failed there
+    before it had converted anything, and passed on every machine with a shorter name."""
+    rows = IGES_AS_OPENCASCADE_BREAKS_IT[case]
+    assert all(len(row) <= 72 for row in rows)
+    source = tmp_path / "mm.iges"
+    source.write_text("\n".join([
+        f"{'':<72}S{1:07d}",
+        *(f"{row:<72}G{n:07d}" for n, row in enumerate(rows, 1)),
+        f"{f'S      1G{len(rows):7d}D      0P      0':<72}T{1:07d}",
+    ]) + "\n")
+
+    def parameters(path):
+        return cad._iges_global_parameters("".join(
+            line[:72] for line in path.read_text().splitlines() if line[72] == "G"))
+
+    before = parameters(source)
+
+    path = iges_with_units(source, tmp_path / "part.igs", 3, "METER")
+
+    lines = path.read_text().splitlines()
+    assert all(len(line) == 80 for line in lines)
+    section = [line for line in lines if line[72] == "G"]
+    assert [line[73:] for line in section] == [f"{n:07d}" for n in range(1, len(section) + 1)]
+    assert lines[-1].startswith(f"S      1G{len(section):7d}D      0P      0")
+    after = parameters(path)
+    assert after[13:15] == ["3", "METER"]
+    assert after[:13] + after[15:] == before[:13] + before[15:]
 
 
 @needs_gmsh

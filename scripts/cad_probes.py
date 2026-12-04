@@ -60,7 +60,7 @@ CLEAN_FIXTURE_ADMISSION = (
 # Measured 2026-09-11 on the dev machine, gmsh 4.15.2 / OCP 7.9.3.1.1, NOT on the image.
 # `versions`, probe 3's extent (now the exact box) and its suite count were re-recorded
 # 2026-12-03 for OCP 8.0.1.1.0 / build123d 0.13.0; no other answer differed between the
-# two pairs. `--dump` prints this shape exactly, so re-recording is a copy rather than a
+# two pairs. The suite count is 71 since the IGES fixture's own test came in (#315). `--dump` prints this shape exactly, so re-recording is a copy rather than a
 # transcription. `versions` is compared like everything else: on the image it will not
 # match, and that is the first thing the run should say.
 
@@ -222,7 +222,7 @@ RECORDED: dict = json.loads("""
     "suite": {
       "ran": true,
       "returncode": 0,
-      "passed": 68,
+      "passed": 71,
       "skipped_for_missing_gmsh": false,
       "summary_has_no_failures": true
     }
