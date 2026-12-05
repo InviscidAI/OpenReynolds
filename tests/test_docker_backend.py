@@ -199,7 +199,7 @@ def test_a_job_id_cannot_name_a_path(tmp_path):
 
 def _scripted_docker(tmp_path, seen: int) -> Path:
     """A `docker` with no container yet, which starts one and then answers the question
-    "is the jobs directory in it" with exit status `seen`. Every call is written down."""
+    "is the jobs directory in it" with exit status `seen`, 3 meaning "not there". Every call is written down."""
     fake = tmp_path / "docker"
     fake.write_text(
         "#!/bin/sh\n"
@@ -208,7 +208,7 @@ def _scripted_docker(tmp_path, seen: int) -> Path:
         "  inspect) exit 1 ;;\n"            # no container of this name
         "  image) exit 0 ;;\n"              # the image is here
         "  run) echo started ;;\n"
-        f"  exec) [ \"$3\" = test ] && exit {seen}; echo ran ;;\n"
+        f"  exec) [ \"$3\" = sh ] && exit {seen}; echo ran ;;\n"
         "esac\n"
     )
     fake.chmod(0o755)
@@ -221,7 +221,7 @@ def test_a_directory_docker_cannot_see_is_refused_before_anything_runs_in_it(tmp
     `docker run -v` of a directory outside it succeeds with an empty `/work`. A session
     whose workspace was under `/var/folders` then failed every command with `OCI runtime
     exec failed: ... chdir to cwd ("/work/s1") ... no such file or directory`."""
-    backend = DockerBackend(root=tmp_path / "w", docker=str(_scripted_docker(tmp_path, 1)))
+    backend = DockerBackend(root=tmp_path / "w", docker=str(_scripted_docker(tmp_path, 3)))
 
     with pytest.raises(BackendError) as caught:
         backend.exec("true", cwd="/work/s1")
@@ -236,10 +236,13 @@ def test_a_directory_docker_cannot_see_is_refused_before_anything_runs_in_it(tmp
 
 
 @posix_only
-@pytest.mark.parametrize("seen", [0, 125], ids=["it is there", "the question failed"])
+@pytest.mark.parametrize("seen", [0, 1, 125], ids=[
+    "it is there", "the container is not running or is gone", "the question failed"])
 def test_a_directory_docker_can_see_is_used_as_it_was(tmp_path, seen):
     """Only a plain "not there" refuses. A container that has the directory runs the
-    command, and a question that could not be asked leaves the command to say why."""
+    command, and a question that could not be asked leaves the command to say why.
+    The Docker CLI exits 1 when the container is not running or is gone, so 1 is not
+    "not there": acting on it would blame the sharing and remove the container's logs."""
     backend = DockerBackend(root=tmp_path / "w", docker=str(_scripted_docker(tmp_path, seen)))
 
     backend.ensure_up()
