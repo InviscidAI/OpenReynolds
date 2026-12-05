@@ -78,7 +78,8 @@ the seven end in an exact comparison that CI runs on every pull request; the oth
 are honest about having no reference, which is a different thing from having no value.
 `chem0d.py` is in the row below them and is not a template: it is a toolbox script,
 because a one-cell reactor has no mesh to look at and nothing for `mesh_look.py` to
-draw.
+draw. `bfs_re800.py` is the last row and is not a template either: it lives in this
+directory, beside the prompt whose case it runs again.
 
 | case | run it | the answer, and what it is normalised on | what is measured today |
 |---|---|---|---|
@@ -92,6 +93,7 @@ draw.
 | Hartmann flow, a conducting liquid across a magnetic field, `mhd_hartmann.py` -> `mhdFoam` | `python3 mhd_hartmann.py`, then `mhdFoam`, then `postProcess -func sample`, then `python benchmarks/mhd/grade.py hartmann . --hartmann 5 --mean-velocity 1 --half-height 1` | a transverse field makes the Lorentz force on a fully developed flow a **linear drag**, so the profile is a constant minus a cosh and both forms are **exact**: `u(y)/u_c = (cosh Ha - cosh(Ha y/L))/(cosh Ha - 1)`, normalised on the run's **own** centreline speed so no pressure gradient, flow rate or unit enters the comparison, and `u_c/u_mean = (cosh Ha - 1)/(cosh Ha - sinh Ha/Ha)`, normalised on the **inlet plug** speed, which is 1.233128 at Ha 5 against Poiseuille's 1.5. Derived in [`../mhd/README.md`](../mhd/) from `mhdFoam`'s own two equations, so there is no paper to misquote | the grader, against the closed form and against five wrong profiles, on every pull request. The solve is **not graded on this page**: its first `journey` run diverged on a wall-graded mesh (the Courant number, the stack frame and the Ha^3 cost law are in [`../mhd/README.md`](../mhd/)) and no number is quoted here until a uniform-mesh run has completed |
 | a reacting 0-D reactor, `chem0d.py` -> `chemFoam`, [`../combustion/`](../combustion/) | `python3 chem0d.py write`, then `chemFoam`, then `python3 chem0d.py grade` | **not a flame temperature.** `chemFoam` conserves the mixture's absolute enthalpy at constant pressure, so `sum Y_i(end) Ha_i(T_end) = sum Y_i(0) Ha_i(T0)` is one equation in one unknown over the case's **own** JANAF coefficients, normalised on nothing and exact. The published reference is the thermo **data**, not the temperature: `Ha_i(298.15 K)` is a formation enthalpy, checked species by species against NIST's Chemistry WebBook gas-phase values with their uncertainties. One irreversible step makes no CO, OH, H, O or NO, so the graded value is the complete-combustion one and a real flame is cooler **by an amount this repository does not assert** | the thermo data against NIST, and the arithmetic against a constant-Cp closed form, on every pull request. The solve is **not graded on this page**: it runs in the `journey` job |
 | a conjugate wall, two regions and one interface, `cht_wall.py` | `python3 cht_wall.py`, then `chtMultiRegionSimpleFoam` | with gravity off the fluid cannot convect, so both regions conduct and the steady answer is **exact**: series resistance, `q = dT/(L_f/k_f + L_s/k_s)`, derived and graded in [`../../openreynolds/toolbox/conjugate.py`](../../openreynolds/toolbox/conjugate.py). Normalised on nothing -- kelvin and W/m^2. Gravity off is a modelling choice and not a convenience: a fluid layer with a side-to-side temperature difference convects at any Rayleigh number, so under gravity there is no closed form to grade against | the **two-region mesh**, by `checkMesh -allRegions`, and the arithmetic the solve owes: flux **2944.78527607 W/m^2**, interface **301.84049080 K**. The mesh recipe follows a recorded run against this image rather than being invented (`docs/cad-acceptance/artifacts/desk/T8/build.py`), including that `splitMeshRegions` makes the interface pair itself and that `cellToRegion` and the unsplit mesh must be removed after. **No solved result exists in this repository yet** and no agreement is quoted. The per-region properties are **copied off the image's own tutorial** rather than invented -- `chem0d.py`'s pattern -- including reading the coupled thermal condition verbatim out of the tutorial's `T` field, which is the one entry a guess would most likely get wrong; only `Pr` and `kappa` are patched, with asserted replacements that refuse a file not carrying them. A journey test that solves it is the next item |
+| Gartling's backward-facing step at Re 800, [`bfs_re800.py`](bfs_re800.py) -> `simpleFoam` | `python3 bfs_re800.py write case --cells 80`, then `blockMesh` and `simpleFoam` in it, then `python3 bfs_re800.py measure case` | Gartling (1990): lower-wall reattachment **6.10**, and an upper-wall bubble from **4.85** to **10.48**, all in **downstream channel heights**, at Re 800 on that height with the **mean inlet velocity**. **As others quote him**: the paper is paywalled and was not read (#205) | 80 cells across the channel: **6.05, 4.81 and 10.47**, which is -0.8%, -0.8% and -0.1%. Three grids refined by two converge at second order towards 6.097, 4.854 and 10.476. `python3 bfs_re800.py table` prints the record, and the account is [further down](#the-backward-facing-step-where-the-units-are-the-whole-case) |
 
 ## Tier 3: a prompt, answered by an agent in a workspace
 
@@ -104,7 +106,7 @@ it afterwards.
 |---|---|---|---|
 | `pipe_nu.txt` | an axisymmetric wedge, a scalar transported on a converged flow, and a Nusselt number taken against a mixed-mean reference temperature | the Graetz problem, Nu = `lambda_1^2/2` = **3.6568**, **exact**. `Nu = h D / k` on the **diameter**, with `h = q_wall/(T_wall - T_bulk)` and `T_bulk` the **mixed mean**, not the area average. Re 100 is on the diameter | **3.677 as reported, +0.55%**; 3.628 to 3.654 recomputed four defensible ways. Sub-percent either way, and **the third figure is not established** |
 | `cavity_ra1e5.txt` | buoyancy-driven flow, a graded mesh, and an energy balance across two walls | de Vahl Davis (1983), *Int. J. Numer. Methods Fluids* **3**, 249-264, Table V: **4.509** on the hot wall, **4.519** for the cavity average. `Ra = g beta dT L^3/(nu alpha)` on the **cavity side** `L`; his velocity maxima are non-dimensionalised on **alpha/L**, not `nu/L`, and mixing those up is a factor of Pr | hot wall **4.5335, +0.54%**, and the cold wall agreeing to seven figures, which is a closed energy balance and is free |
-| `bfs_re800.txt` | a separating and reattaching flow, a reattachment length off the wall shear, and which length a benchmark is normalised on | Gartling (1990), *Int. J. Numer. Methods Fluids* **11**, 953-967. **6.1 is in channel heights**, which is 12.2 step heights, and his Re 800 is on the **channel height** with the **mean inlet velocity**. **No primary access**: the paper is paywalled and was not read, and the normalisation rests on reproductions, which are listed below | **6.42 step heights = 3.21 channel heights, about 47% short**, and still climbing when the run stopped. **Not a validation.** It is kept because working out what it should be compared against found the factor of two |
+| `bfs_re800.txt` | a separating and reattaching flow, a reattachment length off the wall shear, and which length a benchmark is normalised on | Gartling (1990), *Int. J. Numer. Methods Fluids* **11**, 953-967. **6.1 is in channel heights**, which is 12.2 step heights, and his Re 800 is on the **channel height** with the **mean inlet velocity**. **No primary access**: the paper is paywalled and was not read, and the normalisation rests on reproductions, which are listed below | **6.42 step heights = 3.21 channel heights, about 47% short**, and still climbing when the run stopped. **Not a validation.** It is kept because working out what it should be compared against found the factor of two. The same case run at Re 800 by script, with no agent in it, is the last row of tier 2 |
 | [`../felix/cavity_re1000.txt`](../felix/) | the Felix solver on the same cavity the LBM row above solves | the same Ghia Tables I and II, the same 34 numbers, the same 2% bound -- and therefore the same normalisation: `Re = u_lid L / nu` on the **cavity side** with the **lid speed**, and both profiles scaled on the lid speed. Importing one table rather than typing two is what makes the comparison between the two solvers mean anything | u RMS **0.448%**, v RMS **1.063%**, and the same caveat: inside Ghia's own 1.46% to 2.20% |
 | [`../felix/cylinder_re20.txt`](../felix/) | drag and lift on a cylinder in a channel | Schafer & Turek (1996) DFG benchmark **2D-1**, Cd 5.5795 with their interval 5.57-5.59, Cl 0.0104-0.0110. Cd is on the **cylinder diameter** and the **mean inlet velocity** | Cd **5.522, -1.04%**: inside the 2% bound, outside the reference interval. Cl **0.0010, reported and not graded**, because lift here is a small difference of two large surface integrals and needs resolution the drag does not |
 | [`../moving_mesh/couette_ami.txt`](../moving_mesh/) | a `cyclicAMI` sliding interface cut through a circular-Couette annulus | the closed form for circular Couette torque, **exact**, and -- better -- conservation of angular momentum, which makes the two wall torques **equal and opposite exactly**, with no paper and no constant | inner-wall torque **+0.43%**; the two torques disagreeing by **-0.911%**, **a failure**, against 0.011% on the same annulus meshed conformally |
@@ -415,10 +417,54 @@ third circulating number if nobody writes it down.
 
 **The unread paper is tracked as issue #205**, which records what would close it and what
 has already been tried: reading Gartling, or Gresho et al. (1993), which he co-authored
-and which carries the same values; and then re-running this case at Re 800 on the channel
-height so it becomes a validation instead of a worked units failure. He reports an
-upper-wall bubble from 4.85 to 10.48 channel heights as well, which nothing here has
-measured and which would be a second independent check on the same solve.
+and which carries the same values. The other two things it asked for are below: the case
+run again at Re 800 on the channel height, and his upper-wall bubble, from 4.85 to 10.48
+channel heights, measured on the same solve.
+
+**The case at Re 800 on the channel height, by script.** [`bfs_re800.py`](bfs_re800.py)
+writes Gartling's case in his own normalisation: channel height 1, the inlet parabola of
+mean 1 over the upper half of the left boundary, `nu = 1/800`, 30 heights long. There is
+no agent in it, so the setup is a file. `reattach.py` reads the sign changes of the wall
+shear on both walls. Steady `simpleFoam`, SIMPLEC, second-order upwind convection,
+uniform square cells, three grids refined by two:
+
+```
+cells across the channel     cells   lower wall,      upper wall,   upper wall,
+                                     reattachment     separation    reattachment
+                      20    12,000          5.386           4.172         10.172
+                      40    48,000          5.918           4.680         10.434
+                      80   192,000          6.052           4.810         10.470
+
+Richardson limit of the three                6.097           4.854         10.476
+order observed                                 2.0             2.0            2.8
+Gartling (1990), as others quote him          6.10            4.85          10.48
+```
+
+Every length is in channel heights; 6.052 of them is 12.10 step heights, against 12.2.
+The finest grid is the result: **6.05, 4.81 and 10.47, which is -0.8%, -0.8% and -0.1%**.
+The limit is not a better answer to quote. It is there to show that what is left is the
+grid's, with the sign and the size that second order predicts.
+
+Three things about this run matter more than the agreement:
+
+- **It converged.** On every grid the residuals fell below 2e-8 and the three positions
+  stopped moving in the fifth figure. The run at Re 1600 plateaued at 0.25 to 0.29 and its
+  reattachment was still climbing, and it concluded that the steady premise was
+  questionable at this Reynolds number. That difficulty belonged to the case it had
+  built, at twice the Reynolds number, and not to Gartling's.
+- **The upper-wall bubble is there, and where he puts it.** Nothing here had measured
+  one. It makes three numbers from one solve, and in a case whose history is one number
+  agreeing by a factor of two that flattered, one number would not have been enough.
+- **It is evidence about the normalisation that is not somebody's paraphrase of it.**
+  Solved with the Reynolds number on the channel height and read in channel heights, all
+  three of his quoted numbers come back within a percent. That is a reproduction and
+  not a reading: his paper is still unread, and #205 stays open on that one point.
+
+What this run does not have: Gartling's outflow condition (his is traction-free; this is
+zero-gradient velocity at fixed pressure, 30 heights from the step and about 20 past the
+last reattachment), a fourth grid, or a second convection scheme. `bfs_re800.json` is the
+record, with the iteration count and the residuals each grid stopped at, and
+`python3 bfs_re800.py table` prints it.
 
 The other two things the run did are worth keeping regardless of the units. It reported
 that the pressure residual plateaued around 0.25 to 0.29 out to 15,000 iterations,
@@ -445,17 +491,19 @@ because `studies/` is not committed. Trimmed copies in `tests/data/`, on the pat
 `tests/data/moving_mesh/PROVENANCE.md` sets out, are what would close the gap; until they
 exist these numbers are quoted rather than re-derivable here.
 
-**No grid study on any of the three.** Each is one mesh, so none has a claim about how much
-of its error is discretisation, and on two of them the post-processing stencil is already
-shown to matter as much as the mesh might.
+**No grid study on any of the three agent runs.** Each is one mesh, so none has a claim
+about how much of its error is discretisation, and on two of them the post-processing
+stencil is already shown to matter as much as the mesh might. The step has a grid study
+now, from `bfs_re800.py` and not from a run of its prompt.
 
 **No turbulent case.** All three are laminar or buoyancy-driven at a Rayleigh number where
 steady laminar is correct. Nothing here exercises a turbulence model.
 
-**The step case is not a validation.** It ran at twice the benchmark's Reynolds number
-and never converged, so it could not be one whatever the units turned out to be. It is a
-worked example of a units failure, labelled that way above rather than counted as a pass.
-Its reference value is settled, from reproductions rather than from the source.
+**The agent's run of the step case is not a validation.** It ran at twice the benchmark's
+Reynolds number and never converged, so it could not be one whatever the units turned out
+to be. It is a worked example of a units failure, labelled that way above rather than
+counted as a pass. The scripted run at Re 800 is a validation, against a reference value
+that is settled from reproductions rather than from the source.
 
 **No turbulent case anywhere in tier 3.** All three are laminar or buoyancy-driven at a
 Rayleigh number where steady laminar is correct, and nothing in tier 1 or tier 2 has a
