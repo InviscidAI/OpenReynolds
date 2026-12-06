@@ -108,14 +108,19 @@ def test_richardson_refuses_numbers_that_are_not_converging(bfs):
 # -- the record, and the two places it is quoted ----------------------------------------
 
 
-def test_the_record_is_three_grids_refined_by_two_and_each_stopped_on_its_residuals(bfs):
+def test_the_record_is_three_grids_refined_by_two_and_each_converged(bfs, tmp_path):
     data = bfs.record()
     cells = sorted(g["cells"] for g in data["grids"])
     assert len(cells) >= 3 and all(b == 2 * a for a, b in zip(cells, cells[1:]))
+    bfs.write(tmp_path / "case", cells=20, iterations=10)
+    solution = (tmp_path / "case" / "system" / "fvSolution").read_text()
+    control = re.search(r"residualControl \{ p ([\d.e+-]+); U ([\d.e+-]+); \}", solution)
+    p_stop, u_stop = float(control.group(1)), float(control.group(2))
     for g in data["grids"]:
-        # The residuals `write` tells the solver to stop on.
-        assert g["p_residual"] <= 2e-8 and g["u_residual"] <= 2e-8, (
+        # The residuals `write` tells the solver to stop on, and it stopped on them.
+        assert g["p_residual"] <= p_stop and g["u_residual"] <= u_stop, (
             f"the {g['cells']}-cell grid is recorded unconverged")
+        assert g["stopped"] == "on its residuals (p {}, U {})".format(*control.groups())
         assert g["lower_reattachment"] < g["upper_reattachment"]
         assert g["upper_separation"] < g["upper_reattachment"]
 
@@ -137,3 +142,20 @@ def test_the_index_quotes_the_finest_grid_as_the_record_has_it(bfs, document):
         assert f"{finest[key]:.2f}" in text, (
             f"benchmarks/{document} does not quote {key} = {finest[key]:.2f}")
     assert "bfs_re800.py" in text
+
+
+def test_the_index_quotes_the_limits_and_orders_the_table_computes(bfs):
+    """The Richardson limits and observed orders in the account are typed in; they are held
+    to what `table` prints from the record, as the finest grid is."""
+    text = (TUTORIALS / "README.md").read_text(encoding="utf-8")
+    text = text[text.index("cells across the channel     cells"):
+                text.index("Gartling (1990), as others quote him")]
+    limits = re.search(r"^Richardson limit of the three\s+(.+)$", text, re.M).group(1).split()
+    orders = re.search(r"^order observed\s+(.+)$", text, re.M).group(1).split()
+    printed = re.findall(r"limit ([\d.]+) \([^)]*\), observed order ([\d.]+)", bfs.table())
+    assert len(printed) == 3
+    assert limits == [limit for limit, _ in printed]
+    assert orders == [order for _, order in printed]
+    for grid in bfs.record()["grids"]:
+        row = re.search(rf"^\s+{grid['cells']}\s+[\d,]+\s+(.+)$", text, re.M).group(1).split()
+        assert row == [f"{grid[key]:.3f}" for key, _ in bfs.QUANTITIES]

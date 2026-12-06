@@ -1,40 +1,40 @@
 {
   "case": "Gartling's backward-facing step, Re 800 on the downstream channel height H, lengths in H",
-  "measured": "2026-12-03",
+  "measured": "2026-12-06",
   "solver": "simpleFoam, OpenFOAM v2512",
   "schemes": "SIMPLEC, linearUpwind convection, uniform square cells",
-  "where": "opencfd/openfoam-default:2512 on linux/arm64, the image the workspace image is built on, one core",
+  "where": "opencfd/openfoam-default:2512 on linux/arm64, the image the workspace image is built on, one core, each grid written by `bfs_re800.py write` as committed and run with `blockMesh` then `simpleFoam`",
   "u_residual": "the larger of the two velocity components' initial residuals at the iteration recorded",
   "grids": [
     {
       "cells": 20,
-      "iterations": 1420,
-      "u_residual": 9.871036227e-11,
-      "p_residual": 1.250222922e-10,
-      "stopped": "on its residuals (p 1e-9, U 1e-10)",
-      "lower_reattachment": 5.386495395051955,
-      "upper_separation": 4.171545263279293,
-      "upper_reattachment": 10.172297037117678
+      "iterations": 1029,
+      "u_residual": 1.995049515e-08,
+      "p_residual": 1.977854021e-08,
+      "stopped": "on its residuals (p 2e-8, U 2e-8)",
+      "lower_reattachment": 5.386492071931183,
+      "upper_separation": 4.17154239559785,
+      "upper_reattachment": 10.172298479224429
     },
     {
       "cells": 40,
-      "iterations": 40000,
-      "u_residual": 1.61850304e-09,
-      "p_residual": 2.107967975e-09,
-      "stopped": "at the iteration limit, with the residuals flat since about 8,000 and the three positions the same to five figures at 38,000, 39,000 and 40,000",
-      "lower_reattachment": 5.918153523988733,
-      "upper_separation": 4.6799914634977675,
-      "upper_reattachment": 10.433935599284023
+      "iterations": 4202,
+      "u_residual": 1.66166313e-08,
+      "p_residual": 1.995023441e-08,
+      "stopped": "on its residuals (p 2e-8, U 2e-8)",
+      "lower_reattachment": 5.918153523407513,
+      "upper_separation": 4.679991463046583,
+      "upper_reattachment": 10.4339357742943
     },
     {
       "cells": 80,
-      "iterations": 23000,
-      "u_residual": 1.008694911e-08,
-      "p_residual": 7.570295728e-09,
-      "stopped": "by hand, with the three positions the same to five decimals at 21,000, 22,000 and 23,000",
-      "lower_reattachment": 6.051947887967261,
-      "upper_separation": 4.809874091125027,
-      "upper_reattachment": 10.470475582678143
+      "iterations": 17820,
+      "u_residual": 1.996384551e-08,
+      "p_residual": 1.495095301e-08,
+      "stopped": "on its residuals (p 2e-8, U 2e-8)",
+      "lower_reattachment": 6.05194788800072,
+      "upper_separation": 4.809874091133751,
+      "upper_reattachment": 10.470475618097874
     }
   ]
 }
