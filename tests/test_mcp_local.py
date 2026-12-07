@@ -210,6 +210,32 @@ def test_a_study_runs_to_an_answer_and_ends(world):
     assert listed["live_sessions"] == []
 
 
+def test_a_long_wait_is_held_to_the_cap_and_no_longer(world, monkeypatch):
+    """`wait_seconds` past the cap is the cap: a caller asking for an hour gets
+    `MAX_WAIT_S`, and the study is still working when the call comes back."""
+    monkeypatch.setattr(core, "POLL_S", 0.05)
+    monkeypatch.setattr(core, "MAX_WAIT_S", 0.5)
+    sid = call(world, "start_study", task="flow past a cylinder")["session_id"]
+    began = time.monotonic()
+    status = call(world, "study_status", session_id=sid, wait_seconds=3600)
+    took = time.monotonic() - began
+    assert status["state"] == "starting"
+    assert 0.4 <= took < 3, took
+
+
+def test_a_long_wait_returns_the_moment_the_study_needs_the_caller(world, monkeypatch):
+    """A ten-minute hold is only cheap if it never delays an answer: the call comes back
+    as soon as the study turns to the caller, whatever was asked for."""
+    monkeypatch.setattr(core, "POLL_S", 0.05)
+    assert core.MAX_WAIT_S >= 600
+    sid = call(world, "start_study", task="flow past a cylinder")["session_id"]
+    threading.Timer(0.3, world.studies.ready.set).start()
+    began = time.monotonic()
+    status = call(world, "study_status", session_id=sid, wait_seconds=600)
+    assert status["state"] == "waiting_for_input", status
+    assert time.monotonic() - began < 10
+
+
 def test_a_second_message_and_the_cursor(world):
     world.studies.ready.set()
     sid = call(world, "start_study", task="first")["session_id"]

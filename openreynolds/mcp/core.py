@@ -37,9 +37,16 @@ MAX_UPLOAD_BYTES = 100 * 1024 * 1024
 """What one staged upload may be."""
 UPLOAD_URL_TTL_S = 3600
 DOWNLOAD_URL_TTL_S = 3600
-MAX_WAIT_S = 50
-"""The longest `study_status` holds a call open: under a load balancer's idle timeout
-(60 s) with room to answer."""
+MAX_WAIT_S = 600
+"""The longest `study_status` holds a call open.
+
+It was 50 s, to stay under a 60 s idle timeout at the edge of the old hosting. The hosted
+load balancer now allows an hour, so the limit left is the caller's own patience for one
+tool call: a long wait is what lets a model watch a two-hour solve in a dozen calls rather
+than a hundred and forty. A call still returns the moment the study wants something."""
+SDK_WAIT_S = 50
+"""How long `sdk.Study.events` holds each read by default: a script iterating events
+wants the narration as it comes, not ten minutes of it at once."""
 POLL_S = 2.0
 DELIVERY_WAIT_S = 20 * 60
 """How long a delivery is looked at every few seconds; after it, every `DELIVERY_SLOW_S`."""
@@ -773,8 +780,10 @@ DESCRIPTIONS: dict[str, str] = {
     ),
     "study_status": (
         "What the study is doing now, and what has been said since after_seq.\n\n"
-        "Holds the call open for up to wait_seconds (max 50) and returns early when Reynolds "
-        "needs you (a question, an approval) or the session ends. Pass the returned "
+        "Holds the call open for up to wait_seconds (max 600) and returns early when Reynolds "
+        "needs you (a question, an approval) or the session ends. While a mesh or solve is "
+        "running and nothing needs you, wait long (300 or more): each call costs you a turn, "
+        "and what was said meanwhile comes with the answer. Pass the returned "
         "next_after_seq back as after_seq to read only what is new. Each call also tells "
         "Reynolds someone is still there, so keep polling while it works; a study left "
         "unpolled for 30 minutes with nothing running ends itself."

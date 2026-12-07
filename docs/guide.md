@@ -705,7 +705,7 @@ pipx or npm.
 | --- | --- |
 | `upload_file` | Stage an input file (STL, STEP, a drawing, data) by its path on this machine. |
 | `start_study` | Start a study, or continue one by `study_id`: the task in words, the staged files, `depth` (`quick`, `full`, `learn` or `beginner`), `mode`, `model`, `effort`, `solver`. Returns a `session_id` at once. |
-| `study_status` | What the study is doing and what was said since `after_seq`; waits up to 50 s for something to change. The state is `starting`, `working`, `waiting_for_approval`, `waiting_for_input`, `ending`, `ended` or `error`. |
+| `study_status` | What the study is doing and what was said since `after_seq`; holds the call up to `wait_seconds` (at most 600 s) and returns as soon as Reynolds needs you or the session ends. The state is `starting`, `working`, `waiting_for_approval`, `waiting_for_input`, `ending`, `ended` or `error`. |
 | `send_message` | Say something to the running study: answer a question, change course, `/btw` a side question. |
 | `answer_approval` | Approve or decline what a `partial` or `structured` study asks before it runs. |
 | `end_study` | End the session: jobs and workspace stopped, files kept. |
