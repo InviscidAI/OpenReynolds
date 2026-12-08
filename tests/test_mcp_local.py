@@ -218,6 +218,11 @@ def test_study_status_answers_at_once(world):
     assert status["state"] == "starting"
     assert time.monotonic() - began < 2
     assert "wait_for_study" in status["next"]
+    assert status["note"] == core.QUICK_CHECK_NOTE, "said in the answer, for a caller with an old tool list"
+    world.studies.ready.set()
+    done = until(world, sid, "waiting_for_input")
+    assert "note" not in done, "only while there is something to wait for"
+    assert "note" not in call(world, "wait_for_study", session_id=sid)
 
 
 def test_an_older_caller_passing_wait_seconds_is_still_held(world, monkeypatch):

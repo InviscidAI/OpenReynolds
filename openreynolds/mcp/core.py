@@ -754,6 +754,15 @@ def last_agent_message(items: list[dict[str, Any]]) -> str:
     return ""
 
 
+QUICK_CHECK_NOTE = (
+    "study_status is for quick checks. To wait until Reynolds needs you, use wait_for_study "
+    "instead. If your tool list has no wait_for_study, reconnect to the Reynolds MCP server "
+    "to refresh it."
+)
+"""Said in a `study_status` answer while the study works: the tool is a look, and
+`wait_for_study` is the wait."""
+
+
 NEXT = {
     "starting": "The workspace is starting (usually under a minute). Call wait_for_study to wait for it.",
     "working": "Reynolds is working. Call wait_for_study to wait until it needs you or ends; "
@@ -1444,7 +1453,12 @@ def build_server(host: Host, *, name: str = "reynolds", title: str = "Reynolds C
         # `wait_seconds` is for callers that learnt the tool when it held by default: one
         # mid-study at a deploy keeps the old description, and must not be answered at
         # once on every turn. Nobody new is told about it.
-        return await hold(session_id, after_seq, wait_seconds)
+        answer = await hold(session_id, after_seq, wait_seconds)
+        if answer.get("state") in ("starting", "working"):
+            # Said in the answer, not only the description: a caller that loaded the
+            # tools before wait_for_study existed reads this and not the new list.
+            answer["note"] = QUICK_CHECK_NOTE
+        return answer
 
     @server.tool(description=describe("wait_for_study"))
     async def wait_for_study(session_id: str, after_seq: int = 0) -> dict[str, Any]:

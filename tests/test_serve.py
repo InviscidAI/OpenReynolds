@@ -198,7 +198,8 @@ def test_the_http_face_answers_the_same_states_as_the_tools(server):
     over_http = ask(server, "GET", f"/sessions/{session_id}").json
     by_tool = mcp_face.call(tools, "study_status", session_id=session_id, wait_seconds=0)
     assert over_http["state"] == by_tool["state"] == "starting"
-    assert set(over_http) == set(by_tool)
+    # The note points an MCP caller at the wait_for_study tool; this face has /wait.
+    assert set(over_http) == set(by_tool) - {"note"}
 
     server.studies.ready.set()
     assert until(server, session_id, "waiting_for_input")["state"] == "waiting_for_input"
