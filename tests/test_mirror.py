@@ -271,6 +271,92 @@ def test_a_file_already_here_is_not_asked_for_twice(backend, store):
     assert backend.fetched == []
 
 
+def test_a_file_kept_elsewhere_is_not_copied_down_and_the_rest_is(backend, store):
+    """ui#181: the hosted runner's studies bucket already holds a resumed study's
+    meshes; copying them down only to upload them again filled its disk."""
+    workspace(backend, (f"{HOME}/case/constant/polyMesh/points", 900), (f"{HOME}/notes.md", 1))
+    asked: list[tuple[str, int]] = []
+
+    def kept(target: Path, size: int, mtime: float) -> bool:
+        asked.append((target.relative_to(store.fetch_dir()).as_posix(), size))
+        return target.name == "points"
+
+    live = mirror.LiveMirror(browser_for(backend, store), interval_s=0)
+    live.kept = kept
+    report = live.sync_now()
+    assert backend.fetched == [f"{HOME}/notes.md"], "the kept mesh stays on the workspace"
+    assert report.unchanged == 1 and len(report.pulled) == 1
+    assert any(path.endswith("/case/constant/polyMesh/points") and size == 900 for path, size in asked)
+    assert not list(store.fetch_dir().rglob("points"))
+
+
+def test_a_cycle_copies_no_more_than_the_disk_has_room_for(backend, store):
+    """A disk shared by other sessions: when the kept check cannot answer, the copy
+    it falls back to still may not fill it."""
+    workspace(backend, (f"{HOME}/notes.md", 10), (f"{HOME}/case/constant/polyMesh/points", 900))
+    live = mirror.LiveMirror(browser_for(backend, store), interval_s=0)
+    asked: list[int] = []
+    live.room = lambda want: asked.append(want) or 500
+    report = live.sync_now()
+    assert asked == [910], "asked once, for what the cycle would copy"
+    assert backend.fetched == [f"{HOME}/notes.md"]
+    assert any("room for" in skip.reason for skip in report.skipped)
+    live.room = lambda want: (_ for _ in ()).throw(OSError("no disk answer"))
+    assert live.sync_now().pulled, "a room check that fails does not stop the mirror"
+
+    class Granted:
+        released = 0
+        asked = 0
+
+        def __call__(self, want):
+            Granted.asked += 1
+            return 10_000
+
+        def release(self):
+            Granted.released += 1
+
+    live.room = Granted()
+    live.sync_now()
+    assert Granted.released == 1, "the room set aside for a cycle is given back when it ends"
+    assert Granted.asked == 1
+
+
+def test_a_cycle_with_nothing_to_copy_asks_for_no_room(backend, store):
+    workspace(backend, (f"{HOME}/notes.md", 1))
+    live = mirror.LiveMirror(browser_for(backend, store), interval_s=0)
+    assert live.sync_now().pulled
+    asked: list[int] = []
+    live.room = lambda want: asked.append(want) or 0
+    assert live.sync_now().unchanged == 1
+    assert asked == [], "an idle session sets nothing aside"
+
+
+def test_kept_earlier_times_do_not_spend_what_new_ones_may_take(backend, store, monkeypatch):
+    """A resumed study's earlier times are in the bucket. Counted as on this disk,
+    they spent the session's `EARLIER_BYTES` at once, and the times the solver
+    then wrote were never brought for the viewer."""
+    monkeypatch.setattr(mirror, "EARLIER_BYTES", 5000)
+    case = f"{HOME}/case"
+    workspace(backend, (f"{case}/system/controlDict", 1), (f"{case}/1/U", 3000), (f"{case}/2/U", 3000),
+              (f"{case}/3/U", 2000), (f"{case}/4/U", 2000), (f"{case}/5/U", 10))
+    live = mirror.LiveMirror(browser_for(backend, store), interval_s=0)
+    live.kept = lambda target, size, mtime: target.parent.name in ("1", "2")
+    for _ in range(3):
+        live._cycle(background=True)        # earlier times come on the clock's cycles
+    got = {path.rsplit("/", 2)[-2] for path in backend.fetched if "/U" in path}
+    assert {"3", "4", "5"} <= got and not got & {"1", "2"}, sorted(got)
+
+
+def test_a_kept_check_that_fails_copies_the_file_as_before(backend, store):
+    workspace(backend, (f"{HOME}/notes.md", 1))
+
+    def broken(*args):
+        raise ConnectionError("the bucket did not answer")
+
+    report = mirror.sync(browser_for(backend, store), kept=broken)
+    assert len(report.pulled) == 1
+
+
 def test_a_file_rewritten_on_the_instance_comes_down_again(backend, store):
     workspace(backend, (f"{HOME}/notes.md", 1))
     mirror.sync(browser_for(backend, store))
