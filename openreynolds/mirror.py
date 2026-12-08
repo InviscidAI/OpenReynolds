@@ -656,7 +656,8 @@ def _sync(
     if room is not None and want:
         try:
             room_bytes = int(room(min(want, max_total_bytes)))
-        except Exception:  # noqa: BLE001 - not knowing is not a reason to stop
+        except Exception as exc:  # noqa: BLE001 - not knowing is not a reason to stop
+            report.warnings.append(f"could not ask the disk's room: {exc}")
             room_bytes = None
     if room_bytes is not None and room_bytes < max_total_bytes:
         wanted, backfill = _within_budget(now, times, report, max(0, room_bytes),

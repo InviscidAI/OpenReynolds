@@ -306,8 +306,10 @@ def test_a_cycle_copies_no_more_than_the_disk_has_room_for(backend, store):
 
     class Granted:
         released = 0
+        asked = 0
 
         def __call__(self, want):
+            Granted.asked += 1
             return 10_000
 
         def release(self):
@@ -316,6 +318,17 @@ def test_a_cycle_copies_no_more_than_the_disk_has_room_for(backend, store):
     live.room = Granted()
     live.sync_now()
     assert Granted.released == 1, "the room set aside for a cycle is given back when it ends"
+    assert Granted.asked == 1
+
+
+def test_a_cycle_with_nothing_to_copy_asks_for_no_room(backend, store):
+    workspace(backend, (f"{HOME}/notes.md", 1))
+    live = mirror.LiveMirror(browser_for(backend, store), interval_s=0)
+    assert live.sync_now().pulled
+    asked: list[int] = []
+    live.room = lambda want: asked.append(want) or 0
+    assert live.sync_now().unchanged == 1
+    assert asked == [], "an idle session sets nothing aside"
 
 
 def test_kept_earlier_times_do_not_spend_what_new_ones_may_take(backend, store, monkeypatch):
