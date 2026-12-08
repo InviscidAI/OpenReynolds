@@ -197,6 +197,61 @@ def test_a_job_id_cannot_name_a_path(tmp_path):
         backend.job_status("../../etc")
 
 
+def _scripted_docker(tmp_path, seen: int) -> Path:
+    """A `docker` with no container yet, which starts one and then answers the question
+    "is the jobs directory in it" with exit status `seen`, 3 meaning "not there". Every call is written down."""
+    fake = tmp_path / "docker"
+    fake.write_text(
+        "#!/bin/sh\n"
+        f"echo \"$@\" >> {tmp_path}/calls\n"
+        "case \"$1\" in\n"
+        "  inspect) exit 1 ;;\n"            # no container of this name
+        "  image) exit 0 ;;\n"              # the image is here
+        "  run) echo started ;;\n"
+        f"  exec) [ \"$3\" = sh ] && exit {seen}; echo ran ;;\n"
+        "esac\n"
+    )
+    fake.chmod(0o755)
+    return fake
+
+
+@posix_only
+def test_a_directory_docker_cannot_see_is_refused_before_anything_runs_in_it(tmp_path):
+    """Colima shares the home directory with its virtual machine and nothing else, and
+    `docker run -v` of a directory outside it succeeds with an empty `/work`. A session
+    whose workspace was under `/var/folders` then failed every command with `OCI runtime
+    exec failed: ... chdir to cwd ("/work/s1") ... no such file or directory`."""
+    backend = DockerBackend(root=tmp_path / "w", docker=str(_scripted_docker(tmp_path, 3)))
+
+    with pytest.raises(BackendError) as caught:
+        backend.exec("true", cwd="/work/s1")
+
+    assert caught.value.code == "workspace_not_shared"
+    assert str(backend.root) in caught.value.message
+    assert "OPENREYNOLDS_LOCAL_WORK" in caught.value.message
+    calls = (tmp_path / "calls").read_text().splitlines()
+    # The half-made container is taken away, and the command was never sent to it.
+    assert calls[-1] == f"rm -f {backend.container}"
+    assert not any(call.startswith("exec") and "bash" in call for call in calls)
+
+
+@posix_only
+@pytest.mark.parametrize("seen", [0, 1, 125], ids=[
+    "it is there", "the container is not running or is gone", "the question failed"])
+def test_a_directory_docker_can_see_is_used_as_it_was(tmp_path, seen):
+    """Only a plain "not there" refuses. A container that has the directory runs the
+    command, and a question that could not be asked leaves the command to say why.
+    The Docker CLI exits 1 when the container is not running or is gone, so 1 is not
+    "not there": acting on it would blame the sharing and remove the container's logs."""
+    backend = DockerBackend(root=tmp_path / "w", docker=str(_scripted_docker(tmp_path, seen)))
+
+    backend.ensure_up()
+
+    calls = (tmp_path / "calls").read_text().splitlines()
+    assert any(call.startswith("run ") for call in calls)
+    assert not any(call.startswith("rm ") for call in calls)
+
+
 @posix_only
 def test_a_docker_that_cannot_reach_its_daemon_is_said_plainly(tmp_path):
     fake = tmp_path / "docker"
@@ -321,6 +376,14 @@ needs_image = pytest.mark.skipif(_image() is None, reason="no Docker, or the ima
 @pytest.fixture
 def live(tmp_path):
     backend = DockerBackend(root=tmp_path / "work", image=_image())
+    try:
+        backend.ensure_up()
+    except BackendError as exc:
+        if exc.code != "workspace_not_shared":
+            raise
+        # Colima on macOS: pytest's directory is under /var/folders, which the virtual
+        # machine does not share. Thirteen tests used to fail here on `chdir to cwd`.
+        pytest.skip(f"Docker here cannot see pytest's directory ({tmp_path})")
     yield backend
     subprocess.run(["docker", "rm", "-f", backend.container], capture_output=True)
 

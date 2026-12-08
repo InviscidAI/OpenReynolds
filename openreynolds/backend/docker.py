@@ -183,7 +183,44 @@ class DockerBackend(LocalBackend):
                     "OPENREYNOLDS_IMAGE names another one.", "image_missing",
                 ) from exc
         self._docker("run", *self.run_args(), timeout=120)
+        self._refuse_a_directory_docker_cannot_see()
         self._up = True
+
+    def _refuse_a_directory_docker_cannot_see(self) -> None:
+        """Stop where `/work` in the new container is not this workspace's directory.
+
+        Docker on macOS and Windows runs in a virtual machine, and the machine sees
+        only the folders it was told to share: the home directory by default under
+        Colima, Lima and Rancher Desktop. A directory outside them still mounts.
+        `docker run -v` makes an empty one of that name inside the machine and
+        succeeds, so the container comes up with a `/work` that is not the person's
+        directory, and everything after that is wrong quietly: a command runs and its
+        files are nowhere on this machine, and one given a directory fails with
+        `OCI runtime exec failed: ... chdir to cwd ("/work/s1") set in config.json
+        failed: no such file or directory`, which names neither Docker's sharing nor
+        the directory. Found on Colima with the workspace under `/var/folders`, where
+        every command of a session failed that way.
+
+        The jobs directory is the witness: `__init__` made it on this machine, so a
+        container that mounted this directory has it. Only a plain "not there" is
+        acted on. Any other failure of the question is left for the command that
+        follows to report as itself. That is why "not there" answers 3: the Docker
+        CLI exits 1 for its own failures too (a container that is not running, or
+        is gone), and those must not be read as a folder that is not shared, nor
+        take the container and its logs away."""
+        seen = self._docker("exec", self.container, "sh", "-c",
+                            f"test -d {WORKSPACE_ROOT}/{JOBS_DIR} || exit 3", check=False)
+        if seen.returncode != 3:
+            return
+        self._docker("rm", "-f", self.container, check=False)
+        raise BackendError(
+            f"the container cannot see {self.root}: it was mounted at {WORKSPACE_ROOT} and "
+            "arrived empty. Docker here runs in a virtual machine that shares only some "
+            "folders with this one (the home directory, by default, under Colima, Lima "
+            "and Rancher Desktop; Docker Desktop lists them under Settings, Resources, "
+            "File sharing). Set OPENREYNOLDS_LOCAL_WORK to a directory inside a shared "
+            "folder, or share this one.", "workspace_not_shared",
+        )
 
     def _resolve(self, path: str | None) -> Path:
         """A workspace path as a host path, with its symbolic links followed the way
