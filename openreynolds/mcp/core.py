@@ -226,19 +226,34 @@ class Kv(Protocol):
 class MemoryKv:
     """A process's own dict. One process serves every call, so it is everybody's."""
 
-    def __init__(self) -> None:
-        self._data: dict[str, str] = {}
+    def __init__(self, clock: Callable[[], float] = time.monotonic) -> None:
+        self._data: dict[str, tuple[str, float | None]] = {}
         self._lock = threading.Lock()
+        self._clock = clock
+
+    def _live(self, key: str) -> str | None:
+        held = self._data.get(key)
+        if held is None:
+            return None
+        if held[1] is not None and self._clock() >= held[1]:
+            del self._data[key]
+            return None
+        return held[0]
 
     def get(self, key: str) -> str | None:
         with self._lock:
-            return self._data.get(key)
+            return self._live(key)
 
-    def set(self, key: str, value: str, ttl_s: float | None = None, only_new: bool = False) -> bool:  # noqa: ARG002
+    def set(self, key: str, value: str, ttl_s: float | None = None, only_new: bool = False) -> bool:
         with self._lock:
-            if only_new and key in self._data:
+            if only_new and self._live(key) is not None:
                 return False
-            self._data[key] = value
+            now = self._clock()
+            # Expired entries go when written past, so a long-lived process does not
+            # keep every answer it was ever given.
+            for stale in [k for k, (_, until) in self._data.items() if until is not None and now >= until]:
+                del self._data[stale]
+            self._data[key] = (value, now + ttl_s if ttl_s else None)
             return True
 
     def delete(self, key: str) -> None:
@@ -1202,13 +1217,18 @@ def _iso(t: float) -> str:
 
 
 def task_state(host: Host, deliveries: "Deliveries", task_id: str,
-               now: Callable[[], float] = time.time) -> dict[str, Any]:
+               now: Callable[[], float] = time.time, keep: bool = True) -> dict[str, Any]:
     """One look at a waiting task, as `tasks/get` answers it: working while the study
     works, completed with `study_status`'s answer once it wants its caller or ends.
 
     Completed is final, as the extension requires: the first answer is kept (`Host.kv`)
     and given again, so a study sent more words after its task completed does not make
-    the task working again."""
+    the task working again. `keep=False` is for the look that makes a task: an answer
+    due at once is given in place of the task, so there is nothing to keep.
+
+    A look that fails for a reason that is not a refusal (the store or the database
+    not answering for a moment) reads as still working: one failed poll in hours of
+    them must not end the wait. Whose session it is, and the id itself, still refuse."""
     session_id, after_seq, began = open_task(host, task_id, now)
     at = now()
     host.check(session_id)
@@ -1217,13 +1237,22 @@ def task_state(host: Host, deliveries: "Deliveries", task_id: str,
         "ttlMs": TASK_TTL_S * 1000, "pollIntervalMs": TASK_POLL_MS,
     }
     kept_key = "mcp-task-done:" + hashlib.sha256(task_id.encode()).hexdigest()
-    kept = host.kv.get(kept_key)
-    if kept is not None:
-        done = json.loads(kept)
-        return {**task, "lastUpdatedAt": done["at"], "status": "completed",
-                "statusMessage": done["message"], "result": done["result"]}
-    host.heartbeat(session_id)
-    row, picture, state = look_once(host, deliveries, session_id)
+    try:
+        kept = host.kv.get(kept_key) if keep else None
+        if kept is not None:
+            done = json.loads(kept)
+            return {**task, "lastUpdatedAt": done["at"], "status": "completed",
+                    "statusMessage": done["message"], "result": done["result"]}
+        host.heartbeat(session_id)
+        row, picture, state = look_once(host, deliveries, session_id)
+    except McpError:
+        raise
+    except Exception as exc:  # noqa: BLE001 - a passing failure, not an answer
+        if host.explain(exc) is not None:
+            raise
+        log.warning("task look for %s failed; still waiting", session_id, exc_info=True)
+        return {**task, "status": "working",
+                "statusMessage": "Reynolds could not be looked at just now; still waiting."}
     if state in ("starting", "working") and at - began < TASK_MAX_WAIT_S:
         doing = clip((picture or {}).get("narration") or (picture or {}).get("stage") or "", 200)
         message = f"Reynolds is {state}" + (f": {doing}" if doing and doing != state else ".")
@@ -1236,7 +1265,7 @@ def task_state(host: Host, deliveries: "Deliveries", task_id: str,
             "result": {"resultType": "complete",
                        "content": [{"type": "text", "text": json.dumps(answer)}],
                        "structuredContent": answer, "isError": False}}
-    if not host.kv.set(kept_key, json.dumps(done), ttl_s=TASK_TTL_S, only_new=True):
+    if keep and not host.kv.set(kept_key, json.dumps(done), ttl_s=TASK_TTL_S, only_new=True):
         # Another look completed it first: that answer is the task's.
         done = json.loads(host.kv.get(kept_key) or json.dumps(done))
     return {**task, "lastUpdatedAt": done["at"], "status": "completed",
@@ -1257,6 +1286,8 @@ def _tasks_extension(host: Host, deliveries: "Deliveries", tool_error: type[Exce
     from mcp.shared.exceptions import MCPError
     from mcp.types import RequestParams
 
+    modern = frozenset(_modern_versions())
+
     class TaskParams(RequestParams):
         model_config = ConfigDict(populate_by_name=True, extra="allow")
         task_id: str = Field(alias="taskId")
@@ -1265,9 +1296,9 @@ def _tasks_extension(host: Host, deliveries: "Deliveries", tool_error: type[Exce
         words = str(exc) if isinstance(exc, (McpError, tool_error)) else host.explain(exc)
         return MCPError(code=-32602, message=words or "No such task.")
 
-    async def look(task_id: str) -> dict[str, Any]:
+    async def look(task_id: str, keep: bool = True) -> dict[str, Any]:
         try:
-            return await asyncio.to_thread(task_state, host, deliveries, task_id)
+            return await asyncio.to_thread(task_state, host, deliveries, task_id, time.time, keep)
         except MCPError:
             raise
         except Exception as exc:  # noqa: BLE001 - a refusal, in the host's words
@@ -1301,8 +1332,9 @@ def _tasks_extension(host: Host, deliveries: "Deliveries", tool_error: type[Exce
                     raise refusal(exc) from exc
                 return {"resultType": "complete"}
 
-            return [MethodBinding("tasks/get", TaskParams, get),
-                    MethodBinding("tasks/cancel", TaskParams, cancel)]
+            # Only where a task can have been given (`takes_tasks`).
+            return [MethodBinding("tasks/get", TaskParams, get, protocol_versions=modern),
+                    MethodBinding("tasks/cancel", TaskParams, cancel, protocol_versions=modern)]
 
         async def intercept_tool_call(self, params: Any, ctx: Any, call_next: Any) -> Any:
             if params.name != "wait_for_study" or not takes_tasks(ctx):
@@ -1311,14 +1343,15 @@ def _tasks_extension(host: Host, deliveries: "Deliveries", tool_error: type[Exce
             session_id, after_seq = args.get("session_id"), args.get("after_seq", 0)
             if not isinstance(session_id, str) or not session_id or \
                     isinstance(after_seq, bool) or not isinstance(after_seq or 0, int):
-                # The plain tool refuses arguments that are not what it takes, as a tool
-                # error the model can read; a task is made only on ones it would take.
+                # A task is made only on a session id and a plain integer cursor. Anything
+                # else goes to the plain tool, which coerces what pydantic will and refuses
+                # the rest as a tool error the model can read.
                 return await call_next(ctx)
             task_id = seal_task(host, session_id, int(after_seq or 0), time.time())
             try:
                 # Whose session it is, checked before a task is handed out; and the study
                 # may want its caller already, so the answer is due now and not as a task.
-                task = await look(task_id)
+                task = await look(task_id, keep=False)
             except MCPError as exc:
                 return _tool_error(exc.error.message if hasattr(exc, "error") else str(exc))
             if task["status"] == "completed":
@@ -1328,16 +1361,21 @@ def _tasks_extension(host: Host, deliveries: "Deliveries", tool_error: type[Exce
     return Tasks()
 
 
+def _modern_versions() -> tuple[str, ...]:
+    """The protocol versions that have tasks: 2026-07-28 and later."""
+    try:
+        from mcp.types.version import MODERN_PROTOCOL_VERSIONS
+    except ImportError:  # pragma: no cover - an mcp before the registry
+        return ("2026-07-28",)
+    return tuple(MODERN_PROTOCOL_VERSIONS)
+
+
 def takes_tasks(ctx: Any) -> bool:
     """Whether this request may be answered with a task: the protocol is one that has
     tasks (2026-07-28 and later), and the client declared the extension on this request.
     The extension forbids answering with a task on what a client said when it connected,
     and a client on an older protocol could not read one."""
-    try:
-        from mcp.types.version import MODERN_PROTOCOL_VERSIONS as modern
-    except ImportError:  # pragma: no cover - an mcp before the registry
-        modern = ("2026-07-28",)
-    if getattr(ctx, "protocol_version", None) not in modern:
+    if getattr(ctx, "protocol_version", None) not in _modern_versions():
         return False
     caps = getattr(getattr(ctx, "session", None), "client_capabilities", None)
     return bool(caps and caps.extensions and TASKS_EXTENSION in caps.extensions)

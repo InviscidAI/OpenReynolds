@@ -376,6 +376,51 @@ def test_a_study_already_waiting_is_answered_without_a_task(world):
     assert answer["structuredContent"]["state"] == "waiting_for_input"
 
 
+def test_an_answer_given_at_once_is_not_kept(world):
+    """Kept answers are for task ids a client holds; one given in place of a task has
+    no id to ask about again, so nothing of it is stored."""
+    sid = call(world, "start_study", task="flow past a cylinder")["session_id"]
+    world.studies.ready.set()
+    assert until(world, sid, "waiting_for_input")["state"] == "waiting_for_input"
+    for _ in range(3):
+        assert wait_for(world, sid, caps=TASKS)["resultType"] == "complete"
+    assert not [k for k in world.host.kv._data if k.startswith("mcp-task-done:")]
+
+
+def test_a_look_that_fails_for_a_moment_reads_as_still_waiting(world, monkeypatch):
+    sid = call(world, "start_study", task="flow past a cylinder")["session_id"]
+    task_id = wait_for(world, sid, caps=TASKS)["taskId"]
+
+    def down(*args: Any, **kwargs: Any) -> Any:
+        raise ConnectionError("the store did not answer")
+
+    monkeypatch.setattr(core, "look_once", down)
+    looked = rpc(world, "tasks/get", {"taskId": task_id}, caps=TASKS)
+    assert looked["status"] == "working" and "still waiting" in looked["statusMessage"]
+
+
+def test_task_methods_are_not_served_on_an_older_protocol(world):
+    sid = call(world, "start_study", task="flow past a cylinder")["session_id"]
+    task_id = core.seal_task(world.host, sid, 0, time.time())
+    assert refused(lambda: rpc(world, "tasks/get", {"taskId": task_id},
+                               version="2025-11-25", caps=TASKS)).code == -32601
+
+
+def test_the_memory_store_forgets_what_has_expired():
+    clock = [0.0]
+    kv = core.MemoryKv(clock=lambda: clock[0])
+    kv.set("a", "1", ttl_s=10)
+    kv.set("b", "2")
+    assert kv.get("a") == "1"
+    clock[0] = 11
+    assert kv.get("a") is None and kv.get("b") == "2"
+    assert kv.set("a", "3", only_new=True), "an expired key is free again"
+    kv.set("c", "4", ttl_s=1)
+    clock[0] = 20
+    kv.set("d", "5")
+    assert "c" not in kv._data, "what expired goes when the store is written"
+
+
 def test_a_refusal_on_the_task_path_is_a_tool_error_the_model_reads(world):
     for arguments in ({}, {"after_seq": "abc"}):
         answer = wait_for(world, "no-such-session", caps=TASKS, arguments=arguments)
