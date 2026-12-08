@@ -75,7 +75,7 @@ SLOW_COMMAND_S = 10.0
 """Past this, how long a command took is worth saying."""
 
 JOB_WAIT_MAX_S = 1800
-"""Longest one `job_check` call will hold its answer. Waiting again is free.
+"""Longest one `job_check` call will hold its answer.
 
 Every answer is a model call, so the ceiling sets how often a solve that is going well
 wakes the model. At 300 s it was the wait asked for most on hosted studies, so a healthy

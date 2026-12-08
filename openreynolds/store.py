@@ -153,7 +153,7 @@ class Session:
     means by how long the study took. A session that crashed records nothing, so this
     is a floor rather than an estimate."""
     tokens: dict[str, int] = field(default_factory=dict)
-    """Tokens this study has sent, by class -- `input`, `cache_read`, `cache_write`,
+    """Tokens this study has sent, by class -- `input`, `cache_read`, `cache_write`, `cache_write_1h` (Claude's one-hour cache),
     `output` -- added up across sessions (`Loop.token_totals`, recorded at each
     session's close). Empty on a study whose sessions all predate the record."""
     capture_seq: int = 0

@@ -140,7 +140,7 @@ def test_anthropic_sends_its_own_blocks_back_untouched():
     sent = provider.client.messages.calls[0]
     assert sent["messages"][1]["content"] is messages[1]["content"]
     assert sent["thinking"]["type"] == "adaptive"
-    assert sent["system"][0]["cache_control"] == {"type": "ephemeral", "ttl": "1h"}
+    assert sent["system"][0]["cache_control"] == {"type": "ephemeral"}
     assert turn.provider == "anthropic" and turn.text == "ok"
     assert turn.context_tokens == 110
 
@@ -183,6 +183,76 @@ def test_anthropic_goes_lean_when_a_compatible_endpoint_refuses_the_extras():
     assert provider.lean is True
     second = provider.client.messages.calls[-1]
     assert "thinking" not in second and "cache_control" not in second["system"][0]
+
+
+def test_only_the_main_conversation_asks_claude_for_the_one_hour_cache():
+    """The main loop waits on solves for up to 30 minutes, so its cache is asked to last
+    an hour. A desk or reviewer answers in quick succession, so its writes stay at the
+    five-minute cache's price."""
+    from openreynolds.llm.anthropic_api import LONG_CACHE_TTL
+
+    cfg = SimpleNamespace(provider="anthropic", model="claude-opus-5-5", llm_api_key="k",
+                          llm_base_url="", fallback_models=())
+    main = llm.make_provider(cfg, long_cache=True)
+    desk = llm.make_provider(cfg)
+    assert main.cache_ttl == LONG_CACHE_TTL == "1h"
+    assert desk.cache_ttl is None
+
+    for provider, marker in ((main, {"type": "ephemeral", "ttl": "1h"}), (desk, {"type": "ephemeral"})):
+        provider.client = SimpleNamespace(messages=FakeMessages([message([text_block("ok")])]))
+        provider.stream(model="m", system="s", messages=[{"role": "user", "content": "hi"}],
+                        tools=[], effort="high", max_tokens=10, listener=Listener())
+        sent = provider.client.messages.calls[0]
+        assert sent["system"][0]["cache_control"] == marker
+        assert sent["cache_control"] == marker
+
+
+def test_an_endpoint_that_refuses_the_ttl_keeps_its_cache_and_thinking():
+    """A refusal that names `ttl` (Anthropic words it `system.0.cache_control.ttl`, which
+    also says "system") drops the TTL alone: not the system role, not thinking."""
+    class NoTtl(FakeMessages):
+        def stream(self, **kwargs):
+            if "ttl" in kwargs["system"][0].get("cache_control", {}):
+                self.calls.append(kwargs)
+                raise anthropic.BadRequestError(
+                    "system.0.cache_control.ttl: Extra inputs are not permitted",
+                    response=httpx.Response(400, request=_REQUEST),
+                    body=None,
+                )
+            return super().stream(**kwargs)
+
+    provider = AnthropicProvider("k", "https://vendor.example/anthropic")
+    provider.cache_ttl = "1h"
+    provider.client = SimpleNamespace(messages=NoTtl([message([text_block("fine")])]))
+    turn = provider.stream(
+        model="m", system="s", messages=[{"role": "user", "content": "hi"}], tools=[],
+        effort="high", max_tokens=10, listener=Listener(),
+    )
+    assert turn.text == "fine"
+    assert provider.cache_ttl is None and provider.lean is False
+    second = provider.client.messages.calls[-1]
+    assert second["system"][0]["cache_control"] == {"type": "ephemeral"}
+    assert second["thinking"]["type"] == "adaptive"
+
+
+def test_one_hour_cache_writes_are_their_own_class_and_priced_at_twice_input():
+    from openreynolds.llm.anthropic_api import _token_classes
+    from openreynolds.llm.presets import priced, prices
+
+    usage = SimpleNamespace(input_tokens=11, output_tokens=4, cache_read_input_tokens=0,
+                            cache_creation_input_tokens=5000,
+                            cache_creation=SimpleNamespace(ephemeral_5m_input_tokens=1000,
+                                                           ephemeral_1h_input_tokens=4000))
+    classes = _token_classes(usage)
+    assert classes["cache_write"] == 1000 and classes["cache_write_1h"] == 4000
+    assert "cache_write_1h" not in _token_classes(SimpleNamespace(
+        input_tokens=1, output_tokens=1, cache_read_input_tokens=0, cache_creation_input_tokens=7))
+    for model in ("claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-4-5"):
+        rates = prices(model)
+        assert rates["cache_write_1h"] == pytest.approx(2 * rates["input"])
+        assert rates["cache_write"] == pytest.approx(1.25 * rates["input"])
+    assert priced(classes, "claude-sonnet-5-5") == pytest.approx(
+        (11 * 2.00 + 4 * 10.00 + 1000 * 2.50 + 4000 * 4.00) / 1e6)
 
 
 def test_anthropic_reports_the_system_role_refusal_for_the_loop_to_fold():
@@ -1104,9 +1174,11 @@ def test_reynolds_maps_retired_ids_and_prices_what_it_serves():
         assert prices(model) is not None, model
         assert context_window_for(model), model
     assert prices("claude-opus-5-5") == {"input": 4.00, "output": 20.00,
-                                         "cache_read": 0.20, "cache_write": 8.00}
+                                         "cache_read": 0.20, "cache_write": 5.00,
+                                         "cache_write_1h": 8.00}
     assert prices("claude-sonnet-5-5") == {"input": 2.00, "output": 10.00,
-                                           "cache_read": 0.20, "cache_write": 4.00}
+                                           "cache_read": 0.20, "cache_write": 2.50,
+                                           "cache_write_1h": 4.00}
 
 
 # -- #197: a stream that drops partway, on the Messages and chat APIs ----------------

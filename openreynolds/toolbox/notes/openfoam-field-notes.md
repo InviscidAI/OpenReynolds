@@ -824,9 +824,11 @@ grep "^Time" log` -- and it is a trap twice over. A synchronous command is cappe
 (300 s), so a long sleep is cut off and reads back as an error rather than a wait; and
 even a short one burns the cap on doing nothing. The tool built for this is
 `job_check` with `wait_s`: it holds its answer until the job ends or the wait runs out,
-up to 300 s, and that wait is the harness's own -- it does not count against any command
-timeout, and it ends early the moment the user says something. Calling it again is free.
-So a wait is `job_check(job_id, wait_s=300)`, not `sleep` in a shell. The harness is
+up to 1800 s, and that wait is the harness's own -- it does not count against any command
+timeout, and it ends early the moment the user says something. Each answer is a model
+call, though, so on a solve that is going well the wait can grow: a minute, then double
+it at each check, up to 1800 s, and short again when the log changes. So a wait is
+`job_check(job_id, wait_s=...)`, not `sleep` in a shell. The harness is
 also watching every running job on its own and can show progress without being asked, so
 polling by hand mostly is not needed at all.
 

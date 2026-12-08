@@ -100,8 +100,12 @@ def make_provider(
     model: str | None = None,
     timeout: float | None = None,
     default_headers: dict[str, str] | None = None,
+    long_cache: bool = False,
 ) -> Provider:
     """The adapter for `cfg.provider`, pointed at `cfg.llm_base_url` with `cfg.llm_api_key`.
+
+    `long_cache` asks Claude for the one-hour prompt cache (`anthropic_api.LONG_CACHE_TTL`):
+    the main conversation's provider only, since it is the one that waits on solves.
 
     A preset without an explicit base URL supplies its own; a bare family without one
     means the vendor's default endpoint (Anthropic, OpenAI).
@@ -142,6 +146,10 @@ def make_provider(
         from .anthropic_api import AnthropicProvider
 
         provider = AnthropicProvider(api_key, base_url, seconds, default_headers)
+        if long_cache:
+            from .anthropic_api import LONG_CACHE_TTL
+
+            provider.cache_ttl = LONG_CACHE_TTL
     # A property of every provider built here -- the main loop's, the CAD desk's, the
     # reviewer's, the front desk's -- so no request path is left without it.
     provider.fallbacks = fallback_models(cfg, model)

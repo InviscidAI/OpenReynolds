@@ -15,10 +15,12 @@ All notable changes to this project are recorded here. The format follows
   unattended solve woke the model up to twelve times an hour. A held wait still ends
   when the job ends or a `kill_on` pattern matches, but a solve that goes wrong without
   ending is now seen up to 30 minutes later rather than 5.
-- **Claude requests ask for the one-hour prompt cache** (`ttl: "1h"`), so a wait of up
-  to 30 minutes, or a person taking more than five minutes to reply, reads the cached
-  thread instead of writing it again. One-hour cache writes cost 2x input rather than
-  1.25x, and the price table's Claude `cache_write` rates say so.
+- **The main conversation asks Claude for the one-hour prompt cache** (`ttl: "1h"`), so a
+  wait of up to 30 minutes, or a person taking more than five minutes to reply, reads the
+  cached thread instead of writing it again. The CAD desk, the mesher and the reviewers
+  keep the five-minute cache. One-hour writes cost 2x input rather than 1.25x; they are
+  their own token class, `cache_write_1h`, priced as such. An endpoint that refuses
+  `ttl` is asked again without it, and keeps its cache and thinking.
 
 ### Added
 

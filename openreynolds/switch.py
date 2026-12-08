@@ -264,7 +264,7 @@ def apply(loop: Any) -> bool:
     if rebuild:
         loop.provider = make_provider(
             cfg, timeout=cfg.llm_timeout_s,
-            default_headers=_study_headers(loop),
+            default_headers=_study_headers(loop), long_cache=True,
         )
         # Whether a mid-conversation system turn is accepted is a fact about an
         # endpoint, and this is a different one.

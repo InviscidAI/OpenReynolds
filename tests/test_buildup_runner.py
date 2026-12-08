@@ -277,8 +277,8 @@ def test_opus_and_sonnet_do_not_price_the_same_run_the_same(tmp_path):
     tokens = {"input": 30, "cache_read": 251_953, "cache_write": 89_915, "output": 38_936}
     opus = presets.spend(tokens, "claude-opus-5")
     sonnet = presets.spend(tokens, "claude-sonnet-5")
-    assert round(sonnet, 4) == 0.7995
-    assert round(opus, 4) == 1.9987
+    assert round(sonnet, 4) == 0.6646
+    assert round(opus, 4) == 1.6615
     assert round(opus / sonnet, 2) == 2.50
 
 

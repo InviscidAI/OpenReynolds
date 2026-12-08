@@ -198,7 +198,7 @@ class Turn:
     counts differently; this is the one number they agree to report."""
     tokens: dict[str, int] = field(default_factory=dict)
     """The same request split by what each class of token costs: `input`, `cache_read`,
-    `cache_write`, `output`.
+    `cache_write`, `output`, and `cache_write_1h` when Claude wrote to its one-hour cache.
 
     `context_tokens` sums them, which is the right number for "is a refresh due" and the
     wrong one for anything about money: on Opus a cache read and an output token differ

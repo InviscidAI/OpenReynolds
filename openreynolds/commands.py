@@ -658,7 +658,7 @@ def status_lines(
         read = totals.get("cache_read", 0)
         lines.append(
             f"sent so far: {billed:,} tokens - {read:,} read from cache "
-            f"({read / billed:.0%}), {totals.get('cache_write', 0):,} written to it, "
+            f"({read / billed:.0%}), {totals.get('cache_write', 0) + totals.get('cache_write_1h', 0):,} written to it, "
             f"{totals.get('output', 0):,} out"
         )
 
