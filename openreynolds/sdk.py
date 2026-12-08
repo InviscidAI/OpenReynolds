@@ -102,7 +102,7 @@ class Study:
         self.state = state
         return answer
 
-    def events(self, *, wait_s: float = core.SDK_WAIT_S) -> Iterator[dict[str, Any]]:
+    def events(self, *, wait_s: float = core.MAX_WAIT_S) -> Iterator[dict[str, Any]]:
         """Yield what is new as it happens, until the study hands the turn back.
 
         Each item is a `status` answer carrying only the transcript rows you have not
@@ -121,7 +121,7 @@ class Study:
                 # beat for it rather than spin through its whole close-down.
                 time.sleep(core.POLL_S)
 
-    def wait(self, *, wait_s: float = core.SDK_WAIT_S) -> dict[str, Any]:
+    def wait(self, *, wait_s: float = core.MAX_WAIT_S) -> dict[str, Any]:
         """Run `events` to its end and answer with the last of them: the common case,
         where a script wants the study's answer and not its narration."""
         answer = {}

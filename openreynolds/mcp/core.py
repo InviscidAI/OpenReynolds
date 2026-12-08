@@ -18,9 +18,14 @@ should read is either `McpError` or something `Host.explain` turns into words.
 from __future__ import annotations
 
 import asyncio
+import base64
 import contextlib
 import contextvars
+import datetime as dt
+import hashlib
+import hmac
 import json
+import os
 import logging
 import re
 import threading
@@ -37,18 +42,19 @@ MAX_UPLOAD_BYTES = 100 * 1024 * 1024
 """What one staged upload may be."""
 UPLOAD_URL_TTL_S = 3600
 DOWNLOAD_URL_TTL_S = 3600
-MAX_WAIT_S = 600
-"""The longest `study_status` holds a call open.
+MAX_WAIT_S = 50
+"""The longest `wait_for_study` holds a call open when the caller cannot take a task.
 
-It was 50 s, to stay under a 60 s idle timeout at the edge of the old hosting. The hosted
-load balancer now allows an hour, so the limit left is the caller's own patience for one
-tool call. That is 60 s by default in Claude Code over HTTP (measured; `MCP_TOOL_TIMEOUT` raises it)
-and in many other clients, so the description says 50 unless the client allows longer. A
-caller that does can watch a two-hour solve in a dozen calls rather than a hundred and
-forty. A call still returns the moment the study wants something."""
-SDK_WAIT_S = 50
-"""How long `sdk.Study.events` holds each read by default: a script iterating events
-wants the narration as it comes, not ten minutes of it at once."""
+Under the 60 s that most MCP clients allow one tool call (Claude Code's default over
+HTTP, measured), with room to answer. A caller that can take a task (`Tasks`) is not
+held at all: it is answered at once with a task that completes when the study wants it."""
+TASK_POLL_MS = 15_000
+"""How often a client is asked to look at a waiting task (`tasks/get`)."""
+TASK_TTL_S = 24 * 3600
+"""How long a task id may be asked about."""
+TASK_MAX_WAIT_S = 6 * 3600
+"""The longest a task waits on a study that keeps working: then it completes with the
+study as it is, and the caller waits again if it still wants to."""
 POLL_S = 2.0
 DELIVERY_WAIT_S = 20 * 60
 """How long a delivery is looked at every few seconds; after it, every `DELIVERY_SLOW_S`."""
@@ -729,8 +735,9 @@ def last_agent_message(items: list[dict[str, Any]]) -> str:
 
 
 NEXT = {
-    "starting": "The workspace is starting (usually under a minute). Call study_status again.",
-    "working": "Reynolds is working. Call study_status again; long solves can take many minutes.",
+    "starting": "The workspace is starting (usually under a minute). Call wait_for_study to wait for it.",
+    "working": "Reynolds is working. Call wait_for_study to wait until it needs you or ends; "
+               "long solves can take many minutes.",
     "waiting_for_approval": "Reynolds is asking before it spends compute. Answer with answer_approval.",
     "waiting_for_input": "Reynolds has finished its turn. Read its last message: answer a question it asked "
                          "with send_message, or call get_results, then end_study when you are done.",
@@ -778,18 +785,21 @@ DESCRIPTIONS: dict[str, str] = {
         "\"structured\" (asks to approve a plan first).\n"
         "solver: \"auto\" (default: Reynolds picks), \"openfoam\" (CPU) or \"felix\" (our GPU "
         "solver). Fixed for the study's life; ignored when continuing a study.\n"
-        "Then call study_status with the session_id."
+        "Then call wait_for_study with the session_id."
     ),
     "study_status": (
-        "What the study is doing now, and what has been said since after_seq.\n\n"
-        "Holds the call open for up to wait_seconds (max 600) and returns early when Reynolds "
-        "needs you (a question, an approval) or the session ends. Most MCP clients give up on "
-        "a tool call after 60 s, so use 50 unless your client is known to allow longer; if it "
-        "does, wait long while a mesh or solve runs (each call costs you a turn, and what was "
-        "said meanwhile comes with the answer). Pass the returned "
-        "next_after_seq back as after_seq to read only what is new. Each call also tells "
-        "Reynolds someone is still there, so keep polling while it works; a study left "
-        "unpolled for 30 minutes with nothing running ends itself."
+        "What the study is doing now, and what has been said since after_seq. Answers at once. "
+        "Pass the returned next_after_seq back as after_seq to read only what is new. To wait "
+        "while Reynolds works, call wait_for_study rather than calling this again and again."
+    ),
+    "wait_for_study": (
+        "Wait until Reynolds needs you (a question, an approval) or the session ends, then "
+        "answer as study_status does, with what was said since after_seq. A client that "
+        "supports MCP tasks gets it as a background task: no turns are spent while the study "
+        "works, however long that is. Otherwise the call is held up to 50 s and answers with "
+        "the state then; if that is still starting or working, call it again. Each call also "
+        "tells Reynolds someone is still there; a study nobody waits on for 30 minutes, with "
+        "nothing running, ends itself."
     ),
     "send_message": (
         "Say something to Reynolds in a running study: answer its question, add a requirement, "
@@ -913,8 +923,9 @@ def begin_study(host: Host, deliveries: "Deliveries", task: str, *,
     answer = {
         "session_id": session_id, "study_id": session.get("study_id") or study_id or None,
         "state": "starting", "model": session.get("model"),
-        "next": "Call study_status with this session_id. The study_id appears once the "
-                "study is named, within the first minute.",
+        "next": "Call wait_for_study with this session_id to wait for Reynolds' answer, or "
+                "study_status to look at once. The study_id appears once the study is named, "
+                "within the first minute.",
     }
     if session.get("sharing_notice"):
         # A host that shares traces says what it shares the first time, and this
@@ -1132,6 +1143,142 @@ def deliveries_for(host: Host) -> "Deliveries":
 # -- the tools -------------------------------------------------------------------------------
 
 
+# -- waiting as a task --------------------------------------------------------------------
+#
+# `wait_for_study` may be answered as an MCP task (the `io.modelcontextprotocol/tasks`
+# extension): the call returns at once with a task id, the client asks `tasks/get` every
+# `TASK_POLL_MS`, and the task completes when the study wants its caller. Nothing is kept
+# for it. The id is the task: the session, the cursor and when it began, sealed with the
+# host's key, so any process of a hosted server can answer for it and a restart loses
+# nothing. Whose session it is is checked again on every look, as for any tool.
+
+TASKS_EXTENSION = "io.modelcontextprotocol/tasks"
+_PROCESS_TASK_KEY = os.urandom(32)
+
+
+def _task_key(host: Host) -> bytes:
+    """The host's key for task ids (`Host.task_key`), or one for this process: enough
+    for a server that is one process, as `openreynolds mcp` is."""
+    return getattr(host, "task_key", None) or _PROCESS_TASK_KEY
+
+
+def _b64(data: bytes) -> str:
+    return base64.urlsafe_b64encode(data).rstrip(b"=").decode()
+
+
+def seal_task(host: Host, session_id: str, after_seq: int, began: float) -> str:
+    body = _b64(json.dumps({"s": session_id, "a": int(after_seq), "t": round(began, 3)},
+                           separators=(",", ":")).encode())
+    mac = _b64(hmac.new(_task_key(host), body.encode(), hashlib.sha256).digest()[:18])
+    return f"rt1.{body}.{mac}"
+
+
+def open_task(host: Host, task_id: str) -> tuple[str, int, float]:
+    """The session, cursor and start a task id names; McpError for one not sealed here."""
+    try:
+        tag, body, mac = str(task_id).split(".")
+        want = _b64(hmac.new(_task_key(host), body.encode(), hashlib.sha256).digest()[:18])
+        if tag != "rt1" or not hmac.compare_digest(mac, want):
+            raise ValueError
+        data = json.loads(base64.urlsafe_b64decode(body + "=" * (-len(body) % 4)))
+        return str(data["s"]), int(data["a"]), float(data["t"])
+    except (ValueError, KeyError, TypeError):
+        raise McpError("No such task.") from None
+
+
+def _iso(t: float) -> str:
+    return dt.datetime.fromtimestamp(t, dt.timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
+
+
+def task_state(host: Host, deliveries: "Deliveries", task_id: str,
+               now: Callable[[], float] = time.time) -> dict[str, Any]:
+    """One look at a waiting task, as `tasks/get` answers it: working while the study
+    works, completed with `study_status`'s answer once it wants its caller or ends."""
+    session_id, after_seq, began = open_task(host, task_id)
+    host.check(session_id)
+    host.heartbeat(session_id)
+    row, picture, state = look_once(host, deliveries, session_id)
+    at = now()
+    task: dict[str, Any] = {
+        "taskId": task_id, "createdAt": _iso(began), "lastUpdatedAt": _iso(at),
+        "ttlMs": TASK_TTL_S * 1000, "pollIntervalMs": TASK_POLL_MS,
+    }
+    if state in ("starting", "working") and at - began < TASK_MAX_WAIT_S:
+        doing = clip((picture or {}).get("narration") or (picture or {}).get("stage") or state, 200)
+        return {**task, "status": "working", "statusMessage": f"Reynolds is {state}: {doing}"}
+    answer = status_answer(host, session_id, row, picture, state, after_seq)
+    return {**task, "status": "completed", "statusMessage": f"The study is {state}.",
+            "result": {"content": [{"type": "text", "text": json.dumps(answer)}],
+                       "structuredContent": answer, "isError": False}}
+
+
+def _tasks_extension(host: Host, deliveries: "Deliveries", tool_error: type[Exception]) -> Any:
+    """The tasks extension: `wait_for_study` answered as a task for a client that says,
+    on that request, that it takes tasks; `tasks/get` and `tasks/cancel` for its ids."""
+    from pydantic import ConfigDict, Field
+
+    from mcp.server.extension import Extension, MethodBinding
+    from mcp.shared.exceptions import MCPError
+    from mcp.types import RequestParams
+
+    class TaskParams(RequestParams):
+        model_config = ConfigDict(populate_by_name=True, extra="allow")
+        task_id: str = Field(alias="taskId")
+
+    def refusal(exc: BaseException) -> MCPError:
+        words = str(exc) if isinstance(exc, (McpError, tool_error)) else host.explain(exc)
+        return MCPError(code=-32602, message=words or "No such task.")
+
+    async def look(task_id: str) -> dict[str, Any]:
+        try:
+            return await asyncio.to_thread(task_state, host, deliveries, task_id)
+        except MCPError:
+            raise
+        except Exception as exc:  # noqa: BLE001 - a refusal, in the host's words
+            if not isinstance(exc, (McpError, tool_error)) and host.explain(exc) is None:
+                raise
+            raise refusal(exc) from exc
+
+    class Tasks(Extension):
+        identifier = TASKS_EXTENSION
+
+        def methods(self) -> list[Any]:
+            async def get(ctx: Any, params: TaskParams) -> dict[str, Any]:  # noqa: ARG001
+                return {"resultType": "complete", **await look(params.task_id)}
+
+            async def cancel(ctx: Any, params: TaskParams) -> dict[str, Any]:  # noqa: ARG001
+                # Waiting holds nothing, so there is nothing to stop: the study goes on,
+                # and end_study is how a caller stops it.
+                await look(params.task_id)
+                return {"resultType": "complete"}
+
+            return [MethodBinding("tasks/get", TaskParams, get),
+                    MethodBinding("tasks/cancel", TaskParams, cancel)]
+
+        async def intercept_tool_call(self, params: Any, ctx: Any, call_next: Any) -> Any:
+            if params.name != "wait_for_study" or not _takes_tasks(params, ctx):
+                return await call_next(ctx)
+            args = params.arguments or {}
+            session_id = str(args.get("session_id") or "")
+            task_id = seal_task(host, session_id, int(args.get("after_seq") or 0), time.time())
+            task = await look(task_id)  # checks whose session it is, and may be done already
+            if task["status"] == "completed":
+                return task["result"]
+            return {"resultType": "task", **task}
+
+    return Tasks()
+
+
+def _takes_tasks(params: Any, ctx: Any) -> bool:
+    """Whether the client said, on this request or when it connected, that it takes tasks."""
+    meta = params.meta if isinstance(params.meta, dict) else {}
+    declared = ((meta.get("io.modelcontextprotocol/clientCapabilities") or {}).get("extensions") or {})
+    if TASKS_EXTENSION in declared:
+        return True
+    caps = getattr(getattr(ctx, "session", None), "client_capabilities", None)
+    return bool(caps and caps.extensions and TASKS_EXTENSION in caps.extensions)
+
+
 def build_server(host: Host, *, name: str = "reynolds", title: str = "Reynolds CFD") -> Any:
     """The MCP server: every tool, answered by `host`."""
     from mcp.server.mcpserver import MCPServer
@@ -1139,8 +1286,9 @@ def build_server(host: Host, *, name: str = "reynolds", title: str = "Reynolds C
 
     from .. import __version__
 
-    server = MCPServer(name=name, title=title, instructions=host.instructions, version=__version__)
     deliveries = deliveries_for(host)
+    server = MCPServer(name=name, title=title, instructions=host.instructions, version=__version__,
+                       extensions=[_tasks_extension(host, deliveries, ToolError)])
 
     def describe(tool: str) -> str:
         return description(host, tool)
@@ -1176,19 +1324,26 @@ def build_server(host: Host, *, name: str = "reynolds", title: str = "Reynolds C
             mode=mode, model=model, effort=effort, notes=notes, solver=solver))
 
     @server.tool(description=describe("study_status"))
-    async def study_status(session_id: str, after_seq: int = 0, wait_seconds: int = 30) -> dict[str, Any]:
-        wait = max(0, min(int(wait_seconds or 0), MAX_WAIT_S))
-        deadline = time.monotonic() + wait
-        # Whose session it is, before anything reaches it.
+    async def study_status(session_id: str, after_seq: int = 0) -> dict[str, Any]:
+        def run() -> dict[str, Any]:
+            host.check(session_id)  # whose session it is, before anything reaches it
+            host.heartbeat(session_id)
+            row, picture, state = look_once(host, deliveries, session_id)
+            return status_answer(host, session_id, row, picture, state, int(after_seq or 0))
+        return await call(run)
+
+    @server.tool(description=describe("wait_for_study"))
+    async def wait_for_study(session_id: str, after_seq: int = 0) -> dict[str, Any]:
+        # Reached only by a caller that cannot take a task (`_tasks_extension` answers
+        # the others): a bounded hold, as `study_status` used to be.
+        deadline = time.monotonic() + MAX_WAIT_S
         await call(lambda: host.check(session_id))
         await call(lambda: host.heartbeat(session_id))
-
         while True:
             row, picture, state = await call(lambda: look_once(host, deliveries, session_id))
             if state not in ("starting", "working") or time.monotonic() >= deadline:
                 break
             await asyncio.sleep(POLL_S)
-
         return await call(lambda: status_answer(host, session_id, row, picture, state,
                                                 int(after_seq or 0)))
 
@@ -1196,7 +1351,7 @@ def build_server(host: Host, *, name: str = "reynolds", title: str = "Reynolds C
     async def send_message(session_id: str, text: str, upload_ids: list[str] | None = None) -> dict[str, Any]:
         def run() -> dict[str, Any]:
             send_words(host, deliveries, session_id, text, upload_ids)
-            return {"sent": True, "next": "Call study_status to see the answer."}
+            return {"sent": True, "next": "Call wait_for_study to wait for the answer."}
         return await call(run)
 
     @server.tool(description=describe("answer_approval"))
@@ -1204,7 +1359,7 @@ def build_server(host: Host, *, name: str = "reynolds", title: str = "Reynolds C
         def run() -> dict[str, Any]:
             line = approval_line(decision, note)
             host.say(session_id, line)
-            return {"sent": line, "next": "Call study_status."}
+            return {"sent": line, "next": "Call wait_for_study."}
         return await call(run)
 
     @server.tool(description=describe("end_study"))

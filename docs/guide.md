@@ -705,20 +705,13 @@ pipx or npm.
 | --- | --- |
 | `upload_file` | Stage an input file (STL, STEP, a drawing, data) by its path on this machine. |
 | `start_study` | Start a study, or continue one by `study_id`: the task in words, the staged files, `depth` (`quick`, `full`, `learn` or `beginner`), `mode`, `model`, `effort`, `solver`. Returns a `session_id` at once. |
-| `study_status` | What the study is doing and what was said since `after_seq`; holds the call up to `wait_seconds` (at most 600 s) and returns as soon as Reynolds needs you or the session ends. The state is `starting`, `working`, `waiting_for_approval`, `waiting_for_input`, `ending`, `ended` or `error`. |
+| `study_status` | What the study is doing and what was said since `after_seq`, at once. The state is `starting`, `working`, `waiting_for_approval`, `waiting_for_input`, `ending`, `ended` or `error`. |
+| `wait_for_study` | Wait until Reynolds needs you or the session ends, then answer as `study_status` does. A client that supports MCP tasks gets it as a background task, so no turns are spent while a long solve runs; any other client is held up to 50 s and calls again while the study works. |
 | `send_message` | Say something to the running study: answer a question, change course, `/btw` a side question. |
 | `answer_approval` | Approve or decline what a `partial` or `structured` study asks before it runs. |
 | `end_study` | End the session: jobs and workspace stopped, files kept. |
 | `list_studies` / `get_results` | The studies on this machine; one study's final message, `results.json`, reports, pictures and file list. |
 | `download_url` | The local path of one of a study's files, copied out of a live workspace first. |
-
-A study can run for hours, and the caller polls `study_status` while it does. Claude Code
-gives up on a call to the hosted server (`https://app.tryreynolds.com/mcp`) after 60 s
-unless told otherwise, so keep `wait_seconds` at 50 or less there. To let it wait up to
-ten minutes and spend fewer turns on a long solve, raise the limit before starting
-Claude Code:
-
-    export MCP_TOOL_TIMEOUT=660000    # milliseconds; then tell it to use wait_seconds up to 600
 
 Each study runs inside the server process, as `openreynolds` runs it in a terminal: the
 same configuration, the same workspace, the same `studies/` directory under where the

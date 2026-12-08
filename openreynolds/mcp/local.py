@@ -60,7 +60,7 @@ INSTRUCTIONS = (
     "conditions, what you want to know -- and it sets up the case, meshes, solves and "
     "reports.\n\n"
     "Typical use: upload_file with the path of each input file, start_study with the task "
-    "and the upload ids, then call study_status until the state is waiting_for_input or "
+    "and the upload ids, then wait_for_study until the state is waiting_for_input or "
     "ended, then get_results, download_url for the local path of any file you want, and "
     "end_study. A study can take from minutes to hours; poll patiently, and answer "
     "questions with send_message. Studies run inside this server: if it stops, its "

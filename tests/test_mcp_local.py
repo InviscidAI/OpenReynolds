@@ -210,30 +210,130 @@ def test_a_study_runs_to_an_answer_and_ends(world):
     assert listed["live_sessions"] == []
 
 
-def test_a_long_wait_is_held_to_the_cap_and_no_longer(world, monkeypatch):
-    """`wait_seconds` past the cap is the cap: a caller asking for an hour gets
-    `MAX_WAIT_S`, and the study is still working when the call comes back."""
+def test_study_status_answers_at_once(world):
+    """A look, never a wait: `wait_for_study` is the waiting. An old caller still passing
+    `wait_seconds` is answered, at once."""
+    sid = call(world, "start_study", task="flow past a cylinder")["session_id"]
+    began = time.monotonic()
+    status = call(world, "study_status", session_id=sid, wait_seconds=600)
+    assert status["state"] == "starting"
+    assert time.monotonic() - began < 2
+    assert "wait_for_study" in status["next"]
+
+
+def test_a_plain_wait_is_held_to_the_cap_and_no_longer(world, monkeypatch):
+    """A caller that cannot take a task is held up to `MAX_WAIT_S`, and is told the study
+    is still working when the call comes back."""
     monkeypatch.setattr(core, "POLL_S", 0.05)
     monkeypatch.setattr(core, "MAX_WAIT_S", 0.5)
     sid = call(world, "start_study", task="flow past a cylinder")["session_id"]
     began = time.monotonic()
-    status = call(world, "study_status", session_id=sid, wait_seconds=3600)
+    status = call(world, "wait_for_study", session_id=sid)
     took = time.monotonic() - began
     assert status["state"] == "starting"
     assert 0.4 <= took < 3, took
 
 
-def test_a_long_wait_returns_the_moment_the_study_needs_the_caller(world, monkeypatch):
-    """A ten-minute hold is only cheap if it never delays an answer: the call comes back
-    as soon as the study turns to the caller, whatever was asked for."""
+def test_a_plain_wait_returns_the_moment_the_study_needs_the_caller(world, monkeypatch):
     monkeypatch.setattr(core, "POLL_S", 0.05)
-    assert core.MAX_WAIT_S >= 600
     sid = call(world, "start_study", task="flow past a cylinder")["session_id"]
     threading.Timer(0.3, world.studies.ready.set).start()
     began = time.monotonic()
-    status = call(world, "study_status", session_id=sid, wait_seconds=600)
+    status = call(world, "wait_for_study", session_id=sid)
     assert status["state"] == "waiting_for_input", status
     assert time.monotonic() - began < 10
+
+
+# -- waiting as a task -------------------------------------------------------------------
+
+def tasks(world: Any) -> Any:
+    return core._tasks_extension(world.host, core.deliveries_for(world.host), Exception)
+
+
+def wait_call(sid: str, declared: bool, after_seq: int = 0) -> Any:
+    from mcp.types import CallToolRequestParams
+    meta = {"io.modelcontextprotocol/clientCapabilities":
+            {"extensions": {core.TASKS_EXTENSION: {}} if declared else {}}}
+    return CallToolRequestParams.model_validate(
+        {"name": "wait_for_study", "arguments": {"session_id": sid, "after_seq": after_seq}, "_meta": meta})
+
+
+def get(ext: Any, task_id: str) -> dict[str, Any]:
+    method = {m.method: m for m in ext.methods()}["tasks/get"]
+    return asyncio.run(method.handler(None, method.params_type(taskId=task_id)))
+
+
+def test_a_client_that_takes_tasks_is_answered_with_one_and_it_completes_with_the_answer(world):
+    sid = call(world, "start_study", task="flow past a cylinder at Re=100")["session_id"]
+    ext = tasks(world)
+
+    async def never(ctx: Any) -> Any:
+        raise AssertionError("a task-taking caller must not reach the plain wait")
+
+    task = asyncio.run(ext.intercept_tool_call(wait_call(sid, True), None, never))
+    assert task["resultType"] == "task" and task["status"] == "working", task
+    assert task["pollIntervalMs"] == core.TASK_POLL_MS and task["ttlMs"] > 0
+    assert task["createdAt"].endswith("Z") and task["lastUpdatedAt"].endswith("Z")
+    assert len(task["taskId"]) <= 1024
+
+    looked = get(ext, task["taskId"])
+    assert looked["resultType"] == "complete" and looked["status"] == "working"
+
+    world.studies.ready.set()
+    deadline = time.monotonic() + 10
+    while looked["status"] == "working" and time.monotonic() < deadline:
+        time.sleep(0.05)
+        looked = get(ext, task["taskId"])
+    assert looked["status"] == "completed", looked
+    answer = looked["result"]["structuredContent"]
+    assert answer["state"] == "waiting_for_input"
+    assert answer["last_message"] == "done: flow past a cylinder at Re=100"
+    assert json.loads(looked["result"]["content"][0]["text"]) == answer
+
+
+def test_a_client_that_does_not_take_tasks_gets_the_plain_wait(world):
+    sid = call(world, "start_study", task="flow past a cylinder")["session_id"]
+    reached = []
+
+    async def plain(ctx: Any) -> Any:
+        reached.append(True)
+        return {"plain": True}
+
+    assert asyncio.run(tasks(world).intercept_tool_call(wait_call(sid, False), None, plain)) == {"plain": True}
+    assert reached
+
+
+def test_a_study_already_waiting_is_answered_without_a_task(world):
+    sid = call(world, "start_study", task="flow past a cylinder")["session_id"]
+    world.studies.ready.set()
+    assert until(world, sid, "waiting_for_input")["state"] == "waiting_for_input"
+    answer = asyncio.run(tasks(world).intercept_tool_call(wait_call(sid, True), None, None))
+    assert "resultType" not in answer and answer["structuredContent"]["state"] == "waiting_for_input"
+
+
+def test_a_task_id_is_sealed_and_names_a_session_the_caller_may_see(world):
+    from mcp.shared.exceptions import MCPError
+    sid = call(world, "start_study", task="flow past a cylinder")["session_id"]
+    ext = tasks(world)
+    task_id = core.seal_task(world.host, sid, 0, time.time())
+    assert get(ext, task_id)["status"] == "working"
+
+    tag, body, mac = task_id.split(".")
+    forged = core.seal_task(world.host, "someone-elses-session", 0, time.time()).split(".")[1]
+    for bad in (f"{tag}.{forged}.{mac}", f"{tag}.{body}.{mac[:-2]}xx", "nonsense"):
+        with pytest.raises(MCPError):
+            get(ext, bad)
+    unknown = core.seal_task(world.host, "no-such-session", 0, time.time())
+    with pytest.raises(MCPError):
+        get(ext, unknown)
+
+
+def test_a_task_on_a_study_that_never_stops_working_completes_at_its_limit(world, monkeypatch):
+    sid = call(world, "start_study", task="flow past a cylinder")["session_id"]
+    old = core.seal_task(world.host, sid, 0, time.time() - core.TASK_MAX_WAIT_S - 1)
+    looked = get(tasks(world), old)
+    assert looked["status"] == "completed"
+    assert looked["result"]["structuredContent"]["state"] == "starting"
 
 
 def test_a_second_message_and_the_cursor(world):
