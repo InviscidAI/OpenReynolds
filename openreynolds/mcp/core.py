@@ -42,8 +42,10 @@ MAX_WAIT_S = 600
 
 It was 50 s, to stay under a 60 s idle timeout at the edge of the old hosting. The hosted
 load balancer now allows an hour, so the limit left is the caller's own patience for one
-tool call: a long wait is what lets a model watch a two-hour solve in a dozen calls rather
-than a hundred and forty. A call still returns the moment the study wants something."""
+tool call. That is 60 s by default in Claude Code over HTTP (measured; `MCP_TOOL_TIMEOUT` raises it)
+and in many other clients, so the description says 50 unless the client allows longer. A
+caller that does can watch a two-hour solve in a dozen calls rather than a hundred and
+forty. A call still returns the moment the study wants something."""
 SDK_WAIT_S = 50
 """How long `sdk.Study.events` holds each read by default: a script iterating events
 wants the narration as it comes, not ten minutes of it at once."""
@@ -781,9 +783,10 @@ DESCRIPTIONS: dict[str, str] = {
     "study_status": (
         "What the study is doing now, and what has been said since after_seq.\n\n"
         "Holds the call open for up to wait_seconds (max 600) and returns early when Reynolds "
-        "needs you (a question, an approval) or the session ends. While a mesh or solve is "
-        "running and nothing needs you, wait long (300 or more): each call costs you a turn, "
-        "and what was said meanwhile comes with the answer. Pass the returned "
+        "needs you (a question, an approval) or the session ends. Most MCP clients give up on "
+        "a tool call after 60 s, so use 50 unless your client is known to allow longer; if it "
+        "does, wait long while a mesh or solve runs (each call costs you a turn, and what was "
+        "said meanwhile comes with the answer). Pass the returned "
         "next_after_seq back as after_seq to read only what is new. Each call also tells "
         "Reynolds someone is still there, so keep polling while it works; a study left "
         "unpolled for 30 minutes with nothing running ends itself."

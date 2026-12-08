@@ -712,6 +712,14 @@ pipx or npm.
 | `list_studies` / `get_results` | The studies on this machine; one study's final message, `results.json`, reports, pictures and file list. |
 | `download_url` | The local path of one of a study's files, copied out of a live workspace first. |
 
+A study can run for hours, and the caller polls `study_status` while it does. Claude Code
+gives up on a call to the hosted server (`https://app.tryreynolds.com/mcp`) after 60 s
+unless told otherwise, so keep `wait_seconds` at 50 or less there. To let it wait up to
+ten minutes and spend fewer turns on a long solve, raise the limit before starting
+Claude Code:
+
+    export MCP_TOOL_TIMEOUT=660000    # milliseconds; then tell it to use wait_seconds up to 600
+
 Each study runs inside the server process, as `openreynolds` runs it in a terminal: the
 same configuration, the same workspace, the same `studies/` directory under where the
 server was started (Claude Code starts it in your project). A study nobody has polled
