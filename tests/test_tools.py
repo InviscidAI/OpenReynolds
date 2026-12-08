@@ -1382,6 +1382,27 @@ def test_an_over_long_wait_is_clamped_and_says_so(ctx, monkeypatch):
     assert "ceiling" in out
 
 
+def test_a_healthy_job_is_waited_on_with_a_back_off_up_to_the_ceiling():
+    """Every answer of a held wait is a model call. At a 300 s ceiling a solve going
+    well woke the model up to twelve times an hour (InviscidAI/ui#179), so the ceiling
+    is the longest gap the prompt cache survives and the agent is told to double its
+    wait up to it. Both prompts quote the same ceiling the tool enforces."""
+    from openreynolds.prompt import FELIX_PROMPT, SYSTEM_PROMPT
+    from openreynolds.tools import FELIX_TOOLS, JOB_WAIT_MAX_S, TOOLS
+
+    assert JOB_WAIT_MAX_S == 1800
+    for offered in (TOOLS, FELIX_TOOLS):
+        spec = next(tool for tool in offered if tool["name"] == "job_check")
+        said = spec["description"]
+        assert "back off exponentially" in said and "double wait_s" in said
+        assert f"up to {JOB_WAIT_MAX_S}" in said
+        assert "Cheap to call repeatedly" not in said
+        assert f"up to {JOB_WAIT_MAX_S}" in spec["input_schema"]["properties"]["wait_s"]["description"]
+    for prompt in (SYSTEM_PROMPT, FELIX_PROMPT):
+        assert f"up to {JOB_WAIT_MAX_S} s" in prompt
+        assert "up to 300 s" not in prompt
+
+
 def test_no_wait_asked_means_no_waiting(ctx):
     import time as _time
 

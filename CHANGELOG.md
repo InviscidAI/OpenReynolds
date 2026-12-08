@@ -6,6 +6,14 @@ All notable changes to this project are recorded here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- **A solve that is going well wakes the model less often.** One `job_check` wait can
+  now hold for up to 30 minutes (was 5), and the tool tells the agent to back off
+  exponentially on a healthy job: about a minute first, then doubling at each check,
+  with a short wait again when the log shows a change. At the old ceiling a long
+  unattended solve woke the model up to twelve times an hour.
+
 ### Added
 
 - A job record keeps why the hosted service stopped the job's workspace on purpose

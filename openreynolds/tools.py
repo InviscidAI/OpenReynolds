@@ -74,8 +74,16 @@ from .store import Store, stop_code
 SLOW_COMMAND_S = 10.0
 """Past this, how long a command took is worth saying."""
 
-JOB_WAIT_MAX_S = 300
-"""Longest one `job_check` call will hold its answer. Waiting again is free."""
+JOB_WAIT_MAX_S = 1800
+"""Longest one `job_check` call will hold its answer. Waiting again is free.
+
+Every answer is a model call, so the ceiling sets how often a solve that is going well
+wakes the model. At 300 s it was the wait asked for most (231 of 612 `job_check` calls
+on hosted studies, 2026-11-16 to 12-08), so a healthy solve woke the model up to twelve
+times an hour (InviscidAI/ui#179). 1800 s is about the longest gap the default model's
+prompt cache was seen to survive: calls after a longer gap mostly wrote the cached
+context again, at several times the cost of one that read it. The tool description asks
+for an exponential back-off up to it, so a solve that changes is still looked at soon."""
 
 JOB_WAIT_POLL_S = 5.0
 """How often a waiting `job_check` looks at the job."""
@@ -475,11 +483,15 @@ TOOLS: list[dict[str, Any]] = [
         "name": "job_check",
         "description": (
             "Get a job's status together with whatever log has appeared since "
-            "log_offset. Cheap to call repeatedly. With wait_s it holds the answer "
-            "until the job ends or the wait runs out, ending early if the user says "
-            "something (their words then follow this result in the same message; "
-            "answer them and call again) - quieter than pacing with sleep in bash, "
-            "which counts against the bash time cap."
+            "log_offset. With wait_s it holds the answer until the job ends or the "
+            "wait runs out, ending early if the user says something (their words then "
+            "follow this result in the same message; answer them and call again) - "
+            "quieter than pacing with sleep in bash, which counts against the bash time "
+            "cap. Every answer is a model call, so back off exponentially while a job "
+            "is going well: a short first wait of about a minute, then double wait_s "
+            f"at each check that finds it healthy, up to {JOB_WAIT_MAX_S}. Drop back to "
+            "a short wait when something changes: a warning in the log, a residual "
+            "climbing, a step slowing down."
         ),
         "input_schema": {
             "type": "object",
