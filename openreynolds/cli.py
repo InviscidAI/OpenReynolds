@@ -14,7 +14,7 @@ import threading
 import time
 import webbrowser
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 import click
 from rich.markup import escape
@@ -50,7 +50,7 @@ from .loop import Loop, StartRefused, forwarded_note
 from . import video as video_mod
 from . import viewer
 from .desk import OFF as SIDE_OFF, SideChat, route as route_solver, routed_line, routed_notice
-from .mirror import LiveMirror, OutsideMirror, Skip, local_for, sync as mirror_sync
+from .mirror import Kept, LiveMirror, OutsideMirror, Skip, local_for, sync as mirror_sync
 from .progress import Tracker, felix_job_facts
 from .stopping import running_solvers, settle_after_shutdown, stop_everything
 from .store import Store, TornRecord, list_studies, new_study_id
@@ -2733,7 +2733,8 @@ def session(
     solver: str | None = None,
     route_on: str | None = None,
     sharing: bool | str | None = None,
-    mirror_kept: Any = None,
+    mirror_kept: Kept | None = None,
+    mirror_room: Callable[[], int] | None = None,
 ) -> str | None:
     """Run one study to its end.
 
@@ -2746,7 +2747,9 @@ def session(
     `mirror_kept` is an embedder's word on which workspace files it already keeps
     (`mirror.Kept`); the live mirror leaves those where they are. The hosted runner
     passes its studies bucket's, so a resumed study's meshes and fields are not copied
-    to its disk (ui#181).
+    to its disk (ui#181). `mirror_room` answers what that disk can still take; the
+    mirror copies no more than that in a cycle, so a check that cannot answer does
+    not become a full disk.
 
     `solver` is `auto`, `openfoam` or `felix` (`solvers.py`), as `--solver` gives it;
     None reads `OPENREYNOLDS_SOLVER`, and with neither the agent chooses (`auto`). A
@@ -3134,6 +3137,7 @@ def session(
     # A host that keeps the study's files itself (the hosted runner's studies bucket)
     # says which; the mirror leaves those on the workspace (mirror.Kept).
     live_mirror.kept = mirror_kept
+    live_mirror.room = mirror_room
     # Delivery rides on the mirror: every render that arrives is surfaced into one
     # flat folder and a directory of frames is assembled into a gif on this machine,
     # so the pictures reach the user without the agent ever running `fetch`. The same

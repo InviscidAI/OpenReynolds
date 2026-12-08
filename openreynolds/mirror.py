@@ -526,6 +526,7 @@ def sync(
     stopping: Callable[[], bool] | None = None,
     taken: dict[tuple[str, str], tuple[int, float]] | None = None,
     kept: "Kept | None" = None,
+    room_bytes: int | None = None,
 ) -> MirrorReport:
     """Copy down what has changed under the study's directory, and say what it did not.
 
@@ -558,10 +559,14 @@ def sync(
     `kept` answers whether a file, as the listing gives it, is already kept somewhere
     the caller trusts (the hosted runner's studies bucket); such a file counts as here
     and is not copied down. See `Kept`.
+
+    `room_bytes` is what the disk can still take, when the caller knows: the sync
+    copies no more than that, whatever `max_total_bytes` allows, and says the disk is
+    why. The hosted runner's disk is every session's on it (ui#134).
     """
     started = time.monotonic()
     report = _sync(browser, path, everything, live, background, max_file_bytes,
-                   max_total_bytes, refused, gate, stopping, taken, kept)
+                   max_total_bytes, refused, gate, stopping, taken, kept, room_bytes)
     report.seconds = time.monotonic() - started
     return report
 
@@ -579,6 +584,7 @@ def _sync(
     stopping: Callable[[], bool] | None = None,
     taken: dict[tuple[str, str], tuple[int, float]] | None = None,
     kept: "Kept | None" = None,
+    room_bytes: int | None = None,
 ) -> MirrorReport:
     store = browser.store
     if store is None:
@@ -642,7 +648,11 @@ def _sync(
         entries, root, report, everything, max_file_bytes, live=live, refused=refused,
         earlier_times=gate is not None, taken=taken, whole=whole, kept=kept,
     )
-    wanted, backfill = _within_budget(now, times, report, max_total_bytes)
+    if room_bytes is not None and room_bytes < max_total_bytes:
+        wanted, backfill = _within_budget(now, times, report, max(0, room_bytes),
+                                          over=f"past the {human(max(0, room_bytes))} this disk has room for")
+    else:
+        wanted, backfill = _within_budget(now, times, report, max_total_bytes)
     _pull(browser, wanted, backfill, report, refused=refused, gate=gate, taken=taken,
           whole=whole)
     return report
@@ -774,7 +784,13 @@ def _wanted(
             if held is not None:
                 blocked.add(held)
             continue
-        if _already_here(lands, entry) or _kept_elsewhere(kept, lands, entry):
+        if _kept_elsewhere(kept, lands, entry) and not _already_here(lands, entry):
+            # Not on this disk, so not counted against what earlier times may take
+            # here (`EARLIER_BYTES`), and not remembered as had whole (`taken`): it is
+            # asked about, and left where it is, every cycle.
+            report.unchanged += 1
+            continue
+        if _already_here(lands, entry):
             report.unchanged += 1
             if held is not None:
                 here_by_time[held] = here_by_time.get(held, 0) + entry.size
@@ -864,6 +880,7 @@ def _within_budget(
     times: list[tuple[tuple[str, str], list[Entry]]],
     report: MirrorReport,
     max_total_bytes: int,
+    over: str | None = None,
 ) -> tuple[list[Entry], list[tuple[tuple[str, str], list[Entry]]]]:
     """As much as fits, smallest first, and a live cycle's earlier times after that.
     Returns the files, and separately the earlier times that fit, each one's
@@ -882,7 +899,7 @@ def _within_budget(
     """
     budget = max_total_bytes
     wanted = []
-    over = f"past the {human(max_total_bytes)} budget for one sync"
+    over = over or f"past the {human(max_total_bytes)} budget for one sync"
     for entry in sorted(now, key=lambda item: (item.size, item.path)):
         if entry.size > budget:
             report.skipped.append(Skip(entry.path, over, entry.size, too_big=True))
@@ -1322,6 +1339,9 @@ class LiveMirror:
         """The earlier times this session has had whole on this disk (`sync`'s `taken`)."""
         self.kept: Kept | None = None
         """Files kept elsewhere, not copied down (`sync`'s `kept`). Set by the session."""
+        self.room: Callable[[], int] | None = None
+        """What this disk can still take, asked each cycle (`sync`'s `room_bytes`).
+        Set by a session whose disk is shared; None asks nothing."""
         self.gate = Gate()
         """Held by the session around each tool call. Cycles stand aside for it."""
         self._lock = threading.Lock()
@@ -1406,6 +1426,14 @@ class LiveMirror:
             # listing it is taking (see GATE_WAIT_S).
             self._cycle(background=True)
 
+    def _room(self) -> int | None:
+        if self.room is None:
+            return None
+        try:
+            return int(self.room())
+        except Exception:  # noqa: BLE001 - not knowing is not a reason to stop
+            return None
+
     def _cycle(self, *, background: bool = False) -> MirrorReport:
         progress = self.progress
         with self._lock:
@@ -1417,6 +1445,7 @@ class LiveMirror:
                     refused=self.refused,
                     taken=self.taken,
                     kept=self.kept,
+                    room_bytes=self._room(),
                     # Only an unattended cycle stands aside for tool calls. A sync
                     # somebody asked for -- the close-down one -- is the thing being
                     # waited on, and nothing is in flight to wait for.

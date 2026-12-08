@@ -290,6 +290,35 @@ def test_a_file_kept_elsewhere_is_not_copied_down_and_the_rest_is(backend, store
     assert not list(store.fetch_dir().rglob("points"))
 
 
+def test_a_cycle_copies_no_more_than_the_disk_has_room_for(backend, store):
+    """A disk shared by other sessions: when the kept check cannot answer, the copy
+    it falls back to still may not fill it."""
+    workspace(backend, (f"{HOME}/notes.md", 10), (f"{HOME}/case/constant/polyMesh/points", 900))
+    live = mirror.LiveMirror(browser_for(backend, store), interval_s=0)
+    live.room = lambda: 500
+    report = live.sync_now()
+    assert backend.fetched == [f"{HOME}/notes.md"]
+    assert any("room for" in skip.reason for skip in report.skipped)
+    live.room = lambda: (_ for _ in ()).throw(OSError("no disk answer"))
+    assert live.sync_now().pulled, "a room check that fails does not stop the mirror"
+
+
+def test_kept_earlier_times_do_not_spend_what_new_ones_may_take(backend, store, monkeypatch):
+    """A resumed study's earlier times are in the bucket. Counted as on this disk,
+    they spent the session's `EARLIER_BYTES` at once, and the times the solver
+    then wrote were never brought for the viewer."""
+    monkeypatch.setattr(mirror, "EARLIER_BYTES", 5000)
+    case = f"{HOME}/case"
+    workspace(backend, (f"{case}/system/controlDict", 1), (f"{case}/1/U", 3000), (f"{case}/2/U", 3000),
+              (f"{case}/3/U", 2000), (f"{case}/4/U", 2000), (f"{case}/5/U", 10))
+    live = mirror.LiveMirror(browser_for(backend, store), interval_s=0)
+    live.kept = lambda target, size, mtime: target.parent.name in ("1", "2")
+    for _ in range(3):
+        live._cycle(background=True)        # earlier times come on the clock's cycles
+    got = {path.rsplit("/", 2)[-2] for path in backend.fetched if "/U" in path}
+    assert {"3", "4", "5"} <= got and not got & {"1", "2"}, sorted(got)
+
+
 def test_a_kept_check_that_fails_copies_the_file_as_before(backend, store):
     workspace(backend, (f"{HOME}/notes.md", 1))
 
