@@ -345,7 +345,7 @@ class Recorder:
             "stop": getattr(response, "stop_reason", "") or "",
             "input_tokens": int(tokens.get("input", 0)), "output_tokens": int(tokens.get("output", 0)),
             "cache_read_tokens": int(tokens.get("cache_read", 0)),
-            "cache_write_tokens": int(tokens.get("cache_write", 0)),
+            "cache_write_tokens": int(tokens.get("cache_write", 0)) + int(tokens.get("cache_write_1h", 0)),
         })
         for block in getattr(response, "content", None) or []:
             if _block(block, "type") == "thinking":

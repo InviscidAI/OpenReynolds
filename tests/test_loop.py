@@ -191,8 +191,8 @@ def test_the_frozen_prompt_and_a_cache_breakpoint_are_sent(loop):
     loop.run()
 
     call = fake.calls[0]
-    assert call["system"][0]["cache_control"] == {"type": "ephemeral"}
-    assert call["cache_control"] == {"type": "ephemeral"}
+    assert call["system"][0]["cache_control"] == {"type": "ephemeral", "ttl": "1h"}
+    assert call["cache_control"] == {"type": "ephemeral", "ttl": "1h"}
     assert call["model"] == "claude-opus-5"
     assert [tool["name"] for tool in call["tools"]] == sorted(t["name"] for t in call["tools"])
 

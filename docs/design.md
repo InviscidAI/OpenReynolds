@@ -128,7 +128,7 @@ The session does not wait for the instance to be up. `hosted.reserve` settles wh
 | `write_file` | `(path, content)` | plain write under `/work` |
 | `read_file` | `(path, offset?, limit?)` | windowed reads so the model handles big files **its own way** — no mediation layer |
 | `job_start` | `(cmd, name?, kill_on?)` | detached long command → job_id; `kill_on` regexes are the model's opt-in compute-saver, nothing more |
-| `job_check` | `(job_id, log_offset?)` | status + incremental log tail in one call (cheap to use repeatedly) |
+| `job_check` | `(job_id, log_offset?, wait_s?)` | status + incremental log tail in one call; `wait_s` holds the answer until the job ends, up to 30 minutes |
 | `job_kill` | `(job_id)` | |
 | `fetch` | `(paths[])` | pull files to the local mirror `./studies/<id>/`, print local paths, register as platform artifacts |
 | `cad` | `(request, case?, geometry?, inputs[]?)` | a shape in words -- or a `.step`/`.iges` already on the workspace, plus any files to work from -- handed to the CAD desk (`cad/`), a second agent that builds, meshes and checks it on the same workspace, one python cell a step in a kernel there; the call holds until the desk is finished; offered when the desk is configured |

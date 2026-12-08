@@ -202,7 +202,8 @@ class Loop:
         # Without a timeout a stalled connection is indistinguishable from a model
         # thinking hard, and the session stops dead with nothing said. A failure is
         # recoverable -- it is reported and the thread survives -- silence is not.
-        self.provider = make_provider(cfg, timeout=cfg.llm_timeout_s, default_headers=headers)
+        self.provider = make_provider(cfg, timeout=cfg.llm_timeout_s, default_headers=headers,
+                                      long_cache=True)
         self.window = cfg.context_window or CONTEXT_WINDOW_TOKENS
         """How much thread this model can hold; a refresh is due at a fraction of it."""
         self.messages: list[dict[str, Any]] = []

@@ -653,12 +653,12 @@ def status_lines(
     totals = token_totals or {}
     billed = sum(totals.values())
     if billed:
-        # Cache reads at a tenth of input, cache writes at 1.25x: the split is the
+        # Cache reads at a tenth of input, cache writes at 1.25x to 2x: the split is the
         # difference between a study that costs $1 and the same study costing $7.50.
         read = totals.get("cache_read", 0)
         lines.append(
             f"sent so far: {billed:,} tokens - {read:,} read from cache "
-            f"({read / billed:.0%}), {totals.get('cache_write', 0):,} written to it, "
+            f"({read / billed:.0%}), {totals.get('cache_write', 0) + totals.get('cache_write_1h', 0):,} written to it, "
             f"{totals.get('output', 0):,} out"
         )
 

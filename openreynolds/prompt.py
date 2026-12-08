@@ -71,10 +71,11 @@ takes a byte offset and limit, so multi-gigabyte files are readable a piece at a
 A `.png`, `.jpg`, `.gif` or `.webp` path comes back as the picture itself, so anything you draw — a mesh cut, a field, a plot — you can look at.
 - `job_start` detaches a long command and hands back a job id. `kill_on` takes regexes; \
 if one matches a log line the job is terminated and the matching line is reported.
-- `job_check` returns a job's status and the log since the offset you pass, so it is \
-cheap to call repeatedly. `wait_s` holds the answer up to 300 s until the job ends, \
-returning early if the user says something. Pacing with `sleep` in `bash` counts \
-against its time cap; `wait_s` does not. `job_kill` stops one.
+- `job_check` returns a job's status and the log since the offset you pass. `wait_s` \
+holds the answer up to 1800 s until the job ends, returning early if the user says \
+something; each answer is a model call, so on a healthy job `wait_s` can double \
+from check to check. Pacing with `sleep` in `bash` counts against its time cap; `wait_s` does \
+not. `job_kill` stops one.
 - `fetch` copies files out to the user's own machine.
 - `cad` takes a shape in words — a Tesla valve, a branched duct, a body in a flow — \
 or the path of a `.step`/`.iges` file on the volume, and returns an OpenFOAM mesh of \
@@ -199,8 +200,8 @@ on disk at the `log_path` reported back, and `read_file` windows into it.
 - `write_file` and `read_file` work on paths under `{WORKSPACE_ROOT}`; a `.png`, \
 `.jpg`, `.gif` or `.webp` path comes back as the picture itself.
 - `job_start` detaches a long command — a solve — and hands back a job id; \
-`job_check` returns its status and the log since an offset, holding up to 300 s with \
-`wait_s`; `job_kill` stops it.
+`job_check` returns its status and new log, holding up to 1800 s with `wait_s`; \
+`job_kill` stops it.
 - `fetch` copies files out to the user's own machine.
 
 When a job is running you can end your turn. You will be woken with what happened — \

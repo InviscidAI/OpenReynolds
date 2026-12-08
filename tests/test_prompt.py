@@ -145,7 +145,7 @@ def test_the_prompt_says_a_study_has_a_directory_of_its_own():
 
 # -- Felix mode (docs/felix-mode-acceptance.md, A2) ------------------------------
 
-OPENFOAM_PROMPT_SHA256 = "af9b71bfa094e23ebef344dbf29d657b3d82ca751e8db10ce7d7c0b840d1f6e0"
+OPENFOAM_PROMPT_SHA256 = "d2cf06ebd4b51b96d0ee8ddcb8981d84f45c50635975ab9496dfa7ca8ec8ca82"
 """The OpenFOAM prompt, pinned. It is the cache prefix of every OpenFOAM study, so it
 moves only on purpose: not for a second solver (Felix mode left it byte-identical),
 when the "searchable" claim with no search tool behind it came out (#27), and last

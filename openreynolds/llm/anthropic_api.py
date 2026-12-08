@@ -77,6 +77,22 @@ def _quiet(model: str, max_tokens: int) -> dict[str, Any]:
     return extras
 
 
+
+LONG_CACHE_TTL = "1h"
+"""The prompt cache the main conversation asks for: an hour, not the default five minutes.
+
+A held `job_check` waits up to `tools.JOB_WAIT_MAX_S` (30 minutes) between answers, and
+a person often takes longer than five minutes to reply. Past a five-minute cache, each
+of those calls writes the whole thread to the cache again, at 1.25x input; within an
+hour's cache it reads it at a tenth. An hour's write costs 2x input instead of 1.25x,
+and only the new part of each turn is written, so the longer cache is the cheaper one
+for a conversation that waits. Only the main loop asks for it (`make_provider(...,
+long_cache=True)`): the CAD desk, the mesher and the reviewers answer in quick
+succession and never wait, so for them it would only make every write dearer.
+Anthropic and Bedrock take `ttl`; an endpoint that refuses it is asked again without
+it, and keeps the five-minute cache, before anything else is given up."""
+
+
 class AnthropicProvider(Provider):
     name = "anthropic"
 
@@ -95,13 +111,23 @@ class AnthropicProvider(Provider):
         )
         self.lean = False
         """Whether the endpoint has refused the Claude-only request fields."""
+        self.cache_ttl: str | None = None
+        """`LONG_CACHE_TTL` for the main conversation, else None: the default
+        five-minute cache. Cleared when an endpoint refuses `ttl`."""
+
+    def _cache_control(self) -> dict[str, str]:
+        """A fresh cache marker for one request, with this provider's TTL if it has one."""
+        marker = {"type": "ephemeral"}
+        if self.cache_ttl:
+            marker["ttl"] = self.cache_ttl
+        return marker
 
     # -- rendering -------------------------------------------------------------
 
     def _system(self, text: str) -> list[dict[str, Any]]:
         block: dict[str, Any] = {"type": "text", "text": text}
         if not self.lean:
-            block["cache_control"] = {"type": "ephemeral"}
+            block["cache_control"] = self._cache_control()
         return [block]
 
     def render(self, messages: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -159,9 +185,12 @@ class AnthropicProvider(Provider):
         max_tokens: int,
         listener: Listener,
     ) -> Turn:
-        """One model, asked once -- twice when the first try is what teaches `lean`,
-        and again when the connection drops mid-stream (`stream_with_retries`)."""
-        for attempt in (1, 2):
+        """One model, asked once -- again when the endpoint refuses the cache's `ttl`,
+        again when the first try is what teaches `lean`, and again when the connection
+        drops mid-stream (`stream_with_retries`)."""
+        attempt = 0
+        while attempt < 2:
+            attempt += 1
             kwargs: dict[str, Any] = dict(
                 model=model,
                 max_tokens=max_tokens,
@@ -176,7 +205,7 @@ class AnthropicProvider(Provider):
                     # thinking blocks would stream empty and the UI would show a pause.
                     thinking={"type": "adaptive", "display": "summarized"},
                     output_config={"effort": effort or "high"},
-                    cache_control={"type": "ephemeral"},
+                    cache_control=self._cache_control(),
                 )
             elif always:
                 # Lean drops what a compatible endpoint refused, but on a model that
@@ -189,6 +218,12 @@ class AnthropicProvider(Provider):
                     lambda heard, sent=kwargs: self._stream_once(sent, heard), listener)
             except anthropic.BadRequestError as exc:
                 text = _message(exc)
+                if self.cache_ttl and not self.lean and "ttl" in text.lower():
+                    # The cache's lifetime, not the system role or the other extras:
+                    # keep the five-minute cache and everything else, and ask again.
+                    self.cache_ttl = None
+                    attempt -= 1
+                    continue
                 if "system" in text.lower() or self.lean or attempt == 2:
                     raise BadRequest(text) from exc
                 # Not the system role, and the extras were on: this endpoint does
@@ -320,11 +355,20 @@ def _token_classes(usage: Any) -> dict[str, int]:
     that one number hid the only thing worth watching."""
     if usage is None:
         return {}
+    written = int(getattr(usage, "cache_creation_input_tokens", 0) or 0)
+    split = getattr(usage, "cache_creation", None)
+    hour = getattr(split, "ephemeral_1h_input_tokens", None) if split is not None else None
+    if hour is None and isinstance(split, dict):
+        hour = split.get("ephemeral_1h_input_tokens")
+    # One-hour writes are their own class (`cache_write_1h`), priced at 2x input; the
+    # rest of the write is the five-minute cache's, at 1.25x.
+    hour = min(int(hour or 0), written)
     return {
         "input": int(getattr(usage, "input_tokens", 0) or 0),
         "cache_read": int(getattr(usage, "cache_read_input_tokens", 0) or 0),
-        "cache_write": int(getattr(usage, "cache_creation_input_tokens", 0) or 0),
+        "cache_write": written - hour,
         "output": int(getattr(usage, "output_tokens", 0) or 0),
+        **({"cache_write_1h": hour} if hour else {}),
     }
 
 

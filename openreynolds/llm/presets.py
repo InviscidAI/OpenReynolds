@@ -22,19 +22,25 @@ turn."""
 
 
 PRICE_PER_MTOK: dict[str, dict[str, float]] = {
-    # Anthropic first-party API rates, per million tokens. Cache reads are 0.1x input
-    # and cache writes 1.25x, so those are derived rather than typed twice.
-    "claude-opus-5": {"input": 5.00, "output": 25.00, "cache_read": 0.50, "cache_write": 6.25},
-    "claude-sonnet-5": {"input": 2.00, "output": 10.00, "cache_read": 0.20, "cache_write": 2.50},
-    "claude-haiku-4-5": {"input": 1.00, "output": 5.00, "cache_read": 0.10, "cache_write": 1.25},
+    # Anthropic first-party API rates, per million tokens. Cache reads are 0.1x input,
+    # five-minute cache writes 1.25x and one-hour ones (`cache_write_1h`, which the main
+    # conversation asks for: `anthropic_api.LONG_CACHE_TTL`) 2x.
+    "claude-opus-5": {"input": 5.00, "output": 25.00, "cache_read": 0.50, "cache_write": 6.25,
+                      "cache_write_1h": 10.00},
+    "claude-sonnet-5": {"input": 2.00, "output": 10.00, "cache_read": 0.20, "cache_write": 2.50,
+                        "cache_write_1h": 4.00},
+    "claude-haiku-4-5": {"input": 1.00, "output": 5.00, "cache_read": 0.10, "cache_write": 1.25,
+                         "cache_write_1h": 2.00},
     # The 5.5 generation, Anthropic's list (claude-api reference, 2026-09-25). Opus 5.5
     # is cheaper than Opus 5 and its cache read is 0.05x input, not the usual 0.1x, so
     # it is typed rather than derived. These two are what `reynolds` serves for Claude;
     # the service relays them to Amazon Bedrock, which bills Claude at partner prices
     # that may differ from these, and the service meters at its own rates besides --
     # so this is what a run costs at Anthropic's list, not what the ledger says.
-    "claude-opus-5-5": {"input": 4.00, "output": 20.00, "cache_read": 0.20, "cache_write": 5.00},
-    "claude-sonnet-5-5": {"input": 2.00, "output": 10.00, "cache_read": 0.20, "cache_write": 2.50},
+    "claude-opus-5-5": {"input": 4.00, "output": 20.00, "cache_read": 0.20, "cache_write": 5.00,
+                        "cache_write_1h": 8.00},
+    "claude-sonnet-5-5": {"input": 2.00, "output": 10.00, "cache_read": 0.20, "cache_write": 2.50,
+                          "cache_write_1h": 4.00},
     # Aster's rates, read off its own `/v1/models` (which reports them per model) rather
     # than off the marketing page, whose gpt-oss figure disagreed with the API's. Chat
     # Completions never bills a cache *write* -- `openai_api._token_classes` always
