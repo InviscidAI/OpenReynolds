@@ -308,7 +308,8 @@ def test_a_study_already_waiting_is_answered_without_a_task(world):
     world.studies.ready.set()
     assert until(world, sid, "waiting_for_input")["state"] == "waiting_for_input"
     answer = asyncio.run(tasks(world).intercept_tool_call(wait_call(sid, True), None, None))
-    assert "resultType" not in answer and answer["structuredContent"]["state"] == "waiting_for_input"
+    assert answer["resultType"] == "complete", "a CallToolResult, not a task"
+    assert answer["structuredContent"]["state"] == "waiting_for_input"
 
 
 def test_a_task_id_is_sealed_and_names_a_session_the_caller_may_see(world):

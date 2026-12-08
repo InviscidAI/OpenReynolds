@@ -1208,7 +1208,11 @@ def task_state(host: Host, deliveries: "Deliveries", task_id: str,
         return {**task, "status": "working", "statusMessage": f"Reynolds is {state}: {doing}"}
     answer = status_answer(host, session_id, row, picture, state, after_seq)
     return {**task, "status": "completed", "statusMessage": f"The study is {state}.",
-            "result": {"content": [{"type": "text", "text": json.dumps(answer)}],
+            # A CallToolResult as protocol 2026-07-28 has it, the only one a task is made
+            # on: `resultType` is required there, whether it is returned in place of the
+            # task or carried in `tasks/get`.
+            "result": {"resultType": "complete",
+                       "content": [{"type": "text", "text": json.dumps(answer)}],
                        "structuredContent": answer, "isError": False}}
 
 
