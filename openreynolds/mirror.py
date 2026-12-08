@@ -1340,8 +1340,10 @@ class LiveMirror:
         self.kept: Kept | None = None
         """Files kept elsewhere, not copied down (`sync`'s `kept`). Set by the session."""
         self.room: Callable[[], int] | None = None
-        """What this disk can still take, asked each cycle (`sync`'s `room_bytes`).
-        Set by a session whose disk is shared; None asks nothing."""
+        """What this disk can still take, asked at the start of each cycle (`sync`'s
+        `room_bytes`). Set by a session whose disk is shared; None asks nothing. If it
+        has a `release()`, that is called when the cycle ends, so a host that set the
+        room aside for this cycle can give it back."""
         self.gate = Gate()
         """Held by the session around each tool call. Cycles stand aside for it."""
         self._lock = threading.Lock()
@@ -1434,6 +1436,14 @@ class LiveMirror:
         except Exception:  # noqa: BLE001 - not knowing is not a reason to stop
             return None
 
+    def _release_room(self) -> None:
+        release = getattr(self.room, "release", None)
+        if release is not None:
+            try:
+                release()
+            except Exception:  # noqa: BLE001
+                pass
+
     def _cycle(self, *, background: bool = False) -> MirrorReport:
         progress = self.progress
         with self._lock:
@@ -1456,6 +1466,8 @@ class LiveMirror:
                 report = MirrorReport(
                     local_dir=Path.cwd(), warnings=[f"could not mirror: {exc}"]
                 )
+            finally:
+                self._release_room()      # what it copied now shows on the disk itself
             if progress is not None:
                 progress.sync_end(report)
             if trace.on:

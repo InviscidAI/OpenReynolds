@@ -302,6 +302,19 @@ def test_a_cycle_copies_no_more_than_the_disk_has_room_for(backend, store):
     live.room = lambda: (_ for _ in ()).throw(OSError("no disk answer"))
     assert live.sync_now().pulled, "a room check that fails does not stop the mirror"
 
+    class Granted:
+        released = 0
+
+        def __call__(self):
+            return 10_000
+
+        def release(self):
+            Granted.released += 1
+
+    live.room = Granted()
+    live.sync_now()
+    assert Granted.released == 1, "the room set aside for a cycle is given back when it ends"
+
 
 def test_kept_earlier_times_do_not_spend_what_new_ones_may_take(backend, store, monkeypatch):
     """A resumed study's earlier times are in the bucket. Counted as on this disk,
