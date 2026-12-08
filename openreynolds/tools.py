@@ -78,12 +78,15 @@ JOB_WAIT_MAX_S = 1800
 """Longest one `job_check` call will hold its answer. Waiting again is free.
 
 Every answer is a model call, so the ceiling sets how often a solve that is going well
-wakes the model. At 300 s it was the wait asked for most (231 of 612 `job_check` calls
-on hosted studies, 2026-11-16 to 12-08), so a healthy solve woke the model up to twelve
-times an hour (InviscidAI/ui#179). 1800 s is about the longest gap the default model's
-prompt cache was seen to survive: calls after a longer gap mostly wrote the cached
-context again, at several times the cost of one that read it. The tool description asks
-for an exponential back-off up to it, so a solve that changes is still looked at soon."""
+wakes the model. At 300 s it was the wait asked for most on hosted studies, so a healthy
+solve woke the model up to twelve times an hour (InviscidAI/ui#179). 1800 s is about
+the longest gap the default hosted model's prompt cache was seen to survive; past it,
+a call mostly writes the cached context again, at several times the cost of reading it.
+The tool description asks for an exponential back-off up to it.
+
+The cost of the trade: the wait ends when the job ends, a `kill_on` pattern matches,
+the disk fills or the person writes, and not when the log merely looks worse. A solve
+that goes wrong without ending is seen at the next answer, up to this long after."""
 
 JOB_WAIT_POLL_S = 5.0
 """How often a waiting `job_check` looks at the job."""
@@ -491,7 +494,8 @@ TOOLS: list[dict[str, Any]] = [
             "is going well: a short first wait of about a minute, then double wait_s "
             f"at each check that finds it healthy, up to {JOB_WAIT_MAX_S}. Drop back to "
             "a short wait when something changes: a warning in the log, a residual "
-            "climbing, a step slowing down."
+            "climbing, a step slowing down. A held wait does not read the log; a "
+            "failure you can name in advance is caught at once by job_start's kill_on."
         ),
         "input_schema": {
             "type": "object",

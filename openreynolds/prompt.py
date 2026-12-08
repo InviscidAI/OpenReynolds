@@ -73,8 +73,8 @@ A `.png`, `.jpg`, `.gif` or `.webp` path comes back as the picture itself, so an
 if one matches a log line the job is terminated and the matching line is reported.
 - `job_check` returns a job's status and the log since the offset you pass. `wait_s` \
 holds the answer up to 1800 s until the job ends, returning early if the user says \
-something; each answer is a model call, so a healthy job's wait is doubled from check \
-to check. Pacing with `sleep` in `bash` counts against its time cap; `wait_s` does \
+something; each answer is a model call, so on a healthy job `wait_s` can double \
+from check to check. Pacing with `sleep` in `bash` counts against its time cap; `wait_s` does \
 not. `job_kill` stops one.
 - `fetch` copies files out to the user's own machine.
 - `cad` takes a shape in words — a Tesla valve, a branched duct, a body in a flow — \

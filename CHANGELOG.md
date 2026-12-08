@@ -12,7 +12,13 @@ All notable changes to this project are recorded here. The format follows
   now hold for up to 30 minutes (was 5), and the tool tells the agent to back off
   exponentially on a healthy job: about a minute first, then doubling at each check,
   with a short wait again when the log shows a change. At the old ceiling a long
-  unattended solve woke the model up to twelve times an hour.
+  unattended solve woke the model up to twelve times an hour. A held wait still ends
+  when the job ends or a `kill_on` pattern matches, but a solve that goes wrong without
+  ending is now seen up to 30 minutes later rather than 5.
+- **Claude requests ask for the one-hour prompt cache** (`ttl: "1h"`), so a wait of up
+  to 30 minutes, or a person taking more than five minutes to reply, reads the cached
+  thread instead of writing it again. One-hour cache writes cost 2x input rather than
+  1.25x, and the price table's Claude `cache_write` rates say so.
 
 ### Added
 

@@ -140,7 +140,7 @@ def test_anthropic_sends_its_own_blocks_back_untouched():
     sent = provider.client.messages.calls[0]
     assert sent["messages"][1]["content"] is messages[1]["content"]
     assert sent["thinking"]["type"] == "adaptive"
-    assert sent["system"][0]["cache_control"] == {"type": "ephemeral"}
+    assert sent["system"][0]["cache_control"] == {"type": "ephemeral", "ttl": "1h"}
     assert turn.provider == "anthropic" and turn.text == "ok"
     assert turn.context_tokens == 110
 
@@ -1104,9 +1104,9 @@ def test_reynolds_maps_retired_ids_and_prices_what_it_serves():
         assert prices(model) is not None, model
         assert context_window_for(model), model
     assert prices("claude-opus-5-5") == {"input": 4.00, "output": 20.00,
-                                         "cache_read": 0.20, "cache_write": 5.00}
+                                         "cache_read": 0.20, "cache_write": 8.00}
     assert prices("claude-sonnet-5-5") == {"input": 2.00, "output": 10.00,
-                                           "cache_read": 0.20, "cache_write": 2.50}
+                                           "cache_read": 0.20, "cache_write": 4.00}
 
 
 # -- #197: a stream that drops partway, on the Messages and chat APIs ----------------

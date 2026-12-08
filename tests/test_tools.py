@@ -1390,7 +1390,6 @@ def test_a_healthy_job_is_waited_on_with_a_back_off_up_to_the_ceiling():
     from openreynolds.prompt import FELIX_PROMPT, SYSTEM_PROMPT
     from openreynolds.tools import FELIX_TOOLS, JOB_WAIT_MAX_S, TOOLS
 
-    assert JOB_WAIT_MAX_S == 1800
     for offered in (TOOLS, FELIX_TOOLS):
         spec = next(tool for tool in offered if tool["name"] == "job_check")
         said = spec["description"]
@@ -1400,7 +1399,41 @@ def test_a_healthy_job_is_waited_on_with_a_back_off_up_to_the_ceiling():
         assert f"up to {JOB_WAIT_MAX_S}" in spec["input_schema"]["properties"]["wait_s"]["description"]
     for prompt in (SYSTEM_PROMPT, FELIX_PROMPT):
         assert f"up to {JOB_WAIT_MAX_S} s" in prompt
-        assert "up to 300 s" not in prompt
+
+
+def test_a_wait_at_the_ceiling_ends_when_the_job_does(ctx, monkeypatch):
+    """The longer ceiling is only safe because a held wait answers as soon as the job
+    ends: asked for the whole ceiling, it comes back within a few looks of the exit."""
+    import time as _time
+
+    from openreynolds import tools as tools_mod
+    from openreynolds.backend.base import JobStatus
+    from openreynolds.tools import JOB_WAIT_MAX_S
+    from openreynolds.tools import dispatch as _dispatch
+
+    monkeypatch.setattr(tools_mod, "JOB_WAIT_POLL_S", 0.01)
+    job_id = ctx.backend.job_start("simpleFoam", name="solve")
+    ctx.store.record_job(job_id, cmd="simpleFoam", name="solve")
+    looks = {"n": 0}
+    real = ctx.backend.job_status
+
+    def failing(jid):
+        looks["n"] += 1
+        if looks["n"] >= 3:
+            ctx.backend.jobs[jid] = JobStatus(
+                job_id=jid, name="solve", status="exited", exit_code=1,
+                end_reason="killed", log_size=0,
+            )
+        return real(jid)
+
+    ctx.backend.job_status = failing
+    began = _time.monotonic()
+
+    out, is_error = _dispatch(ctx, "job_check", {"job_id": job_id, "wait_s": JOB_WAIT_MAX_S})
+
+    assert not is_error
+    assert "exited" in out and "ceiling" not in out
+    assert _time.monotonic() - began < 5
 
 
 def test_no_wait_asked_means_no_waiting(ctx):

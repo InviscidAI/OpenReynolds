@@ -77,6 +77,18 @@ def _quiet(model: str, max_tokens: int) -> dict[str, Any]:
     return extras
 
 
+
+CACHE_CONTROL: dict[str, str] = {"type": "ephemeral", "ttl": "1h"}
+"""The prompt cache asked for: an hour, not the default five minutes.
+
+A held `job_check` waits up to `tools.JOB_WAIT_MAX_S` (30 minutes) between answers, and
+a person often takes longer than five minutes to reply. Past a five-minute cache, each
+of those calls writes the whole thread to the cache again, at 1.25x input; within an
+hour's cache it reads it at a tenth. An hour's write costs 2x input instead of 1.25x,
+and only the new part of each turn is written, so the longer cache is the cheaper one
+for a study that waits. Anthropic and Bedrock both take `ttl`; an endpoint that refuses
+it goes lean, as for the other Claude-only fields."""
+
 class AnthropicProvider(Provider):
     name = "anthropic"
 
@@ -101,7 +113,7 @@ class AnthropicProvider(Provider):
     def _system(self, text: str) -> list[dict[str, Any]]:
         block: dict[str, Any] = {"type": "text", "text": text}
         if not self.lean:
-            block["cache_control"] = {"type": "ephemeral"}
+            block["cache_control"] = CACHE_CONTROL
         return [block]
 
     def render(self, messages: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -176,7 +188,7 @@ class AnthropicProvider(Provider):
                     # thinking blocks would stream empty and the UI would show a pause.
                     thinking={"type": "adaptive", "display": "summarized"},
                     output_config={"effort": effort or "high"},
-                    cache_control={"type": "ephemeral"},
+                    cache_control=CACHE_CONTROL,
                 )
             elif always:
                 # Lean drops what a compatible endpoint refused, but on a model that
