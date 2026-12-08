@@ -526,7 +526,7 @@ def sync(
     stopping: Callable[[], bool] | None = None,
     taken: dict[tuple[str, str], tuple[int, float]] | None = None,
     kept: "Kept | None" = None,
-    room_bytes: int | None = None,
+    room: "Callable[[int], int] | None" = None,
 ) -> MirrorReport:
     """Copy down what has changed under the study's directory, and say what it did not.
 
@@ -560,13 +560,16 @@ def sync(
     the caller trusts (the hosted runner's studies bucket); such a file counts as here
     and is not copied down. See `Kept`.
 
-    `room_bytes` is what the disk can still take, when the caller knows: the sync
-    copies no more than that, whatever `max_total_bytes` allows, and says the disk is
-    why. The hosted runner's disk is every session's on it (ui#134).
+    `room`, when the caller has one, is asked once the listing says what this sync
+    would copy, with that many bytes, and answers how many the disk can take: the
+    sync copies no more, whatever `max_total_bytes` allows, and says the disk is why.
+    Asked late and for what is wanted, so a host sharing one disk among sessions
+    (ui#134) sets aside only what a cycle will really write. Not asked when there is
+    nothing to copy.
     """
     started = time.monotonic()
     report = _sync(browser, path, everything, live, background, max_file_bytes,
-                   max_total_bytes, refused, gate, stopping, taken, kept, room_bytes)
+                   max_total_bytes, refused, gate, stopping, taken, kept, room)
     report.seconds = time.monotonic() - started
     return report
 
@@ -584,7 +587,7 @@ def _sync(
     stopping: Callable[[], bool] | None = None,
     taken: dict[tuple[str, str], tuple[int, float]] | None = None,
     kept: "Kept | None" = None,
-    room_bytes: int | None = None,
+    room: "Callable[[int], int] | None" = None,
 ) -> MirrorReport:
     store = browser.store
     if store is None:
@@ -648,6 +651,13 @@ def _sync(
         entries, root, report, everything, max_file_bytes, live=live, refused=refused,
         earlier_times=gate is not None, taken=taken, whole=whole, kept=kept,
     )
+    want = sum(entry.size for entry in now) + sum(entry.size for _key, files in times for entry in files)
+    room_bytes = None
+    if room is not None and want:
+        try:
+            room_bytes = int(room(min(want, max_total_bytes)))
+        except Exception:  # noqa: BLE001 - not knowing is not a reason to stop
+            room_bytes = None
     if room_bytes is not None and room_bytes < max_total_bytes:
         wanted, backfill = _within_budget(now, times, report, max(0, room_bytes),
                                           over=f"past the {human(max(0, room_bytes))} this disk has room for")
@@ -1339,11 +1349,11 @@ class LiveMirror:
         """The earlier times this session has had whole on this disk (`sync`'s `taken`)."""
         self.kept: Kept | None = None
         """Files kept elsewhere, not copied down (`sync`'s `kept`). Set by the session."""
-        self.room: Callable[[], int] | None = None
-        """What this disk can still take, asked at the start of each cycle (`sync`'s
-        `room_bytes`). Set by a session whose disk is shared; None asks nothing. If it
-        has a `release()`, that is called when the cycle ends, so a host that set the
-        room aside for this cycle can give it back."""
+        self.room: Callable[[int], int] | None = None
+        """Given the bytes a cycle would copy, what this disk can take of them (`sync`'s
+        `room`). Set by a session whose disk is shared; None asks nothing. If it has a
+        `release()`, that is called when the cycle ends, so a host that set the room
+        aside for this cycle can give it back."""
         self.gate = Gate()
         """Held by the session around each tool call. Cycles stand aside for it."""
         self._lock = threading.Lock()
@@ -1428,14 +1438,6 @@ class LiveMirror:
             # listing it is taking (see GATE_WAIT_S).
             self._cycle(background=True)
 
-    def _room(self) -> int | None:
-        if self.room is None:
-            return None
-        try:
-            return int(self.room())
-        except Exception:  # noqa: BLE001 - not knowing is not a reason to stop
-            return None
-
     def _release_room(self) -> None:
         release = getattr(self.room, "release", None)
         if release is not None:
@@ -1455,7 +1457,7 @@ class LiveMirror:
                     refused=self.refused,
                     taken=self.taken,
                     kept=self.kept,
-                    room_bytes=self._room(),
+                    room=self.room,
                     # Only an unattended cycle stands aside for tool calls. A sync
                     # somebody asked for -- the close-down one -- is the thing being
                     # waited on, and nothing is in flight to wait for.

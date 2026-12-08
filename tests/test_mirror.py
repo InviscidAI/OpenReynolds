@@ -295,17 +295,19 @@ def test_a_cycle_copies_no_more_than_the_disk_has_room_for(backend, store):
     it falls back to still may not fill it."""
     workspace(backend, (f"{HOME}/notes.md", 10), (f"{HOME}/case/constant/polyMesh/points", 900))
     live = mirror.LiveMirror(browser_for(backend, store), interval_s=0)
-    live.room = lambda: 500
+    asked: list[int] = []
+    live.room = lambda want: asked.append(want) or 500
     report = live.sync_now()
+    assert asked == [910], "asked once, for what the cycle would copy"
     assert backend.fetched == [f"{HOME}/notes.md"]
     assert any("room for" in skip.reason for skip in report.skipped)
-    live.room = lambda: (_ for _ in ()).throw(OSError("no disk answer"))
+    live.room = lambda want: (_ for _ in ()).throw(OSError("no disk answer"))
     assert live.sync_now().pulled, "a room check that fails does not stop the mirror"
 
     class Granted:
         released = 0
 
-        def __call__(self):
+        def __call__(self, want):
             return 10_000
 
         def release(self):

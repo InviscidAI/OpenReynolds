@@ -2734,7 +2734,7 @@ def session(
     route_on: str | None = None,
     sharing: bool | str | None = None,
     mirror_kept: Kept | None = None,
-    mirror_room: Callable[[], int] | None = None,
+    mirror_room: Callable[[int], int] | None = None,
 ) -> str | None:
     """Run one study to its end.
 
@@ -2747,9 +2747,9 @@ def session(
     `mirror_kept` is an embedder's word on which workspace files it already keeps
     (`mirror.Kept`); the live mirror leaves those where they are. The hosted runner
     passes its studies bucket's, so a resumed study's meshes and fields are not copied
-    to its disk (ui#181). `mirror_room` answers what that disk can still take; the
-    mirror copies no more than that in a cycle, so a check that cannot answer does
-    not become a full disk.
+    to its disk (ui#181). `mirror_room`, given the bytes a cycle would copy, answers
+    what that disk can take of them; the mirror copies no more, so a check that
+    cannot answer does not become a full disk.
 
     `solver` is `auto`, `openfoam` or `felix` (`solvers.py`), as `--solver` gives it;
     None reads `OPENREYNOLDS_SOLVER`, and with neither the agent chooses (`auto`). A
