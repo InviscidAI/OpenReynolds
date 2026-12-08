@@ -141,7 +141,11 @@ class Host(Protocol):
     descriptions: dict[str, str]
     """Tool descriptions that differ from the defaults (DESCRIPTIONS), by tool name."""
     kv: "Kv"
-    """Where a task waiting for its workspace is kept (`Deliveries`)."""
+    """Where a task waiting for its workspace is kept (`Deliveries`), and the answer a
+    `wait_for_study` task completed with (`task_state`)."""
+    task_key: bytes | None
+    """What seals a `wait_for_study` task id. A server of more than one process must give
+    every process the same one; None is a key of this process's own."""
 
     def stage_upload(self, filename: str) -> dict[str, Any]: ...
     def staged(self, upload_id: str) -> Staged | None: ...
@@ -179,6 +183,7 @@ class HostDefaults:
     nothing extra to explain. Mixed into a host."""
 
     descriptions: dict[str, str] = {}
+    task_key: bytes | None = None
 
     def say_text(self, text: Any) -> str:
         return str(text or "")
@@ -790,7 +795,8 @@ DESCRIPTIONS: dict[str, str] = {
     "study_status": (
         "What the study is doing now, and what has been said since after_seq. Answers at once. "
         "Pass the returned next_after_seq back as after_seq to read only what is new. To wait "
-        "while Reynolds works, call wait_for_study rather than calling this again and again."
+        "while Reynolds works, call wait_for_study rather than calling this again and again. "
+        "(wait_seconds, up to 50, is kept for older callers; wait_for_study replaces it.)"
     ),
     "wait_for_study": (
         "Wait until Reynolds needs you (a question, an approval) or the session ends, then "
@@ -1159,7 +1165,8 @@ _PROCESS_TASK_KEY = os.urandom(32)
 def _task_key(host: Host) -> bytes:
     """The host's key for task ids (`Host.task_key`), or one for this process: enough
     for a server that is one process, as `openreynolds mcp` is."""
-    return getattr(host, "task_key", None) or _PROCESS_TASK_KEY
+    key = getattr(host, "task_key", None) or _PROCESS_TASK_KEY
+    return key.encode("utf-8") if isinstance(key, str) else key
 
 
 def _b64(data: bytes) -> str:
@@ -1173,17 +1180,21 @@ def seal_task(host: Host, session_id: str, after_seq: int, began: float) -> str:
     return f"rt1.{body}.{mac}"
 
 
-def open_task(host: Host, task_id: str) -> tuple[str, int, float]:
-    """The session, cursor and start a task id names; McpError for one not sealed here."""
+def open_task(host: Host, task_id: str, now: Callable[[], float] = time.time) -> tuple[str, int, float]:
+    """The session, cursor and start a task id names; McpError for one not sealed here,
+    or one past `TASK_TTL_S`."""
     try:
         tag, body, mac = str(task_id).split(".")
         want = _b64(hmac.new(_task_key(host), body.encode(), hashlib.sha256).digest()[:18])
         if tag != "rt1" or not hmac.compare_digest(mac, want):
             raise ValueError
         data = json.loads(base64.urlsafe_b64decode(body + "=" * (-len(body) % 4)))
-        return str(data["s"]), int(data["a"]), float(data["t"])
+        session_id, after_seq, began = str(data["s"]), int(data["a"]), float(data["t"])
     except (ValueError, KeyError, TypeError):
         raise McpError("No such task.") from None
+    if now() - began > TASK_TTL_S:
+        raise McpError("This task has expired; call wait_for_study again.")
+    return session_id, after_seq, began
 
 
 def _iso(t: float) -> str:
@@ -1193,27 +1204,47 @@ def _iso(t: float) -> str:
 def task_state(host: Host, deliveries: "Deliveries", task_id: str,
                now: Callable[[], float] = time.time) -> dict[str, Any]:
     """One look at a waiting task, as `tasks/get` answers it: working while the study
-    works, completed with `study_status`'s answer once it wants its caller or ends."""
-    session_id, after_seq, began = open_task(host, task_id)
-    host.check(session_id)
-    host.heartbeat(session_id)
-    row, picture, state = look_once(host, deliveries, session_id)
+    works, completed with `study_status`'s answer once it wants its caller or ends.
+
+    Completed is final, as the extension requires: the first answer is kept (`Host.kv`)
+    and given again, so a study sent more words after its task completed does not make
+    the task working again."""
+    session_id, after_seq, began = open_task(host, task_id, now)
     at = now()
+    host.check(session_id)
     task: dict[str, Any] = {
         "taskId": task_id, "createdAt": _iso(began), "lastUpdatedAt": _iso(at),
         "ttlMs": TASK_TTL_S * 1000, "pollIntervalMs": TASK_POLL_MS,
     }
+    kept_key = "mcp-task-done:" + hashlib.sha256(task_id.encode()).hexdigest()
+    kept = host.kv.get(kept_key)
+    if kept is not None:
+        done = json.loads(kept)
+        return {**task, "lastUpdatedAt": done["at"], "status": "completed",
+                "statusMessage": done["message"], "result": done["result"]}
+    host.heartbeat(session_id)
+    row, picture, state = look_once(host, deliveries, session_id)
     if state in ("starting", "working") and at - began < TASK_MAX_WAIT_S:
-        doing = clip((picture or {}).get("narration") or (picture or {}).get("stage") or state, 200)
-        return {**task, "status": "working", "statusMessage": f"Reynolds is {state}: {doing}"}
+        doing = clip((picture or {}).get("narration") or (picture or {}).get("stage") or "", 200)
+        message = f"Reynolds is {state}" + (f": {doing}" if doing and doing != state else ".")
+        return {**task, "status": "working", "statusMessage": message}
     answer = status_answer(host, session_id, row, picture, state, after_seq)
-    return {**task, "status": "completed", "statusMessage": f"The study is {state}.",
+    done = {"at": _iso(at), "message": f"The study is {state}.",
             # A CallToolResult as protocol 2026-07-28 has it, the only one a task is made
             # on: `resultType` is required there, whether it is returned in place of the
             # task or carried in `tasks/get`.
             "result": {"resultType": "complete",
                        "content": [{"type": "text", "text": json.dumps(answer)}],
                        "structuredContent": answer, "isError": False}}
+    if not host.kv.set(kept_key, json.dumps(done), ttl_s=TASK_TTL_S, only_new=True):
+        # Another look completed it first: that answer is the task's.
+        done = json.loads(host.kv.get(kept_key) or json.dumps(done))
+    return {**task, "lastUpdatedAt": done["at"], "status": "completed",
+            "statusMessage": done["message"], "result": done["result"]}
+
+
+def _tool_error(words: str) -> dict[str, Any]:
+    return {"resultType": "complete", "content": [{"type": "text", "text": words}], "isError": True}
 
 
 def _tasks_extension(host: Host, deliveries: "Deliveries", tool_error: type[Exception]) -> Any:
@@ -1222,6 +1253,7 @@ def _tasks_extension(host: Host, deliveries: "Deliveries", tool_error: type[Exce
     from pydantic import ConfigDict, Field
 
     from mcp.server.extension import Extension, MethodBinding
+    from mcp.server.mcpserver import require_client_extension
     from mcp.shared.exceptions import MCPError
     from mcp.types import RequestParams
 
@@ -1247,25 +1279,48 @@ def _tasks_extension(host: Host, deliveries: "Deliveries", tool_error: type[Exce
         identifier = TASKS_EXTENSION
 
         def methods(self) -> list[Any]:
-            async def get(ctx: Any, params: TaskParams) -> dict[str, Any]:  # noqa: ARG001
+            async def get(ctx: Any, params: TaskParams) -> dict[str, Any]:
+                require_client_extension(ctx, TASKS_EXTENSION)
                 return {"resultType": "complete", **await look(params.task_id)}
 
-            async def cancel(ctx: Any, params: TaskParams) -> dict[str, Any]:  # noqa: ARG001
+            async def cancel(ctx: Any, params: TaskParams) -> dict[str, Any]:
+                require_client_extension(ctx, TASKS_EXTENSION)
                 # Waiting holds nothing, so there is nothing to stop: the study goes on,
-                # and end_study is how a caller stops it.
-                await look(params.task_id)
+                # and end_study is how a caller stops it. Only whose it is is checked; a
+                # cancel is not someone still there, so it does not heartbeat.
+                def check() -> None:
+                    session_id, _, _ = open_task(host, params.task_id)
+                    host.check(session_id)
+                try:
+                    await asyncio.to_thread(check)
+                except MCPError:
+                    raise
+                except Exception as exc:  # noqa: BLE001 - a refusal, in the host's words
+                    if not isinstance(exc, (McpError, tool_error)) and host.explain(exc) is None:
+                        raise
+                    raise refusal(exc) from exc
                 return {"resultType": "complete"}
 
             return [MethodBinding("tasks/get", TaskParams, get),
                     MethodBinding("tasks/cancel", TaskParams, cancel)]
 
         async def intercept_tool_call(self, params: Any, ctx: Any, call_next: Any) -> Any:
-            if params.name != "wait_for_study" or not _takes_tasks(params, ctx):
+            if params.name != "wait_for_study" or not takes_tasks(ctx):
                 return await call_next(ctx)
             args = params.arguments or {}
-            session_id = str(args.get("session_id") or "")
-            task_id = seal_task(host, session_id, int(args.get("after_seq") or 0), time.time())
-            task = await look(task_id)  # checks whose session it is, and may be done already
+            session_id, after_seq = args.get("session_id"), args.get("after_seq", 0)
+            if not isinstance(session_id, str) or not session_id or \
+                    isinstance(after_seq, bool) or not isinstance(after_seq or 0, int):
+                # The plain tool refuses arguments that are not what it takes, as a tool
+                # error the model can read; a task is made only on ones it would take.
+                return await call_next(ctx)
+            task_id = seal_task(host, session_id, int(after_seq or 0), time.time())
+            try:
+                # Whose session it is, checked before a task is handed out; and the study
+                # may want its caller already, so the answer is due now and not as a task.
+                task = await look(task_id)
+            except MCPError as exc:
+                return _tool_error(exc.error.message if hasattr(exc, "error") else str(exc))
             if task["status"] == "completed":
                 return task["result"]
             return {"resultType": "task", **task}
@@ -1273,12 +1328,17 @@ def _tasks_extension(host: Host, deliveries: "Deliveries", tool_error: type[Exce
     return Tasks()
 
 
-def _takes_tasks(params: Any, ctx: Any) -> bool:
-    """Whether the client said, on this request or when it connected, that it takes tasks."""
-    meta = params.meta if isinstance(params.meta, dict) else {}
-    declared = ((meta.get("io.modelcontextprotocol/clientCapabilities") or {}).get("extensions") or {})
-    if TASKS_EXTENSION in declared:
-        return True
+def takes_tasks(ctx: Any) -> bool:
+    """Whether this request may be answered with a task: the protocol is one that has
+    tasks (2026-07-28 and later), and the client declared the extension on this request.
+    The extension forbids answering with a task on what a client said when it connected,
+    and a client on an older protocol could not read one."""
+    try:
+        from mcp.types.version import MODERN_PROTOCOL_VERSIONS as modern
+    except ImportError:  # pragma: no cover - an mcp before the registry
+        modern = ("2026-07-28",)
+    if getattr(ctx, "protocol_version", None) not in modern:
+        return False
     caps = getattr(getattr(ctx, "session", None), "client_capabilities", None)
     return bool(caps and caps.extensions and TASKS_EXTENSION in caps.extensions)
 
@@ -1327,20 +1387,10 @@ def build_server(host: Host, *, name: str = "reynolds", title: str = "Reynolds C
             host, deliveries, task, upload_ids=upload_ids, study_id=study_id, depth=depth,
             mode=mode, model=model, effort=effort, notes=notes, solver=solver))
 
-    @server.tool(description=describe("study_status"))
-    async def study_status(session_id: str, after_seq: int = 0) -> dict[str, Any]:
-        def run() -> dict[str, Any]:
-            host.check(session_id)  # whose session it is, before anything reaches it
-            host.heartbeat(session_id)
-            row, picture, state = look_once(host, deliveries, session_id)
-            return status_answer(host, session_id, row, picture, state, int(after_seq or 0))
-        return await call(run)
-
-    @server.tool(description=describe("wait_for_study"))
-    async def wait_for_study(session_id: str, after_seq: int = 0) -> dict[str, Any]:
-        # Reached only by a caller that cannot take a task (`_tasks_extension` answers
-        # the others): a bounded hold, as `study_status` used to be.
-        deadline = time.monotonic() + MAX_WAIT_S
+    async def hold(session_id: str, after_seq: int, wait_s: float) -> dict[str, Any]:
+        """Look until the study wants its caller, or `wait_s` (at most `MAX_WAIT_S`) is up."""
+        deadline = time.monotonic() + max(0.0, min(float(wait_s or 0), MAX_WAIT_S))
+        # Whose session it is, before anything reaches it.
         await call(lambda: host.check(session_id))
         await call(lambda: host.heartbeat(session_id))
         while True:
@@ -1350,6 +1400,19 @@ def build_server(host: Host, *, name: str = "reynolds", title: str = "Reynolds C
             await asyncio.sleep(POLL_S)
         return await call(lambda: status_answer(host, session_id, row, picture, state,
                                                 int(after_seq or 0)))
+
+    @server.tool(description=describe("study_status"))
+    async def study_status(session_id: str, after_seq: int = 0, wait_seconds: int = 0) -> dict[str, Any]:
+        # `wait_seconds` is for callers that learnt the tool when it held by default: one
+        # mid-study at a deploy keeps the old description, and must not be answered at
+        # once on every turn. Nobody new is told about it.
+        return await hold(session_id, after_seq, wait_seconds)
+
+    @server.tool(description=describe("wait_for_study"))
+    async def wait_for_study(session_id: str, after_seq: int = 0) -> dict[str, Any]:
+        # Reached only by a caller that cannot take a task (`_tasks_extension` answers
+        # the others): a bounded hold.
+        return await hold(session_id, after_seq, MAX_WAIT_S)
 
     @server.tool(description=describe("send_message"))
     async def send_message(session_id: str, text: str, upload_ids: list[str] | None = None) -> dict[str, Any]:

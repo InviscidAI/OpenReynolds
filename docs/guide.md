@@ -848,6 +848,7 @@ what stops paying for the workspace, and neither of these calls it for you.
 | --- | --- |
 | `POST /studies` | Start a study, or continue one: `{"task", "depth", "mode", "model", "effort", "notes", "solver", "study_id", "upload_ids"}`. Answers with the `session_id`. |
 | `GET /sessions/<session_id>?after_seq=0&wait=30` | What it is doing, and what was said since `after_seq`. Holds the call open for up to `wait` seconds (50 maximum) and returns the moment the study needs you. |
+| `GET /sessions/<session_id>/wait?after_seq=0` | The same answer, held until the study needs you or ends, up to 50 s. |
 | `POST /sessions/<session_id>/messages` | `{"text": "..."}` -- an answer, a requirement, a slash command. |
 | `POST /sessions/<session_id>/approvals` | `{"decision": "approve" \| "decline" \| "approve_stage" \| "approve_all", "note": "..."}`. |
 | `DELETE /sessions/<session_id>` | End the session: jobs and workspace stopped, files kept. |

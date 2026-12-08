@@ -14,7 +14,7 @@ import threading
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 import pytest
 
@@ -211,14 +211,24 @@ def test_a_study_runs_to_an_answer_and_ends(world):
 
 
 def test_study_status_answers_at_once(world):
-    """A look, never a wait: `wait_for_study` is the waiting. An old caller still passing
-    `wait_seconds` is answered, at once."""
+    """A look, never a wait: `wait_for_study` is the waiting."""
     sid = call(world, "start_study", task="flow past a cylinder")["session_id"]
     began = time.monotonic()
-    status = call(world, "study_status", session_id=sid, wait_seconds=600)
+    status = call(world, "study_status", session_id=sid)
     assert status["state"] == "starting"
     assert time.monotonic() - began < 2
     assert "wait_for_study" in status["next"]
+
+
+def test_an_older_caller_passing_wait_seconds_is_still_held(world, monkeypatch):
+    """A caller that learnt study_status when it held (mid-study at a deploy) is not
+    answered at once on every turn: its wait_seconds still holds, to the cap."""
+    monkeypatch.setattr(core, "POLL_S", 0.05)
+    monkeypatch.setattr(core, "MAX_WAIT_S", 0.5)
+    sid = call(world, "start_study", task="flow past a cylinder")["session_id"]
+    began = time.monotonic()
+    assert call(world, "study_status", session_id=sid, wait_seconds=3600)["state"] == "starting"
+    assert 0.4 <= time.monotonic() - began < 3
 
 
 def test_a_plain_wait_is_held_to_the_cap_and_no_longer(world, monkeypatch):
@@ -245,94 +255,160 @@ def test_a_plain_wait_returns_the_moment_the_study_needs_the_caller(world, monke
 
 
 # -- waiting as a task -------------------------------------------------------------------
+#
+# Through the SDK's own request runner, as a transport hands it a request: on 2026-07-28
+# a client's capabilities ride on each request; on the older protocols they were said
+# once, when it connected.
 
-def tasks(world: Any) -> Any:
-    return core._tasks_extension(world.host, core.deliveries_for(world.host), Exception)
-
-
-def wait_call(sid: str, declared: bool, after_seq: int = 0) -> Any:
-    from mcp.types import CallToolRequestParams
-    meta = {"io.modelcontextprotocol/clientCapabilities":
-            {"extensions": {core.TASKS_EXTENSION: {}} if declared else {}}}
-    return CallToolRequestParams.model_validate(
-        {"name": "wait_for_study", "arguments": {"session_id": sid, "after_seq": after_seq}, "_meta": meta})
+TASKS = {"extensions": {core.TASKS_EXTENSION: {}}}
 
 
-def get(ext: Any, task_id: str) -> dict[str, Any]:
-    method = {m.method: m for m in ext.methods()}["tasks/get"]
-    return asyncio.run(method.handler(None, method.params_type(taskId=task_id)))
+def rpc(world: Any, method: str, params: dict[str, Any], *, version: str = "2026-07-28",
+        caps: dict[str, Any] | None = None) -> dict[str, Any]:
+    from mcp.server.connection import Connection
+    from mcp.server.runner import serve_one
+    from mcp.shared.direct_dispatcher import DIRECT_TRANSPORT_KIND, _DirectDispatchContext
+    from mcp.shared.transport_context import TransportContext
+    from mcp.types import ClientCapabilities, Implementation, InitializeRequestParams
+
+    caps = caps if caps is not None else {}
+    params = dict(params)
+    if version == "2026-07-28":
+        params["_meta"] = {**params.get("_meta", {}),
+                           "io.modelcontextprotocol/protocolVersion": version,
+                           "io.modelcontextprotocol/clientInfo": {"name": "t", "version": "1"},
+                           "io.modelcontextprotocol/clientCapabilities": caps}
+        connection = Connection.from_envelope(version, {"name": "t", "version": "1"}, caps)
+    else:
+        connection = Connection(None, protocol_version=version, client_params=InitializeRequestParams(
+            protocol_version=version, capabilities=ClientCapabilities.model_validate(caps),
+            client_info=Implementation(name="t", version="1")))
+        connection.initialized.set()
+
+    async def nothing_back(*args: Any, **kwargs: Any) -> Any:
+        raise RuntimeError("no back channel in this test")
+
+    dispatch = _DirectDispatchContext(
+        transport=TransportContext(kind=DIRECT_TRANSPORT_KIND, can_send_request=False),
+        _back_request=nothing_back, _back_notify=nothing_back, request_id=1)
+    return asyncio.run(serve_one(world.server._lowlevel_server, dispatch, method, params,
+                                 connection=connection, lifespan_state=None))
 
 
-def test_a_client_that_takes_tasks_is_answered_with_one_and_it_completes_with_the_answer(world):
+def wait_for(world: Any, sid: Any, *, arguments: dict[str, Any] | None = None,
+             _meta: dict[str, Any] | None = None, **kwargs: Any) -> dict[str, Any]:
+    params: dict[str, Any] = {"name": "wait_for_study",
+                              "arguments": {"session_id": sid, **(arguments or {})}}
+    if _meta:
+        params["_meta"] = _meta
+    return rpc(world, "tools/call", params, **kwargs)
+
+
+def refused(fn: Callable[[], Any]) -> Any:
+    from mcp.shared.exceptions import MCPError
+    with pytest.raises(MCPError) as caught:
+        fn()
+    return caught.value.error
+
+
+def test_a_client_that_takes_tasks_gets_one_and_it_completes_once_with_the_answer(world):
     sid = call(world, "start_study", task="flow past a cylinder at Re=100")["session_id"]
-    ext = tasks(world)
-
-    async def never(ctx: Any) -> Any:
-        raise AssertionError("a task-taking caller must not reach the plain wait")
-
-    task = asyncio.run(ext.intercept_tool_call(wait_call(sid, True), None, never))
+    task = wait_for(world, sid, caps=TASKS)
     assert task["resultType"] == "task" and task["status"] == "working", task
     assert task["pollIntervalMs"] == core.TASK_POLL_MS and task["ttlMs"] > 0
     assert task["createdAt"].endswith("Z") and task["lastUpdatedAt"].endswith("Z")
     assert len(task["taskId"]) <= 1024
 
-    looked = get(ext, task["taskId"])
+    looked = rpc(world, "tasks/get", {"taskId": task["taskId"]}, caps=TASKS)
     assert looked["resultType"] == "complete" and looked["status"] == "working"
+    assert looked["statusMessage"] == "Reynolds is starting.", "the state, not said twice"
 
     world.studies.ready.set()
     deadline = time.monotonic() + 10
     while looked["status"] == "working" and time.monotonic() < deadline:
         time.sleep(0.05)
-        looked = get(ext, task["taskId"])
+        looked = rpc(world, "tasks/get", {"taskId": task["taskId"]}, caps=TASKS)
     assert looked["status"] == "completed", looked
-    answer = looked["result"]["structuredContent"]
-    assert answer["state"] == "waiting_for_input"
-    assert answer["last_message"] == "done: flow past a cylinder at Re=100"
-    assert json.loads(looked["result"]["content"][0]["text"]) == answer
+    result = looked["result"]
+    assert result["resultType"] == "complete" and result["isError"] is False
+    assert result["structuredContent"]["state"] == "waiting_for_input"
+    assert result["structuredContent"]["last_message"] == "done: flow past a cylinder at Re=100"
+    assert json.loads(result["content"][0]["text"]) == result["structuredContent"]
+
+    # Completed is final: more words to the study do not make the task working again.
+    call(world, "send_message", session_id=sid, text="and at Re=200")
+    again = rpc(world, "tasks/get", {"taskId": task["taskId"]}, caps=TASKS)
+    assert again["status"] == "completed" and again["result"] == result
+
+    cancelled = rpc(world, "tasks/cancel", {"taskId": task["taskId"]}, caps=TASKS)
+    assert {k: v for k, v in cancelled.items() if k != "_meta"} == {"resultType": "complete"}
 
 
-def test_a_client_that_does_not_take_tasks_gets_the_plain_wait(world):
+def test_a_client_that_does_not_declare_tasks_on_the_request_gets_the_plain_wait(world, monkeypatch):
+    monkeypatch.setattr(core, "POLL_S", 0.05)
+    monkeypatch.setattr(core, "MAX_WAIT_S", 0.3)
     sid = call(world, "start_study", task="flow past a cylinder")["session_id"]
-    reached = []
+    plain = wait_for(world, sid, caps={})
+    assert plain.get("resultType") in (None, "complete") and not plain.get("isError"), plain
+    assert plain["structuredContent"]["state"] == "starting"
 
-    async def plain(ctx: Any) -> Any:
-        reached.append(True)
-        return {"plain": True}
 
-    assert asyncio.run(tasks(world).intercept_tool_call(wait_call(sid, False), None, plain)) == {"plain": True}
-    assert reached
+@pytest.mark.parametrize("version", ["2025-06-18", "2025-11-25"])
+def test_a_client_on_an_older_protocol_never_gets_a_task(world, monkeypatch, version):
+    """Tasks exist from 2026-07-28; what a client declared when it connected, or in a
+    request's _meta on an older protocol, is not leave to answer with one."""
+    monkeypatch.setattr(core, "POLL_S", 0.05)
+    monkeypatch.setattr(core, "MAX_WAIT_S", 0.3)
+    sid = call(world, "start_study", task="flow past a cylinder")["session_id"]
+    at_connect = wait_for(world, sid, version=version, caps=TASKS)
+    assert "taskId" not in at_connect and at_connect["structuredContent"]["state"] == "starting"
+    in_meta = wait_for(world, sid, version=version,
+                       _meta={"io.modelcontextprotocol/clientCapabilities": TASKS})
+    assert "taskId" not in in_meta and in_meta["structuredContent"]["state"] == "starting"
 
 
 def test_a_study_already_waiting_is_answered_without_a_task(world):
     sid = call(world, "start_study", task="flow past a cylinder")["session_id"]
     world.studies.ready.set()
     assert until(world, sid, "waiting_for_input")["state"] == "waiting_for_input"
-    answer = asyncio.run(tasks(world).intercept_tool_call(wait_call(sid, True), None, None))
+    answer = wait_for(world, sid, caps=TASKS)
     assert answer["resultType"] == "complete", "a CallToolResult, not a task"
     assert answer["structuredContent"]["state"] == "waiting_for_input"
 
 
-def test_a_task_id_is_sealed_and_names_a_session_the_caller_may_see(world):
-    from mcp.shared.exceptions import MCPError
+def test_a_refusal_on_the_task_path_is_a_tool_error_the_model_reads(world):
+    for arguments in ({}, {"after_seq": "abc"}):
+        answer = wait_for(world, "no-such-session", caps=TASKS, arguments=arguments)
+        assert answer["isError"] is True and answer["content"][0]["text"], (arguments, answer)
+
+
+def test_task_methods_are_for_clients_that_declared_tasks(world):
     sid = call(world, "start_study", task="flow past a cylinder")["session_id"]
-    ext = tasks(world)
+    task_id = wait_for(world, sid, caps=TASKS)["taskId"]
+    for method in ("tasks/get", "tasks/cancel"):
+        assert refused(lambda: rpc(world, method, {"taskId": task_id}, caps={})).code == -32021
+
+
+def test_a_task_id_is_sealed_names_a_session_the_caller_may_see_and_expires(world):
+    sid = call(world, "start_study", task="flow past a cylinder")["session_id"]
     task_id = core.seal_task(world.host, sid, 0, time.time())
-    assert get(ext, task_id)["status"] == "working"
+    assert rpc(world, "tasks/get", {"taskId": task_id}, caps=TASKS)["status"] == "working"
 
     tag, body, mac = task_id.split(".")
     forged = core.seal_task(world.host, "someone-elses-session", 0, time.time()).split(".")[1]
-    for bad in (f"{tag}.{forged}.{mac}", f"{tag}.{body}.{mac[:-2]}xx", "nonsense"):
-        with pytest.raises(MCPError):
-            get(ext, bad)
-    unknown = core.seal_task(world.host, "no-such-session", 0, time.time())
-    with pytest.raises(MCPError):
-        get(ext, unknown)
+    other_key = type("H", (), {"task_key": b"another server's key"})()
+    for bad in (f"{tag}.{forged}.{mac}", f"{tag}.{body}.{mac[:-2]}xx", "nonsense",
+                core.seal_task(other_key, sid, 0, time.time()),
+                core.seal_task(world.host, "no-such-session", 0, time.time()),
+                core.seal_task(world.host, sid, 0, time.time() - core.TASK_TTL_S - 1)):
+        for method in ("tasks/get", "tasks/cancel"):
+            assert refused(lambda: rpc(world, method, {"taskId": bad}, caps=TASKS)).code == -32602, (method, bad)
 
 
-def test_a_task_on_a_study_that_never_stops_working_completes_at_its_limit(world, monkeypatch):
+def test_a_task_on_a_study_that_never_stops_working_completes_at_its_limit(world):
     sid = call(world, "start_study", task="flow past a cylinder")["session_id"]
     old = core.seal_task(world.host, sid, 0, time.time() - core.TASK_MAX_WAIT_S - 1)
-    looked = get(tasks(world), old)
+    looked = rpc(world, "tasks/get", {"taskId": old}, caps=TASKS)
     assert looked["status"] == "completed"
     assert looked["result"]["structuredContent"]["state"] == "starting"
 
