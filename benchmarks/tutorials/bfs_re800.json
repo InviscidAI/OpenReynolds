@@ -1,0 +1,40 @@
+{
+  "case": "Gartling's backward-facing step, Re 800 on the downstream channel height H, lengths in H",
+  "measured": "2026-12-06",
+  "solver": "simpleFoam, OpenFOAM v2512",
+  "schemes": "SIMPLEC, linearUpwind convection, uniform square cells",
+  "where": "opencfd/openfoam-default:2512 on linux/arm64, the image the workspace image is built on, one core, each grid written by `bfs_re800.py write` as committed and run with `blockMesh` then `simpleFoam`",
+  "u_residual": "the larger of the two velocity components' initial residuals at the iteration recorded",
+  "grids": [
+    {
+      "cells": 20,
+      "iterations": 1029,
+      "u_residual": 1.995049515e-08,
+      "p_residual": 1.977854021e-08,
+      "stopped": "on its residuals (p 2e-8, U 2e-8)",
+      "lower_reattachment": 5.386492071931183,
+      "upper_separation": 4.17154239559785,
+      "upper_reattachment": 10.172298479224429
+    },
+    {
+      "cells": 40,
+      "iterations": 4202,
+      "u_residual": 1.66166313e-08,
+      "p_residual": 1.995023441e-08,
+      "stopped": "on its residuals (p 2e-8, U 2e-8)",
+      "lower_reattachment": 5.918153523407513,
+      "upper_separation": 4.679991463046583,
+      "upper_reattachment": 10.4339357742943
+    },
+    {
+      "cells": 80,
+      "iterations": 17820,
+      "u_residual": 1.996384551e-08,
+      "p_residual": 1.495095301e-08,
+      "stopped": "on its residuals (p 2e-8, U 2e-8)",
+      "lower_reattachment": 6.05194788800072,
+      "upper_separation": 4.809874091133751,
+      "upper_reattachment": 10.470475618097874
+    }
+  ]
+}

@@ -27,6 +27,12 @@ All notable changes to this project are recorded here. The format follows
   one comes in another stage or none, you send a message, or the mode changes. Each is
   noted as it runs. Only a job question that offers the stage takes `s`.
 
+- `benchmarks/tutorials/bfs_re800.py` writes Gartling's backward-facing step at Re 800 on
+  the channel height, measures both walls with `reattach.py`, and prints the recorded grids
+  (#205). On 80 cells across the channel the lower-wall reattachment is 6.05 channel heights
+  and the upper-wall bubble runs from 4.81 to 10.47, against 6.10, 4.85 and 10.48 as Gartling
+  is quoted. His paper is still unread.
+
 ### Changed
 
 - The Isaac Sim dam break runs on the particle solver; `--solver lattice` is the old one. The
