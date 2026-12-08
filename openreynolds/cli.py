@@ -2733,6 +2733,7 @@ def session(
     solver: str | None = None,
     route_on: str | None = None,
     sharing: bool | str | None = None,
+    mirror_kept: Any = None,
 ) -> str | None:
     """Run one study to its end.
 
@@ -2741,6 +2742,11 @@ def session(
     `-p` and stream-json, and not an embedder's `interface`. The local MCP server passes
     True; the hosted web app passes `"web"`: its studies always leave a trace, and it is
     never shown the notice.
+
+    `mirror_kept` is an embedder's word on which workspace files it already keeps
+    (`mirror.Kept`); the live mirror leaves those where they are. The hosted runner
+    passes its studies bucket's, so a resumed study's meshes and fields are not copied
+    to its disk (ui#181).
 
     `solver` is `auto`, `openfoam` or `felix` (`solvers.py`), as `--solver` gives it;
     None reads `OPENREYNOLDS_SOLVER`, and with neither the agent chooses (`auto`). A
@@ -3125,6 +3131,9 @@ def session(
         )
     browser = Browser(backend, store, home=store.session.home)
     live_mirror = LiveMirror(browser, interval_s=cfg.mirror_interval_s)
+    # A host that keeps the study's files itself (the hosted runner's studies bucket)
+    # says which; the mirror leaves those on the workspace (mirror.Kept).
+    live_mirror.kept = mirror_kept
     # Delivery rides on the mirror: every render that arrives is surfaced into one
     # flat folder and a directory of frames is assembled into a gif on this machine,
     # so the pictures reach the user without the agent ever running `fetch`. The same

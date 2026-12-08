@@ -525,6 +525,7 @@ def sync(
     gate: "Gate | None" = None,
     stopping: Callable[[], bool] | None = None,
     taken: dict[tuple[str, str], tuple[int, float]] | None = None,
+    kept: "Kept | None" = None,
 ) -> MirrorReport:
     """Copy down what has changed under the study's directory, and say what it did not.
 
@@ -553,10 +554,14 @@ def sync(
     count against `EARLIER_BYTES` whether or not it is still here: the hosted runner
     takes a superseded time off its disk once the bucket has it (#99), and without
     this the next cycle would bring it straight back.
+
+    `kept` answers whether a file, as the listing gives it, is already kept somewhere
+    the caller trusts (the hosted runner's studies bucket); such a file counts as here
+    and is not copied down. See `Kept`.
     """
     started = time.monotonic()
     report = _sync(browser, path, everything, live, background, max_file_bytes,
-                   max_total_bytes, refused, gate, stopping, taken)
+                   max_total_bytes, refused, gate, stopping, taken, kept)
     report.seconds = time.monotonic() - started
     return report
 
@@ -573,6 +578,7 @@ def _sync(
     gate: "Gate | None",
     stopping: Callable[[], bool] | None = None,
     taken: dict[tuple[str, str], tuple[int, float]] | None = None,
+    kept: "Kept | None" = None,
 ) -> MirrorReport:
     store = browser.store
     if store is None:
@@ -634,7 +640,7 @@ def _sync(
     whole: dict[tuple[str, str], tuple[int, float]] = {}
     now, times = _wanted(
         entries, root, report, everything, max_file_bytes, live=live, refused=refused,
-        earlier_times=gate is not None, taken=taken, whole=whole,
+        earlier_times=gate is not None, taken=taken, whole=whole, kept=kept,
     )
     wanted, backfill = _within_budget(now, times, report, max_total_bytes)
     _pull(browser, wanted, backfill, report, refused=refused, gate=gate, taken=taken,
@@ -691,6 +697,7 @@ def _wanted(
     earlier_times: bool = False,
     taken: dict[tuple[str, str], tuple[int, float]] | None = None,
     whole: dict[tuple[str, str], tuple[int, float]] | None = None,
+    kept: "Kept | None" = None,
 ) -> tuple[list[Entry], list[tuple[tuple[str, str], list[Entry]]]]:
     """Files worth asking for: not filtered out, not too big, not already here, and
     not refused by the service already this session. Returned in two parts: the rest,
@@ -767,7 +774,7 @@ def _wanted(
             if held is not None:
                 blocked.add(held)
             continue
-        if _already_here(lands, entry):
+        if _already_here(lands, entry) or _kept_elsewhere(kept, lands, entry):
             report.unchanged += 1
             if held is not None:
                 here_by_time[held] = here_by_time.get(held, 0) + entry.size
@@ -1133,6 +1140,25 @@ def _pull_batch(
     return True
 
 
+Kept = Callable[[Path, int, float], bool]
+"""Whether the file that would land at this path, of this size and listed mtime, is
+already kept as it is somewhere other than this disk. The hosted runner answers it
+from its studies bucket (ui#181): a resumed study's meshes and fields are already
+there, the web reads them from there, and copying them down again only to upload
+them again is what filled the runner's disk with a 40 GB study."""
+
+
+def _kept_elsewhere(kept: Kept | None, target: Path, entry: Entry) -> bool:
+    """`kept`'s answer for one file, and no when it has none or fails: a check that
+    cannot answer means the file is copied as it always was."""
+    if kept is None:
+        return False
+    try:
+        return bool(kept(target, entry.size, entry.mtime))
+    except Exception:  # noqa: BLE001 - a convenience may not end a cycle
+        return False
+
+
 def _already_here(target: Path, entry: Entry) -> bool:
     """Whether the local copy is still the remote file.
 
@@ -1294,6 +1320,8 @@ class LiveMirror:
         yields nothing costs it once. `openreynolds pull` does not consult it."""
         self.taken: dict[tuple[str, str], tuple[int, float]] = {}
         """The earlier times this session has had whole on this disk (`sync`'s `taken`)."""
+        self.kept: Kept | None = None
+        """Files kept elsewhere, not copied down (`sync`'s `kept`). Set by the session."""
         self.gate = Gate()
         """Held by the session around each tool call. Cycles stand aside for it."""
         self._lock = threading.Lock()
@@ -1388,6 +1416,7 @@ class LiveMirror:
                     self.browser, live=True, background=background,
                     refused=self.refused,
                     taken=self.taken,
+                    kept=self.kept,
                     # Only an unattended cycle stands aside for tool calls. A sync
                     # somebody asked for -- the close-down one -- is the thing being
                     # waited on, and nothing is in flight to wait for.

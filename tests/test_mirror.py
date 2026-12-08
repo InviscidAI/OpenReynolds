@@ -271,6 +271,35 @@ def test_a_file_already_here_is_not_asked_for_twice(backend, store):
     assert backend.fetched == []
 
 
+def test_a_file_kept_elsewhere_is_not_copied_down_and_the_rest_is(backend, store):
+    """ui#181: the hosted runner's studies bucket already holds a resumed study's
+    meshes; copying them down only to upload them again filled its disk."""
+    workspace(backend, (f"{HOME}/case/constant/polyMesh/points", 900), (f"{HOME}/notes.md", 1))
+    asked: list[tuple[str, int]] = []
+
+    def kept(target: Path, size: int, mtime: float) -> bool:
+        asked.append((target.relative_to(store.fetch_dir()).as_posix(), size))
+        return target.name == "points"
+
+    live = mirror.LiveMirror(browser_for(backend, store), interval_s=0)
+    live.kept = kept
+    report = live.sync_now()
+    assert backend.fetched == [f"{HOME}/notes.md"], "the kept mesh stays on the workspace"
+    assert report.unchanged == 1 and len(report.pulled) == 1
+    assert any(path.endswith("/case/constant/polyMesh/points") and size == 900 for path, size in asked)
+    assert not list(store.fetch_dir().rglob("points"))
+
+
+def test_a_kept_check_that_fails_copies_the_file_as_before(backend, store):
+    workspace(backend, (f"{HOME}/notes.md", 1))
+
+    def broken(*args):
+        raise ConnectionError("the bucket did not answer")
+
+    report = mirror.sync(browser_for(backend, store), kept=broken)
+    assert len(report.pulled) == 1
+
+
 def test_a_file_rewritten_on_the_instance_comes_down_again(backend, store):
     workspace(backend, (f"{HOME}/notes.md", 1))
     mirror.sync(browser_for(backend, store))
