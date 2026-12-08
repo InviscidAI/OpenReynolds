@@ -705,7 +705,8 @@ pipx or npm.
 | --- | --- |
 | `upload_file` | Stage an input file (STL, STEP, a drawing, data) by its path on this machine. |
 | `start_study` | Start a study, or continue one by `study_id`: the task in words, the staged files, `depth` (`quick`, `full`, `learn` or `beginner`), `mode`, `model`, `effort`, `solver`. Returns a `session_id` at once. |
-| `study_status` | What the study is doing and what was said since `after_seq`; waits up to 50 s for something to change. The state is `starting`, `working`, `waiting_for_approval`, `waiting_for_input`, `ending`, `ended` or `error`. |
+| `study_status` | What the study is doing and what was said since `after_seq`, at once. The state is `starting`, `working`, `waiting_for_approval`, `waiting_for_input`, `ending`, `ended` or `error`. |
+| `wait_for_study` | Wait until Reynolds needs you or the session ends, then answer as `study_status` does. A client that supports MCP tasks gets it as a background task, so no turns are spent while a long solve runs; any other client is held up to 50 s and calls again while the study works. |
 | `send_message` | Say something to the running study: answer a question, change course, `/btw` a side question. |
 | `answer_approval` | Approve or decline what a `partial` or `structured` study asks before it runs. |
 | `end_study` | End the session: jobs and workspace stopped, files kept. |
@@ -847,6 +848,7 @@ what stops paying for the workspace, and neither of these calls it for you.
 | --- | --- |
 | `POST /studies` | Start a study, or continue one: `{"task", "depth", "mode", "model", "effort", "notes", "solver", "study_id", "upload_ids"}`. Answers with the `session_id`. |
 | `GET /sessions/<session_id>?after_seq=0&wait=30` | What it is doing, and what was said since `after_seq`. Holds the call open for up to `wait` seconds (50 maximum) and returns the moment the study needs you. |
+| `GET /sessions/<session_id>/wait?after_seq=0` | The same answer, held until the study needs you or ends, up to 50 s. |
 | `POST /sessions/<session_id>/messages` | `{"text": "..."}` -- an answer, a requirement, a slash command. |
 | `POST /sessions/<session_id>/approvals` | `{"decision": "approve" \| "decline" \| "approve_stage" \| "approve_all", "note": "..."}`. |
 | `DELETE /sessions/<session_id>` | End the session: jobs and workspace stopped, files kept. |

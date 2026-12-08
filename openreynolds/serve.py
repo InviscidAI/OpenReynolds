@@ -18,6 +18,7 @@ tools'. What this module adds is routing, a token and a long poll:
     GET    /studies/<study_id>/results
     GET    /studies/<study_id>/file?path=/work/<study>/results.json
     GET    /sessions/<session_id>?after_seq=0&wait=30
+    GET    /sessions/<session_id>/wait?after_seq=0   held until it wants you, up to 50 s
     POST   /sessions/<session_id>/messages   {"text": "...", "upload_ids": [...]}
     POST   /sessions/<session_id>/approvals  {"decision": "approve"}
     DELETE /sessions/<session_id>
@@ -57,6 +58,7 @@ ROUTES = {
     "POST /uploads": "upload_file",
     "POST /studies": "start_study",
     "GET /sessions/<session_id>": "study_status",
+    "GET /sessions/<session_id>/wait": "wait_for_study",
     "POST /sessions/<session_id>/messages": "send_message",
     "POST /sessions/<session_id>/approvals": "answer_approval",
     "DELETE /sessions/<session_id>": "end_study",
@@ -179,12 +181,13 @@ class Handler(BaseHTTPRequestHandler):
                 raise McpError("say which file: ?path=/work/<study>/...")
             self._file(host.download(segments[1], path)["path"], asked=path)
 
-        elif method == "GET" and len(segments) == 2 and segments[0] == "sessions":
+        elif method == "GET" and segments[:1] == ["sessions"] and (
+                len(segments) == 2 or (len(segments) == 3 and segments[2] == "wait")):
             session_id = segments[1]
             # The query before the session: a request this cannot even read is a
             # refusal, and nothing of the caller's reaches a session over a typo.
             after_seq = self._int(query, "after_seq", 0)
-            wait = self._int(query, "wait", 0)
+            wait = core.MAX_WAIT_S if len(segments) == 3 else self._int(query, "wait", 0)
             host.check(session_id)
             host.heartbeat(session_id)
             row, picture, state = core.wait_for_change(host, deliveries, session_id, wait)
