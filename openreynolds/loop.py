@@ -587,10 +587,11 @@ class Loop:
             if response.stop_reason == "max_tokens":
                 # Otherwise a turn cut off at the output cap is indistinguishable from
                 # a finished one. Say so; whether to carry on is the model's call and
-                # the user's, not the harness's.
+                # the user's, not the harness's. No number: a hosted proxy may lower
+                # the cap below MAX_TOKENS when the account is near its limit, and the
+                # reply does not say which cap it met.
                 self.view.notice(
-                    f"This turn stopped at the {MAX_TOKENS:,}-token output cap, "
-                    "so it is incomplete."
+                    "This turn stopped at its output cap, so it is incomplete."
                 )
 
             tool_uses = response.tool_calls
