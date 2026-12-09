@@ -299,7 +299,9 @@ def test_a_turn_cut_off_at_the_output_cap_says_so(loop):
     loop.say("report it")
     loop.run()
 
-    assert any("incomplete" in n for n in loop.view.notices)
+    assert "This turn stopped at its output cap, so it is incomplete." in loop.view.notices
+    # No number: a hosted proxy may have lowered the cap, and the reply does not say.
+    assert not any("64,000" in n for n in loop.view.notices)
 
 
 def test_settle_answers_a_tool_call_the_turn_never_got_to(loop):
