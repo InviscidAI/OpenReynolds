@@ -39,6 +39,7 @@ mirror that ends a session is worse than one that misses a file.
 
 from __future__ import annotations
 
+import math
 import re
 import shutil
 import tempfile
@@ -52,7 +53,7 @@ from typing import Callable, Iterator
 
 from . import trace
 from .backend.base import WORKSPACE_ROOT, BackendError
-from .browse import MAX_ENTRIES, Browser, Entry, human
+from .browse import MAX_ENTRIES, Browser, Entry, fetch_dated, human
 
 GATE_WAIT_S = 120.0
 """How long a background cycle will stand aside for a tool call before going anyway.
@@ -795,16 +796,17 @@ def _wanted(
             if held is not None:
                 blocked.add(held)
             continue
-        if _kept_elsewhere(kept, lands, entry) and not _already_here(lands, entry):
-            # Not on this disk, so not counted against what earlier times may take
-            # here (`EARLIER_BYTES`), and not remembered as had whole (`taken`): it is
-            # asked about, and left where it is, every cycle.
-            report.unchanged += 1
-            continue
         if _already_here(lands, entry):
             report.unchanged += 1
             if held is not None:
                 here_by_time[held] = here_by_time.get(held, 0) + entry.size
+            continue
+        if _kept_elsewhere(kept, lands, entry):
+            # Not on this disk, so not counted against what earlier times may take
+            # here (`EARLIER_BYTES`), and not remembered as had whole (`taken`): it is
+            # asked about, and left where it is, every cycle. Asked only after this
+            # disk has said no, since the answer may cost a request.
+            report.unchanged += 1
             continue
         if held is not None:
             earlier.setdefault(held, []).append(entry)
@@ -1111,11 +1113,13 @@ def _get_tree(
     # (39 s against 7 s). So the ordinary archive it is, bounded: this cycle must not
     # sit on one file for minutes even when nothing else is waiting on it.
     report.round_trips += 1
-    if gate is not None:
-        return browser.backend.get_tree(
-            paths, local_dir, timeout=LIVE_PULL_TIMEOUT_S, max_attempts=1
-        )
-    return browser.backend.get_tree(paths, local_dir)
+    kwargs: dict[str, object] = (
+        {"timeout": LIVE_PULL_TIMEOUT_S, "max_attempts": 1} if gate is not None else {}
+    )
+    written, missed = fetch_dated(browser.backend, paths, local_dir, **kwargs)
+    for path in missed:
+        report.warnings.append(f"could not put {path.name} in place; it comes next cycle")
+    return written
 
 
 def _pull_batch(
@@ -1190,16 +1194,22 @@ def _kept_elsewhere(kept: Kept | None, target: Path, entry: Entry) -> bool:
 def _already_here(target: Path, entry: Entry) -> bool:
     """Whether the local copy is still the remote file.
 
-    The local copy is written fresh on extraction, so its mtime is when it was pulled,
-    not when it was written on the instance. That makes "the instance's copy is newer
-    than the moment we copied it" the question worth asking, and it is the one that
-    keeps a per-turn sync down to the handful of files that actually changed.
+    A copy's mtime is when it was asked for (`browse.fetch_dated`), not when it was written
+    on the instance. That makes "the instance's copy is newer than the moment we
+    copied it" the question worth asking, and it is the one that keeps a per-turn
+    sync down to the handful of files that actually changed.
+
+    Strictly, in whole seconds: written before the second the copy was asked for.
+    A file written within that second, or a listing that reports whole seconds, could
+    be the copy or a rewrite at the same size, and the two cannot be told apart; it is
+    copied once more, which only costs the copy (ui#184). Clock skew between this
+    machine and the workspace is not covered beyond that second.
     """
     try:
         stat = target.stat()
     except OSError:
         return False
-    return stat.st_size == entry.size and stat.st_mtime >= entry.mtime
+    return stat.st_size == entry.size and entry.mtime < math.floor(stat.st_mtime)
 
 
 def _is_initial_fields(part: str) -> bool:
