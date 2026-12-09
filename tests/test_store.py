@@ -1,10 +1,13 @@
 from __future__ import annotations
 
 import json
+import os
 import threading
+import time
 
 import pytest
 
+from openreynolds import store as store_mod
 from openreynolds.store import Store, TornRecord, list_studies, new_study_id, stop_code
 
 
@@ -207,6 +210,11 @@ def test_a_save_never_leaves_half_a_record_on_disk(tmp_path):
                 text = record.read_text(encoding="utf-8")
             except OSError:
                 continue
+            finally:
+                # Real readers (the dashboard, the TUI, a second command) let go
+                # between reads; one that reopened at once could hold the file
+                # for the whole of _replace's budget on Windows (#322).
+                time.sleep(0.001)
             try:
                 json.loads(text)
             except ValueError:
@@ -222,6 +230,38 @@ def test_a_save_never_leaves_half_a_record_on_disk(tmp_path):
         stop.set()
         reader.join(5)
     assert torn == []
+
+
+def test_a_save_waits_out_a_reader_that_holds_the_record(tmp_path, monkeypatch):
+    """On Windows a reader holding `session.json` makes the rename fail; the save
+    retries until the reader lets go instead of failing or writing in place (#322)."""
+    real = os.replace
+    refusals = iter(range(5))
+
+    def held(src, dst):
+        if next(refusals, None) is not None:
+            raise PermissionError(5, "Access is denied")
+        real(src, dst)
+
+    monkeypatch.setattr(store_mod.os, "replace", held)
+    tmp = tmp_path / "x.tmp"
+    tmp.write_text("new", encoding="utf-8")
+    store_mod._replace(tmp, tmp_path / "x")
+    assert next(refusals, None) is None          # every refusal was waited out
+    assert (tmp_path / "x").read_text(encoding="utf-8") == "new"
+    assert not tmp.exists()
+
+
+def test_a_reader_that_never_lets_go_fails_the_save(tmp_path, monkeypatch):
+    def held(src, dst):
+        raise PermissionError(5, "Access is denied")
+
+    monkeypatch.setattr(store_mod.os, "replace", held)
+    tmp = tmp_path / "x.tmp"
+    tmp.write_text("new", encoding="utf-8")
+    with pytest.raises(PermissionError):
+        store_mod._replace(tmp, tmp_path / "x", budget_s=0.1)
+    assert not (tmp_path / "x").exists()
 
 
 def test_a_live_store_does_not_revert_what_another_writer_filed(tmp_path):
