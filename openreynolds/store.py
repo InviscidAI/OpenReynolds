@@ -11,6 +11,7 @@ import contextlib
 import hashlib
 import json
 import os
+import random
 import tempfile
 import time
 import uuid
@@ -658,7 +659,7 @@ def _record_lock(path: Path) -> Iterator[None]:
             handle.close()
 
 
-def _replace(tmp: Path, path: Path, tries: int = 20) -> None:
+def _replace(tmp: Path, path: Path, budget_s: float = 2.0) -> None:
     """`os.replace`, which on Windows a concurrent reader can refuse.
 
     CPython opens a file for reading without `FILE_SHARE_DELETE`, so on Windows the
@@ -668,15 +669,20 @@ def _replace(tmp: Path, path: Path, tries: int = 20) -> None:
     closes it; what must not happen is giving up and writing in place, which is the
     truncation #167 is about. A reader that never lets go raises, rather than quietly
     dropping the save.
+
+    The retry runs for a time budget, not a count, and its pauses are jittered: a
+    reader that reopens the file on a steady rhythm could otherwise be open at every
+    one of a fixed number of evenly spaced tries (#322).
     """
-    for attempt in range(tries):
+    deadline = time.monotonic() + budget_s
+    while True:
         try:
             os.replace(tmp, path)
             return
         except PermissionError:
-            if attempt == tries - 1:
+            if time.monotonic() >= deadline:
                 raise
-            time.sleep(0.05)
+            time.sleep(random.uniform(0.005, 0.05))
 
 
 def _now() -> str:
