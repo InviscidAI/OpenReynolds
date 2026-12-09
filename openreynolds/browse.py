@@ -8,7 +8,10 @@ nothing the model does depends on whether anyone is looking.
 
 from __future__ import annotations
 
+import os
 import shlex
+import shutil
+import tempfile
 import time
 from dataclasses import dataclass
 from pathlib import Path
@@ -64,6 +67,61 @@ still what runs, `Browser.tree` now drops the partial tail of a capped output an
 says the listing was cut (`Listing.output_capped`), and `_parse` refuses a row that
 is not under the listed path -- so a cut can still cost entries, but never invent one."""
 
+
+
+def fetch_dated(
+    backend: Backend, paths: list[str], local_dir: Path, **kwargs: object
+) -> tuple[list[Path], list[Path]]:
+    """`backend.get_tree` into `local_dir`, each copy dated to when it was asked for.
+    Answers (what landed, where it is now; what landed and could not be put there).
+
+    The mirror's question of a copy is whether the workspace's file is newer than it
+    (`mirror._already_here`), and the runner judges what it uploads by the same mtime
+    (ui#184, ui#185). Neither what a backend leaves answers it: the hosted archive is
+    unpacked with the moment it landed, which can be long after the workspace read the
+    file, and a same-size rewrite in between read as copied; the local and Docker
+    backends keep the workspace's own mtime, which is right until a rewrite lands in
+    the same second. The workspace reads each file after the request reached it, so a
+    file written after its copy was taken is written after this moment.
+
+    Landed beside `local_dir` in a `.partial-*` directory (which every reader of a
+    study passes over), dated there and then moved in, so nothing reading the mirror
+    sees a copy with the wrong date. A batch is dated a microsecond apart in the order
+    its files landed with, so what sorts the newest render first still can.
+    """
+    local_dir = Path(local_dir)
+    local_dir.mkdir(parents=True, exist_ok=True)
+    staging = Path(tempfile.mkdtemp(dir=local_dir.parent, prefix=".partial-"))
+    try:
+        asked = time.time()
+        landed = backend.get_tree(paths, staging, **kwargs)  # type: ignore[arg-type]
+        missed: list[Path] = []
+        dated: list[tuple[float, Path]] = []
+        for source in landed:
+            try:
+                dated.append((Path(source).stat().st_mtime, Path(source)))
+            except OSError:
+                missed.append(Path(source))
+        dated.sort(key=lambda pair: pair[0])
+        roots = (staging, staging.resolve())
+        written: list[Path] = []
+        for rank, (_, source) in enumerate(reversed(dated)):
+            stamp = asked - rank * 1e-6
+            try:
+                relative = next(source.relative_to(root) for root in roots
+                                if root == source or root in source.parents)
+                target = local_dir / relative
+                os.utime(source, (stamp, stamp))
+                target.parent.mkdir(parents=True, exist_ok=True)
+                source.replace(target)
+            except (OSError, StopIteration):
+                missed.append(source)
+                continue
+            written.append(target)
+        written.reverse()
+        return written, missed
+    finally:
+        shutil.rmtree(staging, ignore_errors=True)
 
 @dataclass(frozen=True)
 class Entry:
@@ -458,7 +516,7 @@ class Browser:
         # listing of it first would be a round trip to learn what the caller said.
         try:
             if not self.backend.stat(path).is_dir:
-                return self.backend.get_tree([path], self.store.fetch_dir())
+                return fetch_dated(self.backend, [path], self.store.fetch_dir())[0]
         except BackendError:
             pass  # cannot tell what it is; let the walk below decide
 

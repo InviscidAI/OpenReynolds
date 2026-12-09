@@ -1995,13 +1995,21 @@ def _job_kill(ctx: ToolContext, args: dict[str, Any]) -> str:
 
 def _fetch(ctx: ToolContext, args: dict[str, Any]) -> str:
     paths = list(args["paths"])
-    written = ctx.backend.get_tree(paths, ctx.store.fetch_dir())
+    from .browse import fetch_dated
+
+    # Dated as the mirror dates its copies, which it then takes as current (ui#184).
+    written, missed = fetch_dated(ctx.backend, paths, ctx.store.fetch_dir())
+    unplaced = (
+        f"\n{len(missed)} file(s) came back but could not be put in place: "
+        + ", ".join(path.name for path in missed[:10])
+        if missed else ""
+    )
     if not written:
-        return "nothing was copied out"
+        return "nothing was copied out" + unplaced
     if ctx.on_fetch:
         ctx.on_fetch(written)
     listing = "\n".join(f"  {p}" for p in written)
-    return f"copied {len(written)} file(s) to the user's machine:\n{listing}"
+    return f"copied {len(written)} file(s) to the user's machine:\n{listing}{unplaced}"
 
 
 GEOMETRY_SUFFIXES = (".step", ".stp", ".iges", ".igs")

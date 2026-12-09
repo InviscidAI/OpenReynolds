@@ -8,6 +8,7 @@ checked here is the reporting: a skip nobody hears about is the failure mode.
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -371,6 +372,123 @@ def test_a_file_rewritten_on_the_instance_comes_down_again(backend, store):
 
     assert len(report.pulled) == 1
     assert backend.fetched == [f"{HOME}/notes.md"]
+
+
+def _here(store, path: str) -> Path:
+    return mirror.local_for(store.fetch_dir(), path)
+
+
+def test_a_copy_is_dated_to_when_it_was_asked_for_not_when_it_landed(backend, store):
+    """ui#184: the hosted archive is unpacked with the moment it lands, which may be
+    long after the workspace read it; a rewrite in between read as copied."""
+    workspace(backend, (f"{HOME}/notes.md", 1))
+    landed_late = 2 ** 31
+    plain = backend.get_tree
+
+    def late(paths, local_dir, **kwargs):
+        assert Path(local_dir).name.startswith(".partial-"), "landed beside the mirror, not in it"
+        written = plain(paths, local_dir, **kwargs)
+        for path in written:
+            os.utime(path, (landed_late, landed_late))
+        return written
+
+    backend.get_tree = late
+    asked = time.time()
+    mirror.sync(browser_for(backend, store))
+    assert asked - 1 <= _here(store, f"{HOME}/notes.md").stat().st_mtime <= time.time()
+
+
+def test_a_same_size_rewrite_within_the_second_of_the_copy_comes_down_again(backend, store):
+    """ui#184: whole seconds, strictly. Written in the second the copy was asked for,
+    it may be the copy or a rewrite after it; copied once more, it costs the copy."""
+    workspace(backend, (f"{HOME}/notes.md", 1))
+    mirror.sync(browser_for(backend, store))
+    second = int(_here(store, f"{HOME}/notes.md").stat().st_mtime)
+
+    def written_at(mtime: float) -> mirror.MirrorReport:
+        backend.fetched.clear()
+        backend.exec_result = ExecResult(0, f"-\t1\t{mtime}\t{HOME}/notes.md\n", False, None)
+        return mirror.sync(browser_for(backend, store))
+
+    assert written_at(second - 0.5).pulled == [], "written before that second: the copy"
+    assert backend.fetched == []
+    assert len(written_at(second + 0.0).pulled) == 1, "within it: perhaps a rewrite"
+    assert backend.fetched == [f"{HOME}/notes.md"]
+
+
+def test_every_way_a_file_is_copied_out_dates_it_to_when_it_was_asked_for(backend, store, ctx):
+    """ui#184 again: the agent's `fetch` and the files pane's pull of one file copy out
+    too, and the mirror then takes those copies as current."""
+    from openreynolds.tools import _fetch
+    workspace(backend, (f"{HOME}/a.md", 1), (f"{HOME}/b.md", 1))
+    plain = backend.get_tree
+
+    def late(paths, local_dir, **kwargs):
+        written = plain(paths, local_dir, **kwargs)
+        for path in written:
+            os.utime(path, (2 ** 31, 2 ** 31))
+        return written
+
+    backend.get_tree = late
+    _fetch(ctx, {"paths": [f"{HOME}/a.md"]})
+    browser_for(backend, store).pull(f"{HOME}/b.md")
+    for name in ("a.md", "b.md"):
+        assert _here(store, f"{HOME}/{name}").stat().st_mtime <= time.time(), name
+
+
+def test_a_batch_keeps_the_order_its_files_were_written_in(backend, store):
+    """The newest render is found by mtime; one request time for the whole batch
+    would make them all the newest."""
+    workspace(backend, (f"{HOME}/renders/a.png", 1), (f"{HOME}/renders/b.png", 1), (f"{HOME}/renders/c.png", 1))
+    plain = backend.get_tree
+
+    def written_in_order(paths, local_dir, **kwargs):
+        landed = plain(paths, local_dir, **kwargs)
+        for path in landed:
+            when = {"a.png": 1_700_000_300, "b.png": 1_700_000_100, "c.png": 1_700_000_200}[path.name]
+            os.utime(path, (when, when))
+        return landed
+
+    backend.get_tree = written_in_order
+    mirror.sync(browser_for(backend, store))
+    times = {name: _here(store, f"{HOME}/renders/{name}").stat().st_mtime for name in ("a.png", "b.png", "c.png")}
+    assert sorted(times, key=times.get) == ["b.png", "c.png", "a.png"]
+
+
+def test_a_studies_directory_behind_a_link_still_mirrors_from_the_hosted_archive(backend, tmp_path):
+    """The hosted extractor answers resolved paths; the study's directory may not be."""
+    import io
+    import tarfile
+    from openreynolds.backend.hosted import _extract_tar_gz
+    real = tmp_path / "real"
+    real.mkdir()
+    (tmp_path / "linked").symlink_to(real)
+    linked_store = Store(tmp_path / "linked" / "studies", "study-test")
+    workspace(backend, (f"{HOME}/notes.md", 5))
+
+    def archive(paths, local_dir, **kwargs):
+        data = io.BytesIO()
+        with tarfile.open(fileobj=data, mode="w:gz") as tar:
+            for path in paths:
+                info = tarfile.TarInfo(path.removeprefix("/work/"))
+                info.size = 5
+                tar.addfile(info, io.BytesIO(b"hello"))
+        return _extract_tar_gz(data.getvalue(), Path(local_dir))
+
+    backend.get_tree = archive
+    report = mirror.sync(browser_for(backend, linked_store))
+    assert len(report.pulled) == 1 and not report.warnings, report.warnings
+    assert _here(linked_store, f"{HOME}/notes.md").read_bytes() == b"hello"
+
+
+def test_a_file_on_this_disk_is_not_asked_about_elsewhere(backend, store):
+    """The kept check may cost the runner a request to its bucket; a file this disk
+    already has needs no answer from it."""
+    workspace(backend, (f"{HOME}/notes.md", 1))
+    mirror.sync(browser_for(backend, store))
+    asked: list[Path] = []
+    report = mirror.sync(browser_for(backend, store), kept=lambda target, size, mtime: asked.append(target))
+    assert report.unchanged == 1 and asked == []
 
 
 def test_a_file_that_grew_comes_down_again(backend, store):
