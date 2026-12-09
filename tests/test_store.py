@@ -247,7 +247,9 @@ def test_a_save_waits_out_a_reader_that_holds_the_record(tmp_path, monkeypatch):
     tmp = tmp_path / "x.tmp"
     tmp.write_text("new", encoding="utf-8")
     store_mod._replace(tmp, tmp_path / "x")
+    assert next(refusals, None) is None          # every refusal was waited out
     assert (tmp_path / "x").read_text(encoding="utf-8") == "new"
+    assert not tmp.exists()
 
 
 def test_a_reader_that_never_lets_go_fails_the_save(tmp_path, monkeypatch):
