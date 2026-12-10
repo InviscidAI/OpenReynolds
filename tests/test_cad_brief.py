@@ -309,6 +309,31 @@ def test_the_generator_refuses_rather_than_writing_a_stale_index(api, tmp_path, 
         api.GROUPS.pop()
 
 
+def test_the_ocp_section_is_checked_in_both_directions(api, monkeypatch):
+    """#327: the agent wrote `TopoDS.Edge_s` and `TopTools_ListOfShape` on an OCP 8
+    image for three hours. The section that tells it not to is only worth having while
+    it is true, so a name it teaches that has gone is an error, and so is a 7.x name it
+    calls gone that the installed OCP still has."""
+    pytest.importorskip("OCP")
+    assert api.ocp_unresolved() == []
+    taught_but_gone = ("No_Such_Collection", "OCP.collections",
+                       "TopTools_ListOfShape", "OCP.TopTools")
+    gone_but_there = ("List_TopoDS_Shape", "OCP.collections", "TopoDS.Edge", "OCP.TopoDS")
+    monkeypatch.setattr(api, "OCP_RENAMED", [taught_but_gone, gone_but_there])
+    wrong = api.ocp_unresolved()
+    assert "OCP.collections.No_Such_Collection" in wrong
+    assert any(w.startswith("OCP.TopoDS.TopoDS.Edge (still there") for w in wrong)
+    assert api.main(["--check"]) == 2
+
+
+def test_the_ocp_section_names_the_installed_ocp(api, index):
+    """The version in the heading paragraph is read off the wheel, not typed."""
+    version = api.ocp_version()
+    if version is None:
+        pytest.skip("no OCP wheel here")
+    assert f"it is {version}, which binds OCCT 8" in index
+
+
 def test_the_shipped_index_is_what_the_generator_produces(index):
     """It is committed so it reaches `/work/.toolbox/` with the rest of the toolbox;
     committing it is also how it can drift, so it is compared rather than trusted."""

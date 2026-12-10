@@ -39,7 +39,9 @@ One interpreter, and `python3` in a shell is it — the one the renderers use. I
   than as a filename somebody had to remember to save. Nothing needs to be arranged to
   use them from a shell either: `python3 -m ipykernel` is here, and `jupyter_client`'s
   `KernelManager` starts the `python3` kernel spec.
-- **build123d** — parametric CAD in readable Python on the same OpenCASCADE kernel (via OCP):
+- **build123d** — parametric CAD in readable Python on the same OpenCASCADE kernel (via OCP
+  8.0.1.1.0, which binds OCCT 8 and renamed names that OCP 7.x code uses, such as
+  `TopoDS.Edge_s` and `TopTools_ListOfShape`: the renames are listed in `b123d_api.md`):
   `Cylinder(5, 40) - Cylinder(4, 40)` is a penne, `export_step(part, "body.step")` writes the
   B-rep gmsh imports with `merge`/`importShapes` and meshes. This is the editable layer: a
   solid as a short script, and STEP as the file any CAD program opens.

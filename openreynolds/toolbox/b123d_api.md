@@ -48,6 +48,11 @@ nothing here does the job, dropping to OCCT is legitimate -- do it deliberately,
 before you call, and keep the expensive part in its own cell.
 
 
+## OCP 8: the 7.x names that fail here
+
+If you do drop to `OCP`, it is 8.0.1.1.0, which binds OCCT 8, and code written for OCP 7.x fails on names that look right. The `TopoDS` downcasts lost their `_s`: `TopoDS.Edge(s)`, not `TopoDS.Edge_s(s)`, and the same for Face, Wire, Vertex, Shell, Solid, Compound, CompSolid. The `TopTools_*Of*` collections are gone from `OCP.TopTools`; they are in `OCP.collections` as `List_TopoDS_Shape`, `Sequence_TopoDS_Shape`, `Map_TopoDS_Shape_TopTools_ShapeMapHasher` and `IndexedMap_TopoDS_Shape_TopTools_ShapeMapHasher` (what `TopExp.MapShapes_s` fills). `Bnd_Box.Get()` raises `TypeError: Unable to convert function return value to a Python type`; use `CornerMin()` and `CornerMax()`. Other static methods keep the `_s` (`TopExp.MapShapes_s`, `BRep_Tool.Triangulation_s`), and for anything else, ask `dir()` before guessing a second name. Each name here is checked against the installed OCP, and each 7.x name checked to be absent from it.
+
+
 Checked against build123d 0.13.0.
 
 

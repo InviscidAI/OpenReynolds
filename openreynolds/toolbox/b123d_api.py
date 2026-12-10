@@ -30,7 +30,9 @@ Three cuts made on purpose, all of them the same decision:
   the builder surface beside it invites exactly the hidden-state failures the choice was
   made to avoid.
 * **Raw OCCT is absent.** `BRep*`, `Bnd_*`, `TopoDS*`, `gp_*` are the kernel underneath,
-  reachable and occasionally necessary, and not what this list is for.
+  reachable and occasionally necessary, and not what this list is for. The one exception
+  is a short section on the OCP 8 renames, because an agent that does drop to the kernel
+  writes the OCP 7.x names it learned, and they fail here (#327).
 * **Standard-library leakage is absent.** `cos`, `sqrt`, `dataclass`, `Any` arrive in
   `dir(build123d)` by re-export and are not build123d's API.
 
@@ -383,6 +385,124 @@ GROUPS: list[tuple[str, str, list[tuple[str, str, str]]]] = [
 ]
 
 
+# -- OCP 8: the names an OCP 7.x habit writes, and what replaced them -----------
+#
+# The kernel's own bindings are not this file's subject (see the docstring), but one
+# thing about them is: the image's OCP is 8.x, OCCT 8 renamed what most OCP code in the
+# wild is written with, and nothing else the agent reads says so. One run spent eleven
+# cells and three hours writing `TopoDS.Edge_s` and `TopTools_ListOfShape` (#327).
+#
+# Written as one paragraph of prose, not as entries: the index is a reading list for
+# build123d and must not become one for the kernel (`test_raw_occt_bindings_are_absent_
+# from_the_index`). This is a correction for when the agent has already decided to drop.
+#
+# (write, in module, the 7.x name, from module). Both halves are checked: the name to
+# write must resolve, and the 7.x name must not, so the paragraph cannot go on warning
+# about a rename the installed OCP has undone, or teach a name it has dropped.
+
+OCP_DISTRIBUTIONS = ("cadquery-ocp-novtk", "cadquery-ocp")
+
+DOWNCASTS = ("Edge", "Face", "Wire", "Vertex", "Shell", "Solid", "Compound", "CompSolid")
+
+OCP_RENAMED = [
+    ("List_TopoDS_Shape", "OCP.collections", "TopTools_ListOfShape", "OCP.TopTools"),
+    ("Sequence_TopoDS_Shape", "OCP.collections", "TopTools_SequenceOfShape", "OCP.TopTools"),
+    ("Map_TopoDS_Shape_TopTools_ShapeMapHasher", "OCP.collections",
+     "TopTools_MapOfShape", "OCP.TopTools"),
+    ("IndexedMap_TopoDS_Shape_TopTools_ShapeMapHasher", "OCP.collections",
+     "TopTools_IndexedMapOfShape", "OCP.TopTools"),
+]
+
+# Static methods elsewhere keep the suffix, so "drop the `_s`" is not a rule to apply
+# everywhere. Each is checked to resolve.
+OCP_KEPT_SUFFIX = [
+    ("OCP.TopExp", "TopExp.MapShapes_s"),
+    ("OCP.BRep", "BRep_Tool.Triangulation_s"),
+    ("OCP.BRepGProp", "BRepGProp.VolumeProperties_s"),
+    ("OCP.BRepBndLib", "BRepBndLib.Add_s"),
+]
+
+
+def ocp_version() -> str | None:
+    """The installed OCP wheel's version, or None when there is no OCP here."""
+    from importlib.metadata import PackageNotFoundError, version
+
+    for distribution in OCP_DISTRIBUTIONS:
+        try:
+            return version(distribution)
+        except PackageNotFoundError:
+            continue
+    return None
+
+
+def _bnd_box_get_raises() -> bool:
+    """Whether `Bnd_Box.Get()` still fails to convert its return value, as it does in
+    OCP 8.0.1.1.0. The section tells the agent so; if it starts working, that is stale."""
+    # By name, like `library()`: the script runs wherever build123d does, and a static
+    # import of OCP would count it among the scripts that need the [cad] extra.
+    box = importlib.import_module("OCP.Bnd").Bnd_Box()
+    box.Update(0.0, 0.0, 0.0, 1.0, 1.0, 1.0)
+    try:
+        box.Get()
+    except TypeError:
+        return True
+    return False
+
+
+def ocp_unresolved() -> list[str]:
+    """What the OCP section says that the installed OCP contradicts."""
+    wrong = []
+
+    def resolves(module_name: str, dotted: str) -> bool:
+        try:
+            resolve(importlib.import_module(module_name), dotted)
+        except (ImportError, AttributeError):
+            return False
+        return True
+
+    for write, module, gone, gone_module in OCP_RENAMED:
+        if not resolves(module, write):
+            wrong.append(f"{module}.{write}")
+        if resolves(gone_module, gone):
+            wrong.append(f"{gone_module}.{gone} (still there; the section says it is gone)")
+    for name in DOWNCASTS:
+        if not resolves("OCP.TopoDS", f"TopoDS.{name}"):
+            wrong.append(f"OCP.TopoDS.TopoDS.{name}")
+        if resolves("OCP.TopoDS", f"TopoDS.{name}_s"):
+            wrong.append(f"OCP.TopoDS.TopoDS.{name}_s (still there; the section says it is gone)")
+    for module, dotted in OCP_KEPT_SUFFIX:
+        if not resolves(module, dotted):
+            wrong.append(f"{module}.{dotted}")
+    for dotted in ("Bnd_Box.CornerMin", "Bnd_Box.CornerMax"):
+        if not resolves("OCP.Bnd", dotted):
+            wrong.append(f"OCP.Bnd.{dotted}")
+    if resolves("OCP.Bnd", "Bnd_Box.Get") and not _bnd_box_get_raises():
+        wrong.append("OCP.Bnd.Bnd_Box.Get (it converts now; the section says it raises)")
+    return wrong
+
+
+def render_ocp() -> str:
+    """The OCP paragraph. Its names are resolved by `ocp_unresolved`, not here."""
+    version = ocp_version() or "unknown"
+    others = ", ".join(DOWNCASTS[1:])
+    collections = ", ".join(f"`{write}`" for write, *_ in OCP_RENAMED[:-1])
+    indexed = OCP_RENAMED[-1][0]
+    kept = ", ".join(f"`{dotted}`" for _, dotted in OCP_KEPT_SUFFIX[:2])
+    return (
+        "\n## OCP 8: the 7.x names that fail here\n\n"
+        f"If you do drop to `OCP`, it is {version}, which binds OCCT 8, and code written "
+        "for OCP 7.x fails on names that look right. The `TopoDS` downcasts lost their "
+        f"`_s`: `TopoDS.Edge(s)`, not `TopoDS.Edge_s(s)`, and the same for {others}. The "
+        "`TopTools_*Of*` collections are gone from `OCP.TopTools`; they are in "
+        f"`OCP.collections` as {collections} and `{indexed}` (what `TopExp.MapShapes_s` "
+        "fills). `Bnd_Box.Get()` raises `TypeError: Unable to convert function return "
+        "value to a Python type`; use `CornerMin()` and `CornerMax()`. Other static "
+        f"methods keep the `_s` ({kept}), and for anything else, ask `dir()` before "
+        "guessing a second name. Each name here is checked against the installed OCP, "
+        "and each 7.x name checked to be absent from it.\n"
+    )
+
+
 # -- introspection -------------------------------------------------------------
 
 
@@ -472,7 +592,7 @@ def render(module=None) -> str:
     """The whole index. Every entry is resolved here, so a stale name raises."""
     module = module or library()
     version = getattr(module, "__version__", "unknown")
-    out = [HEADER, f"\nChecked against build123d {version}.\n"]
+    out = [HEADER, render_ocp(), f"\nChecked against build123d {version}.\n"]
 
     out.append("\n## The operators -- this is algebra mode\n")
     out.append(
@@ -513,7 +633,7 @@ def unresolved(module=None) -> list[str]:
                 resolve(module, name)
             except AttributeError:
                 gone.append(name)
-    return gone
+    return gone + ocp_unresolved()
 
 
 def main(argv: list[str] | None = None) -> int:
