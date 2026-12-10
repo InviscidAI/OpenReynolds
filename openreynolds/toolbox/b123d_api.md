@@ -48,6 +48,11 @@ nothing here does the job, dropping to OCCT is legitimate -- do it deliberately,
 before you call, and keep the expensive part in its own cell.
 
 
+## OCP 8: the 7.x names that fail here
+
+If you drop to `OCP`, it is 8.0.1.1.0 (OCCT 8), and some OCP 7.x names fail here. The `TopoDS` downcasts lost their `_s`: `TopoDS.Edge(s)`, not `TopoDS.Edge_s(s)`, and likewise for every shape type; other static methods keep it (`BRep_Tool.Triangulation_s`). Every `<Kind>Of<T>` typedef in `TopTools`, `TColgp` and `TColStd` is gone; the classes are in `OCP.collections` as `<Kind>_<T>`, and shape maps carry the hasher: `TopTools_ListOfShape` is `List_TopoDS_Shape` (iterable; no iterator class), `TColgp_HArray1OfPnt` is `HArray1_gp_Pnt` (what `GeomAPI_Interpolate` takes), `TColStd_Array1OfReal` is `Array1_double`, `TopTools_IndexedMapOfShape` is `IndexedMap_TopoDS_Shape_TopTools_ShapeMapHasher` (what `TopExp.MapShapes_s` fills), `TopTools_IndexedDataMapOfShapeListOfShape` is `IndexedDataMap_TopoDS_Shape_List_TopoDS_Shape_TopTools_ShapeMapHasher` (what `TopExp.MapShapesAndAncestors_s` fills). Search: `[n for n in dir(OCP.collections) if "gp_Pnt" in n]`. `Bnd_Box.Get()` raises `TypeError: Unable to convert function return value to a Python type`; use `CornerMin()` and `CornerMax()`. Checked against OCP 8.0.1.1.0.
+
+
 Checked against build123d 0.13.0.
 
 

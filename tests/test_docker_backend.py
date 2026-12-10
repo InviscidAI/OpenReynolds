@@ -127,6 +127,16 @@ def test_the_cad_wheels_are_pinned_exactly_and_the_image_checks_them():
     assert 'version("cadquery-ocp-novtk") == sys.argv[2]' in check
 
 
+def test_the_agents_environment_names_the_ocp_the_image_pins():
+    """ENVIRONMENT.md tells the agent which OCP it is on, because OCP 8 renamed what
+    7.x code is written with (#327). A bump of the pin has to be a bump of that line."""
+    dockerfile = (REPO / "docker/workspace/Dockerfile").read_text(encoding="utf-8")
+    ocp = re.search(r"^ARG OCP_VERSION=(\S+)$", dockerfile, re.MULTILINE).group(1)
+    environment = (REPO / "openreynolds/toolbox/ENVIRONMENT.md").read_text(encoding="utf-8")
+    assert f"OCP {ocp}," in " ".join(environment.split()), (
+        f"ENVIRONMENT.md does not name OCP {ocp}, the version the image pins")
+
+
 def test_the_images_python_stack_is_asked_for_by_version_and_checked():
     """The same defect as the CAD wheels above, in the line next to them.
 
