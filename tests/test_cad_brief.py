@@ -324,6 +324,10 @@ def test_the_ocp_section_is_checked_in_both_directions(api, monkeypatch):
     assert "OCP.collections.No_Such_Collection" in wrong
     assert any(w.startswith("OCP.TopoDS.TopoDS.Edge (still there") for w in wrong)
     assert api.main(["--check"]) == 2
+    monkeypatch.setattr(api, "OCP_RENAMED", [])
+    monkeypatch.setattr(api, "OCP_GONE", [("OCP.TopoDS", "TopoDS.Face")])
+    assert api.ocp_unresolved() == [
+        "OCP.TopoDS.TopoDS.Face (still there; the section says it is gone)"]
 
 
 def test_the_ocp_section_names_the_installed_ocp(api, index):

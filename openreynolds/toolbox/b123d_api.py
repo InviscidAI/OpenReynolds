@@ -419,11 +419,13 @@ OCP_RENAMED = [
      "what `TopExp.MapShapesAndAncestors_s` fills"),
 ]
 
-# Gone with nothing of the same shape to name in its place.
+# Gone with nothing of the same shape to name in its place: the list is iterable.
 OCP_GONE = [
     ("OCP.TopTools", "TopTools_ListIteratorOfListOfShape"),
-    ("OCP.TColgp", "TColgp_Array1OfPnt"),
 ]
+
+# The rule itself, not only its examples: no `*Of*` collection is left in these modules.
+OCP_EMPTIED = ("OCP.TopTools", "OCP.TColgp")
 
 # Static methods elsewhere keep the suffix, so "drop the `_s`" is not a rule to apply
 # everywhere. Each is checked to resolve.
@@ -432,6 +434,7 @@ OCP_KEPT_SUFFIX = [
     ("OCP.BRep", "BRep_Tool.Triangulation_s"),
     ("OCP.BRepGProp", "BRepGProp.VolumeProperties_s"),
     ("OCP.BRepBndLib", "BRepBndLib.Add_s"),
+    ("OCP.TopExp", "TopExp.MapShapesAndAncestors_s"),
 ]
 
 
@@ -480,6 +483,13 @@ def ocp_unresolved() -> list[str]:
     for module, gone in OCP_GONE:
         if resolves(module, gone):
             wrong.append(f"{module}.{gone} (still there; the section says it is gone)")
+    for module in OCP_EMPTIED:
+        left = [n for n in dir(importlib.import_module(module)) if "Of" in n]
+        if left:
+            wrong.append(f"{module} still has {', '.join(left)} (the rule says they moved)")
+    interpolate = importlib.import_module("OCP.GeomAPI").GeomAPI_Interpolate
+    if "HArray1_gp_Pnt" not in (interpolate.__init__.__doc__ or ""):
+        wrong.append("OCP.GeomAPI.GeomAPI_Interpolate (no longer takes HArray1_gp_Pnt)")
     for name in DOWNCASTS:
         if not resolves("OCP.TopoDS", f"TopoDS.{name}"):
             wrong.append(f"OCP.TopoDS.TopoDS.{name}")
@@ -506,7 +516,7 @@ def render_ocp() -> str:
     kept = ", ".join(f"`{dotted}`" for _, dotted in OCP_KEPT_SUFFIX[1:2])
     return (
         "\n## OCP 8: the 7.x names that fail here\n\n"
-        f"If you drop to `OCP`, it is {version} (OCCT 8), and OCP 7.x names fail here. "
+        f"If you drop to `OCP`, it is {version} (OCCT 8), and some OCP 7.x names fail here. "
         "The `TopoDS` downcasts lost their "
         "`_s`: `TopoDS.Edge(s)`, not `TopoDS.Edge_s(s)`, and likewise for every shape "
         f"type; other static methods keep it ({kept}). Every `<Kind>Of<T>` typedef in "
