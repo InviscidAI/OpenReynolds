@@ -501,6 +501,47 @@ def test_a_running_transient_reports_where_it_is(tmp_path, progress_report):
     assert report["eta"]["confidence"] == "medium"  # adjustTimeStep is on
 
 
+STEADY_CONTROL = CONTROL_DICT.replace("pimpleFoam", "simpleFoam").replace("endTime         3.1;", "endTime         400;")
+
+
+def test_a_run_that_converged_before_end_time_has_no_time_left(tmp_path, progress_report):
+    """A steady duct at Re 100 met its residualControl at iteration 119 of 400 and the
+    log said so (`SIMPLE solution converged in 119 iterations`, then `End`). This
+    reported "30%" and "about 2 s left (281 iterations to go)" for a run that was over."""
+    log = steady_log(iterations=40) + "\nSIMPLE solution converged in 40 iterations\n\nEnd\n"
+    case = make_case(tmp_path, control=STEADY_CONTROL, log=log)
+
+    report = progress_report.collect(case)
+    text = progress_report.render_text(report)
+
+    assert report["solve"]["ended"][0] == "ended: the solver reported convergence at iteration 40"
+    assert report["eta"]["seconds_remaining"] is None
+    assert report["eta"]["units_remaining"] is None
+    assert "convergence at iteration 40" in report["eta"]["why"]
+    assert "iterations to go" not in text
+    assert "ended: the solver reported convergence at iteration 40" in text
+
+
+def test_a_run_that_failed_says_so_and_has_no_time_left(tmp_path, progress_report):
+    log = transient_log(steps=20) + "\n--> FOAM FATAL ERROR: Maximum number of iterations exceeded\n"
+    case = make_case(tmp_path, log=log)
+
+    report = progress_report.collect(case)
+
+    assert "FOAM FATAL" in report["solve"]["ended"][0]
+    assert report["eta"]["seconds_remaining"] is None
+    assert "this run failed" in progress_report.render_text(report)
+
+
+def test_a_log_still_being_written_is_not_read_as_ended(tmp_path, progress_report):
+    case = make_case(tmp_path, log=transient_log(steps=40, dt=0.05, wall_per_step=2.0))
+
+    report = progress_report.collect(case)
+
+    assert report["solve"]["ended"] is None
+    assert report["eta"]["seconds_remaining"] == pytest.approx((3.1 - 2.0) * 40.0)
+
+
 def test_the_text_and_the_json_are_the_same_facts(tmp_path, progress_report):
     case = make_case(tmp_path, log=transient_log(steps=20))
 

@@ -742,7 +742,14 @@ def collect(case: Path, *, log: Path | None = None, window: int | None = None) -
         "continuity": None,
         "bounding": data["bounding"],
         "fraction": None,
+        "ended": None,
     }
+    # A log that says how it ended has no time left, whatever endTime says. A steady
+    # solve that met its residualControl stops at iteration 119 of 400, and was
+    # reported "30%" with "about 2 s left (281 iterations to go)" for a run that was
+    # over. Only an ended log is read this way: one still being written is unchanged.
+    if data.get("fatal") or data.get("converged_at") is not None or data.get("ended"):
+        solve["ended"] = log_digest.how_it_ended(data, target)
     if data["courant"]:
         solve["courant"] = {"mean": data["courant"][0], "max": data["courant"][1]}
     if data["continuity"]:
@@ -765,13 +772,16 @@ def collect(case: Path, *, log: Path | None = None, window: int | None = None) -
 
     report["solve"] = solve
     report["residuals"] = residual_trend(data["residuals"], window)
-    report["eta"] = estimate_eta(
-        pace_points(tail_text(solver_log)),
-        target,
-        steady=steady,
-        adjustable_dt=bool(control.get("adjust_time_step", False)),
-        window=window,
-    )
+    if solve["ended"]:
+        report["eta"] = no_eta(solve["ended"][0].removeprefix("ended: "), solve["unit"])
+    else:
+        report["eta"] = estimate_eta(
+            pace_points(tail_text(solver_log)),
+            target,
+            steady=steady,
+            adjustable_dt=bool(control.get("adjust_time_step", False)),
+            window=window,
+        )
     report["frames"] = _frames_for(root, case, len(write_times(case)))
     return report
 
@@ -858,6 +868,8 @@ def render_text(report: dict[str, Any]) -> str:
             end = f" of endTime {solve['end_time']:g}" if solve["end_time"] is not None else ""
             fraction = f"    {solve['fraction'] * 100:.0f}%" if solve["fraction"] is not None else ""
             lines.append(_cont(f"Time = {solve['time']:g}{end}{fraction}    ({solve['steps']} {unit})"))
+        for sentence in solve.get("ended") or []:
+            lines.extend(_wrapped(sentence))
         if solve.get("exec_time") is not None:
             lines.append(_cont(f"ExecutionTime {duration(solve['exec_time'])}"))
         if solve.get("courant"):
