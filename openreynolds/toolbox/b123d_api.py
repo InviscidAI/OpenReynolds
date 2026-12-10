@@ -396,21 +396,33 @@ GROUPS: list[tuple[str, str, list[tuple[str, str, str]]]] = [
 # build123d and must not become one for the kernel (`test_raw_occt_bindings_are_absent_
 # from_the_index`). This is a correction for when the agent has already decided to drop.
 #
-# (write, in module, the 7.x name, from module). Both halves are checked: the name to
-# write must resolve, and the 7.x name must not, so the paragraph cannot go on warning
-# about a rename the installed OCP has undone, or teach a name it has dropped.
+# (write, in module, the 7.x name, from module, note). Both halves are checked: the name
+# to write must resolve, and the 7.x name must not, so the paragraph cannot go on warning
+# about a rename the installed OCP has undone, or teach a name it has dropped. The
+# examples are the ones an agent is most likely to type: shape lists, spline points,
+# and the two maps `TopExp` fills. The rule in the prose covers the rest.
 
 OCP_DISTRIBUTIONS = ("cadquery-ocp-novtk", "cadquery-ocp")
 
 DOWNCASTS = ("Edge", "Face", "Wire", "Vertex", "Shell", "Solid", "Compound", "CompSolid")
 
 OCP_RENAMED = [
-    ("List_TopoDS_Shape", "OCP.collections", "TopTools_ListOfShape", "OCP.TopTools"),
-    ("Sequence_TopoDS_Shape", "OCP.collections", "TopTools_SequenceOfShape", "OCP.TopTools"),
-    ("Map_TopoDS_Shape_TopTools_ShapeMapHasher", "OCP.collections",
-     "TopTools_MapOfShape", "OCP.TopTools"),
+    ("List_TopoDS_Shape", "OCP.collections", "TopTools_ListOfShape", "OCP.TopTools",
+     "iterable; no iterator class"),
+    ("HArray1_gp_Pnt", "OCP.collections", "TColgp_HArray1OfPnt", "OCP.TColgp",
+     "what `GeomAPI_Interpolate` takes"),
+    ("Array1_double", "OCP.collections", "TColStd_Array1OfReal", "OCP.TColStd", ""),
     ("IndexedMap_TopoDS_Shape_TopTools_ShapeMapHasher", "OCP.collections",
-     "TopTools_IndexedMapOfShape", "OCP.TopTools"),
+     "TopTools_IndexedMapOfShape", "OCP.TopTools", "what `TopExp.MapShapes_s` fills"),
+    ("IndexedDataMap_TopoDS_Shape_List_TopoDS_Shape_TopTools_ShapeMapHasher",
+     "OCP.collections", "TopTools_IndexedDataMapOfShapeListOfShape", "OCP.TopTools",
+     "what `TopExp.MapShapesAndAncestors_s` fills"),
+]
+
+# Gone with nothing of the same shape to name in its place.
+OCP_GONE = [
+    ("OCP.TopTools", "TopTools_ListIteratorOfListOfShape"),
+    ("OCP.TColgp", "TColgp_Array1OfPnt"),
 ]
 
 # Static methods elsewhere keep the suffix, so "drop the `_s`" is not a rule to apply
@@ -460,11 +472,14 @@ def ocp_unresolved() -> list[str]:
             return False
         return True
 
-    for write, module, gone, gone_module in OCP_RENAMED:
+    for write, module, gone, gone_module, _ in OCP_RENAMED:
         if not resolves(module, write):
             wrong.append(f"{module}.{write}")
         if resolves(gone_module, gone):
             wrong.append(f"{gone_module}.{gone} (still there; the section says it is gone)")
+    for module, gone in OCP_GONE:
+        if resolves(module, gone):
+            wrong.append(f"{module}.{gone} (still there; the section says it is gone)")
     for name in DOWNCASTS:
         if not resolves("OCP.TopoDS", f"TopoDS.{name}"):
             wrong.append(f"OCP.TopoDS.TopoDS.{name}")
@@ -484,22 +499,23 @@ def ocp_unresolved() -> list[str]:
 def render_ocp() -> str:
     """The OCP paragraph. Its names are resolved by `ocp_unresolved`, not here."""
     version = ocp_version() or "unknown"
-    others = ", ".join(DOWNCASTS[1:])
-    collections = ", ".join(f"`{write}`" for write, *_ in OCP_RENAMED[:-1])
-    indexed = OCP_RENAMED[-1][0]
-    kept = ", ".join(f"`{dotted}`" for _, dotted in OCP_KEPT_SUFFIX[:2])
+    renames = ", ".join(
+        f"`{gone}` is `{write}`" + (f" ({note})" if note else "")
+        for write, _, gone, _, note in OCP_RENAMED
+    )
+    kept = ", ".join(f"`{dotted}`" for _, dotted in OCP_KEPT_SUFFIX[1:2])
     return (
         "\n## OCP 8: the 7.x names that fail here\n\n"
-        f"If you do drop to `OCP`, it is {version}, which binds OCCT 8, and code written "
-        "for OCP 7.x fails on names that look right. The `TopoDS` downcasts lost their "
-        f"`_s`: `TopoDS.Edge(s)`, not `TopoDS.Edge_s(s)`, and the same for {others}. The "
-        "`TopTools_*Of*` collections are gone from `OCP.TopTools`; they are in "
-        f"`OCP.collections` as {collections} and `{indexed}` (what `TopExp.MapShapes_s` "
-        "fills). `Bnd_Box.Get()` raises `TypeError: Unable to convert function return "
-        "value to a Python type`; use `CornerMin()` and `CornerMax()`. Other static "
-        f"methods keep the `_s` ({kept}), and for anything else, ask `dir()` before "
-        "guessing a second name. Each name here is checked against the installed OCP, "
-        "and each 7.x name checked to be absent from it.\n"
+        f"If you drop to `OCP`, it is {version} (OCCT 8), and OCP 7.x names fail here. "
+        "The `TopoDS` downcasts lost their "
+        "`_s`: `TopoDS.Edge(s)`, not `TopoDS.Edge_s(s)`, and likewise for every shape "
+        f"type; other static methods keep it ({kept}). Every `<Kind>Of<T>` typedef in "
+        "`TopTools`, `TColgp` and `TColStd` is gone; the "
+        "classes are in `OCP.collections` as `<Kind>_<T>`, and shape maps carry the "
+        f"hasher: {renames}. Search: "
+        '`[n for n in dir(OCP.collections) if "gp_Pnt" in n]`. `Bnd_Box.Get()` raises '
+        "`TypeError: Unable to convert function return value to a Python type`; use "
+        f"`CornerMin()` and `CornerMax()`. Checked against OCP {version}.\n"
     )
 
 

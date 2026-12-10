@@ -317,8 +317,8 @@ def test_the_ocp_section_is_checked_in_both_directions(api, monkeypatch):
     pytest.importorskip("OCP")
     assert api.ocp_unresolved() == []
     taught_but_gone = ("No_Such_Collection", "OCP.collections",
-                       "TopTools_ListOfShape", "OCP.TopTools")
-    gone_but_there = ("List_TopoDS_Shape", "OCP.collections", "TopoDS.Edge", "OCP.TopoDS")
+                       "TopTools_ListOfShape", "OCP.TopTools", "")
+    gone_but_there = ("List_TopoDS_Shape", "OCP.collections", "TopoDS.Edge", "OCP.TopoDS", "")
     monkeypatch.setattr(api, "OCP_RENAMED", [taught_but_gone, gone_but_there])
     wrong = api.ocp_unresolved()
     assert "OCP.collections.No_Such_Collection" in wrong
@@ -331,7 +331,7 @@ def test_the_ocp_section_names_the_installed_ocp(api, index):
     version = api.ocp_version()
     if version is None:
         pytest.skip("no OCP wheel here")
-    assert f"it is {version}, which binds OCCT 8" in index
+    assert f"it is {version} (OCCT 8)" in index
 
 
 def test_the_shipped_index_is_what_the_generator_produces(index):
