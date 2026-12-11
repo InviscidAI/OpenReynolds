@@ -86,8 +86,8 @@ COMMANDS: tuple[Spec, ...] = (
     Spec("/status", ("/what",), STATUS, "",
          "what is happening right now, answered here; the agent is not told",
          "Jobs running, the thread size, tokens sent and how much came from the cache, "
-         "and when the workspace last synced. Built from what the harness already "
-         "knows, so it costs no model call."),
+         "and when the workspace last synced. Built from the session's own records, so "
+         "it costs no model call."),
     Spec("/files", ("/ls",), FILES, "[path]",
          "look at the workspace",
          "Lists the study's directory on the workspace, or the path you give. Answered "

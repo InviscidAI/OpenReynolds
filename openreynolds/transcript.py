@@ -141,7 +141,7 @@ def event_label(text: str) -> str:
         return "thread refresh"
     if head.startswith("study "):
         return "briefing"
-    return "from the harness"
+    return "note"
 
 
 def _epoch(stamp: Any) -> float | None:
