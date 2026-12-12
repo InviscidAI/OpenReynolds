@@ -374,8 +374,12 @@ def test_the_toolbox_sticks_to_what_the_image_provides():
     # on the image wherever build123d is, and `cad_export.py` reaches through it for the
     # one thing build123d does not expose: the triangulation already attached to a
     # shape, which is what lets a patch set come off a single tessellation.
+    # vtkmodules is pyvista's own VTK, so it is on the image wherever pyvista is.
+    # `results.py`, `render.py` and `showcase.py` reach it for the one setting pyvista
+    # does not expose: the text renderer's backend, held at FreeType so a `|U|` label
+    # does not start VTK's embedded interpreter and take over stdout.
     third_party = {"numpy", "matplotlib", "pandas", "pyvista", "imageio", "gmsh",
-                   "build123d", "OCP"}
+                   "build123d", "OCP", "vtkmodules"}
     siblings = {script.stem for script in TOOLBOX.glob("*.py")}
     allowed = set(sys.stdlib_module_names) | third_party | siblings | {"__future__"}
     for script in sorted(TOOLBOX.glob("*.py")):
