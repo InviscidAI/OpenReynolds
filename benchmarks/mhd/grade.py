@@ -259,16 +259,20 @@ def grade_hartmann(case: Path, hartmann: float, mean_velocity: float,
     # trap.
     measured_mean = float(np.sum(0.5 * (ux[1:] + ux[:-1]) * np.diff(eta))) / (
         eta[-1] - eta[0])
-    rate_error = abs(measured_mean - mean_velocity) / mean_velocity
+    # The size decides the verdict and the sign is what is printed. Both notes used to
+    # format the absolute value with `+`, so a flow rate 0.29% low and a centreline 0.35%
+    # low were reported as `+0.29%` and `+0.353%`: the same mistake the journey test made
+    # and was corrected for, in the place its numbers come from.
+    rate_error = (measured_mean - mean_velocity) / mean_velocity
     checks.append(_check("flow_rate", round(measured_mean, 6), mean_velocity,
-                         rate_error < THRESHOLDS["flow_rate_rel"],
+                         abs(rate_error) < THRESHOLDS["flow_rate_rel"],
                          "trapezoidal mean of the sampled profile against the inlet "
                          f"plug ({100.0 * rate_error:+.3g}%)"))
 
     expected_centre = mean_velocity * centreline_over_mean(hartmann)
-    centre_error = abs(centre - expected_centre) / expected_centre
+    centre_error = (centre - expected_centre) / expected_centre
     checks.append(_check("centreline", round(centre, 6), round(expected_centre, 6),
-                         centre_error < THRESHOLDS["centreline_rel"],
+                         abs(centre_error) < THRESHOLDS["centreline_rel"],
                          f"u_mean*(cosh Ha - 1)/(cosh Ha - sinh Ha/Ha), "
                          f"{100.0 * centre_error:+.3g}%"))
 
