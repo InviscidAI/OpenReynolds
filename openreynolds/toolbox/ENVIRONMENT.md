@@ -121,10 +121,11 @@ banner unless copying a complete known-good file.
   `SU2_DOT_AD`, `SU2_SOL`, `SU2_GEO`) — a second CFD code, strongest on compressible
   external aerodynamics and on shape sensitivities: the discrete adjoint gives the
   gradient of drag or lift with respect to every surface node in one extra solve.
-  Runs in parallel with the same `mpirun` (`mpirun -np 4 SU2_CFD case.cfg`). Its Python
-  drivers (`shape_optimization.py`, `discrete_adjoint.py`, `parallel_computation.py`)
-  are on PATH and find the binaries through `SU2_RUN`, which Python sets for itself
-  (`/opt/su2/bin`); `import SU2` works from any script. A working case:
+  Runs in parallel with the same `mpirun` (`mpirun -np 4 SU2_CFD case.cfg`).
+  `discrete_adjoint.py` runs the primal, the adjoint and `SU2_DOT_AD` in one go and
+  writes the surface sensitivities; its Python drivers are on PATH and find the
+  binaries through `SU2_RUN`, which Python sets for itself (`/opt/su2/bin`), and
+  `import SU2` works from any script. A working case:
   `/opt/su2/examples/quickstart/` (inviscid NACA 0012, config and mesh). SU2 reads its
   own `.su2` mesh format and CGNS; gmsh writes `.su2` (`gmsh.write("mesh.su2")`).
 - **CalculiX 2.21** (`ccx`) — finite elements for structures and heat: static, frequency,

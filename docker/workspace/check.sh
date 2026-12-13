@@ -314,7 +314,9 @@ cat > bar.inp <<'INP'
 U
 *END STEP
 INP
-ccx bar > log.ccx 2>&1
+ccx -v 2>&1 | grep -q "Version 2.21"
+ccx bar > log.ccx 2>&1 || { cat log.ccx; exit 1; }
+test -s bar.dat || { cat log.ccx; exit 1; }
 python3 - <<'PY'
 rows = {}
 for line in open("/tmp/gate-ccx/bar.dat"):
@@ -333,9 +335,10 @@ cd / && rm -rf /tmp/gate-ccx
 echo "== SU2: one two-rank run on OpenFOAM's mpirun, then its discrete adjoint"
 # Run as a hosted command runs: `env -i`, the daemon's fixed PATH, the MPI variables
 # the workspace sets, OpenFOAM's bashrc sourced, nothing from this image's ENV. The release zip would run here
-# too, as two separate one-rank copies: what tells one two-rank run apart is the
-# partitioning line, printed only with more than one rank, and the banner printed
-# once, not once per copy.
+# too, as two separate one-rank copies: what tells one two-rank run apart is
+# "Establishing MPI communication patterns.", printed by rank 0 only when there is
+# more than one rank (CPhysicalGeometry.cpp), and the banner printed once, not once
+# per copy.
 rm -rf /tmp/gate-su2 && cp -r /opt/su2/examples/quickstart /tmp/gate-su2
 env -i PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin HOME=/root LANG=C.UTF-8 \
     OMPI_ALLOW_RUN_AS_ROOT=1 OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1 PMIX_MCA_gds=hash \
@@ -345,8 +348,8 @@ set -euo pipefail
 cd /tmp/gate-su2
 sed -e "s/^ITER=.*/ITER= 5/" -e "s/^OUTPUT_FILES=.*/OUTPUT_FILES= (RESTART)/" inv_NACA0012.cfg > primal.cfg
 mpirun -np 2 --oversubscribe SU2_CFD primal.cfg > log.primal 2>&1 || { tail -30 log.primal; exit 1; }
-grep -q "Distributing connectivity across all ranks" log.primal
-test "$(grep -c "The Open-Source CFD Code" log.primal)" = 1
+grep -q "Establishing MPI communication patterns." log.primal
+test "$(grep -c "Release 8.6.0" log.primal)" = 1
 test -s restart_flow.dat
 cp restart_flow.dat solution_flow.dat
 sed -e "s/^MATH_PROBLEM=.*/MATH_PROBLEM= DISCRETE_ADJOINT/" -e "s/^ITER=.*/ITER= 3/" \
@@ -355,7 +358,7 @@ mpirun -np 2 --oversubscribe SU2_CFD_AD adjoint.cfg > log.adjoint 2>&1 || { tail
 ls restart_adj*.dat > /dev/null
 # The drivers: on PATH, run by their own shebang, and finding SU2_RUN with none set.
 test "$(python3 -c "import os; print(os.environ[\"SU2_RUN\"])")" = /opt/su2/bin
-shape_optimization.py --help > /dev/null
+discrete_adjoint.py --help > /dev/null
 python3 -c "from SU2.run import interface"
 '
 echo "SU2 ok: two ranks, primal and discrete adjoint, drivers without SU2_RUN set"

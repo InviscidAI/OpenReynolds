@@ -11,7 +11,6 @@
 # Every layer that installs something is followed by a check that the thing works,
 # not that the install exited 0: a success marker that cannot fail is not one.
 
-# Pinned by digest: a tag alone is not reproducible. Re-resolve and bump on purpose.
 # --- SU2, compiled in a stage of its own (build-su2.sh says why from source) ---------
 # Only /opt/su2 is copied out, so the compile leaves nothing behind in the image.
 FROM opencfd/openfoam-default:2512@sha256:33fb575aa9980d2bc42fd58c75ae698c489293ba30c991380fe3f899c622f319 AS su2
@@ -23,6 +22,7 @@ COPY build-su2.sh /tmp/build-su2.sh
 ARG SU2_COMMIT=7048fd35f56d4bf52e586429d6746a36a10255f8
 RUN SU2_COMMIT="${SU2_COMMIT}" bash /tmp/build-su2.sh
 
+# Pinned by digest: a tag alone is not reproducible. Re-resolve and bump on purpose.
 FROM opencfd/openfoam-default:2512@sha256:33fb575aa9980d2bc42fd58c75ae698c489293ba30c991380fe3f899c622f319
 
 ARG DEBIAN_FRONTEND=noninteractive
@@ -117,7 +117,7 @@ RUN python3 -m pip install --no-cache-dir --break-system-packages "gmsh==${GMSH_
 # --- CalculiX and SU2: structures and heat beside the flow, and a second CFD code ----
 # CalculiX (`ccx`) is the Ubuntu package: thermal and structural FE, Abaqus-style
 # input decks, for the solid side of a conjugate-heat or loads question. SU2 is the
-# stage above: compressible flow and its discrete adjoint for shape optimisation,
+# stage above: compressible flow and its discrete adjoint for shape sensitivities,
 # run with the same `mpirun` as OpenFOAM.
 #
 # Nothing here may rest on an ENV line: the hosted workspace runs every command with a
