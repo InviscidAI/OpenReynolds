@@ -117,6 +117,25 @@ banner unless copying a complete known-good file.
   `decomposePar`, `reconstructPar`, `postProcess`, … cfMesh's executables are here too.
 - **HiSA** — implicit density-based shock-capturing solver, on PATH with no exports; see
   `hisa_env.py` and its ONERA M6 example case.
+- **SU2 8.6** (`SU2_CFD`, and `SU2_CFD_AD` for the discrete adjoint; `SU2_DEF`,
+  `SU2_DOT_AD`, `SU2_SOL`, `SU2_GEO`) — a second CFD code, strongest on compressible
+  external aerodynamics and on shape sensitivities: the discrete adjoint gives the
+  gradient of drag or lift with respect to every surface node in one extra solve.
+  Runs in parallel with the same `mpirun` (`mpirun -np 4 SU2_CFD case.cfg`).
+  `discrete_adjoint.py -f case.cfg -n 4` runs the primal, the adjoint and `SU2_DOT_AD`
+  in one go and writes the sensitivities; the projection step needs `DEFINITION_DV` in
+  the config, and without `-n` it runs on one rank. `shape_optimization.py` is on PATH
+  too but its optimisers need scipy, which is not installed (see Python, above). The Python drivers find the
+  binaries through `SU2_RUN`, which Python sets for itself (`/opt/su2/bin`), and
+  `import SU2` works from any script. A working case:
+  `/opt/su2/examples/quickstart/` (inviscid NACA 0012, config and mesh). SU2 reads its
+  own `.su2` mesh format and CGNS; gmsh writes `.su2` (`gmsh.write("mesh.su2")`).
+- **CalculiX 2.21** (`ccx`) — finite elements for structures and heat: static, frequency,
+  buckling and transient analyses, linear and nonlinear materials, steady and transient
+  heat conduction. Input is an Abaqus-style `.inp` deck (`ccx job` reads `job.inp`),
+  results go to `job.dat` (`*NODE PRINT`, `*EL PRINT`) and `job.frd`. gmsh writes `.inp`
+  (`gmsh.write("part.inp")`), so a solid meshed for OpenFOAM can be meshed again for
+  CalculiX from the same geometry. There is no `cgx` (its GUI).
 - **gmsh** — geometry and meshing.
 - **poppler-utils**: **`pdftoppm`** (PDF page → image, `-r` for DPI) and **`pdftotext`**.
   This is the PDF path; there is no `fitz`.

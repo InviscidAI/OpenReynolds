@@ -24,6 +24,11 @@ All notable changes to this project are recorded here. The format follows
 
 ### Added
 
+- **SU2 and CalculiX in the workspace image.** SU2 8.6 is built from source against
+  the image's Open MPI, with the discrete adjoint (`SU2_CFD_AD`) for shape
+  sensitivities, and its Python drivers on PATH. CalculiX (`ccx`) adds finite elements
+  for structures and heat. The image's build checks both by running them: a two-rank
+  SU2 primal and adjoint, and a CalculiX bar against its exact stretch.
 - A job record keeps why the hosted service stopped the job's workspace on purpose
   (`JobRecord.stopped_for`: `study_paused`, `exhausted` or `expired`), read off the
   service's `machine_stopped: <reason>.` sentence, and the `jobs` stream event carries it.

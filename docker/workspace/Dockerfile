@@ -11,6 +11,17 @@
 # Every layer that installs something is followed by a check that the thing works,
 # not that the install exited 0: a success marker that cannot fail is not one.
 
+# --- SU2, compiled in a stage of its own (build-su2.sh says why from source) ---------
+# Only /opt/su2 is copied out, so the compile leaves nothing behind in the image.
+FROM opencfd/openfoam-default:2512@sha256:33fb575aa9980d2bc42fd58c75ae698c489293ba30c991380fe3f899c622f319 AS su2
+ARG DEBIAN_FRONTEND=noninteractive
+SHELL ["/bin/bash", "-o", "pipefail", "-c"]
+RUN apt-get update && apt-get install -y --no-install-recommends git pkg-config python3 ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+COPY build-su2.sh /tmp/build-su2.sh
+ARG SU2_COMMIT=7048fd35f56d4bf52e586429d6746a36a10255f8
+RUN SU2_COMMIT="${SU2_COMMIT}" bash /tmp/build-su2.sh
+
 # Pinned by digest: a tag alone is not reproducible. Re-resolve and bump on purpose.
 FROM opencfd/openfoam-default:2512@sha256:33fb575aa9980d2bc42fd58c75ae698c489293ba30c991380fe3f899c622f319
 
@@ -102,6 +113,29 @@ RUN python3 -m pip install --no-cache-dir --break-system-packages "gmsh==${GMSH_
     && sed -i '1s|.*|#!/usr/bin/python3|' /usr/local/bin/gmsh && chmod +x /usr/local/bin/gmsh \
     && python3 -m pip install --no-cache-dir --break-system-packages \
         "build123d==${BUILD123D_VERSION}" "cadquery-ocp-novtk==${OCP_VERSION}"
+
+# --- CalculiX and SU2: structures and heat beside the flow, and a second CFD code ----
+# CalculiX (`ccx`) is the Ubuntu package: thermal and structural FE, Abaqus-style
+# input decks, for the solid side of a conjugate-heat or loads question. SU2 is the
+# stage above: compressible flow and its discrete adjoint for shape sensitivities,
+# run with the same `mpirun` as OpenFOAM.
+#
+# Nothing here may rest on an ENV line: the hosted workspace runs every command with a
+# fixed PATH and a scrubbed environment (foamd's daemon/runner.py), and sources only
+# OpenFOAM's bashrc. So the programs and the Python drivers are linked into
+# /usr/local/bin, and SU2_RUN/SU2_HOME, which every driver reads from os.environ, are
+# set by a .pth line at interpreter start-up (setdefault: one set by hand wins).
+# The drivers' shebang names `python`, which this image does not have.
+RUN apt-get update && apt-get install -y --no-install-recommends calculix-ccx \
+    && rm -rf /var/lib/apt/lists/*
+COPY --from=su2 /opt/su2 /opt/su2
+RUN for f in /opt/su2/bin/*; do \
+        if [ -f "$f" ] && [ -x "$f" ]; then ln -s "$f" /usr/local/bin/; fi; \
+    done \
+    && sed -i '1s|^#!.*python.*$|#!/usr/bin/python3|' /opt/su2/bin/*.py \
+    && printf '%s\n' /opt/su2/bin \
+        'import os; os.environ.setdefault("SU2_RUN", "/opt/su2/bin"); os.environ.setdefault("SU2_HOME", "/opt/su2")' \
+        > /usr/local/lib/python3.12/dist-packages/su2.pth
 
 # --- the agent's Python kernel ---------------------------------------------------
 RUN python3 -m pip install --no-cache-dir --break-system-packages \

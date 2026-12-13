@@ -275,6 +275,100 @@ PY
 cd / && rm -rf /tmp/gate-stress
 # --- end stress analysis ----------------------------------------------------------
 
+# --- CalculiX ----------------------------------------------------------------------
+echo "== CalculiX: a bar in tension, its stretch against F L / (E A)"
+# One C3D8 unit cube on rollers, 1000 N on the top face. Linear elements hold a
+# uniform stress exactly, so the top's displacement is F L / (E A) to round-off:
+# 1000 * 1 / (210000 * 1) = 4.7619e-3.
+rm -rf /tmp/gate-ccx && mkdir /tmp/gate-ccx && cd /tmp/gate-ccx
+cat > bar.inp <<'INP'
+*NODE
+1,0,0,0
+2,1,0,0
+3,1,1,0
+4,0,1,0
+5,0,0,1
+6,1,0,1
+7,1,1,1
+8,0,1,1
+*NSET,NSET=NTOP
+5,6,7,8
+*ELEMENT,TYPE=C3D8,ELSET=EALL
+1,1,2,3,4,5,6,7,8
+*MATERIAL,NAME=STEEL
+*ELASTIC
+210000.,0.3
+*SOLID SECTION,ELSET=EALL,MATERIAL=STEEL
+*BOUNDARY
+1,1,3
+2,2,3
+3,3,3
+4,1,1
+4,3,3
+*STEP
+*STATIC
+*CLOAD
+5,3,250.
+6,3,250.
+7,3,250.
+8,3,250.
+*NODE PRINT,NSET=NTOP
+U
+*END STEP
+INP
+# `ccx -v` prints its version and exits non-zero; only the words are read.
+ccx_version="$(ccx -v 2>&1 || true)"
+grep -q "Version 2.21" <<< "$ccx_version" || { echo "$ccx_version"; exit 1; }
+ccx bar > log.ccx 2>&1 || { cat log.ccx; exit 1; }
+# ccx finishes "Job finished" past a card it could not read, so a warning is a failure.
+if grep -q "WARNING" log.ccx || ! test -s bar.dat; then cat log.ccx; exit 1; fi
+python3 - <<'PY'
+rows = {}
+for line in open("/tmp/gate-ccx/bar.dat"):
+    parts = line.split()
+    if len(parts) == 4 and parts[0].isdigit():
+        rows[int(parts[0])] = float(parts[3])
+top = [rows[n] for n in (5, 6, 7, 8)]
+exact = 1000.0 / 210000.0
+for uz in top:
+    assert abs(uz - exact) / exact < 1e-6, f"CalculiX: top uz {uz:.6g} against an exact {exact:.6g}"
+print(f"CalculiX ok: top uz {top[0]:.6e} against an exact {exact:.6e}")
+PY
+cd / && rm -rf /tmp/gate-ccx
+
+# --- SU2 -------------------------------------------------------------------------------
+echo "== SU2: one two-rank run on OpenFOAM's mpirun, then its discrete adjoint"
+# Run as a hosted command runs: `env -i`, the daemon's fixed PATH, the MPI variables
+# the workspace sets, OpenFOAM's bashrc sourced, nothing from this image's ENV. The release zip would run here
+# too, as two separate one-rank copies: what tells one two-rank run apart is
+# "Establishing MPI communication patterns.", printed by rank 0 only when there is
+# more than one rank (CPhysicalGeometry.cpp), and the banner printed once, not once
+# per copy.
+rm -rf /tmp/gate-su2 && cp -r /opt/su2/examples/quickstart /tmp/gate-su2
+env -i PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin HOME=/root LANG=C.UTF-8 \
+    OMPI_ALLOW_RUN_AS_ROOT=1 OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1 PMIX_MCA_gds=hash \
+    bash -c '
+source /usr/lib/openfoam/openfoam*/etc/bashrc 2>/dev/null || true  # as the daemon does
+set -euo pipefail
+cd /tmp/gate-su2
+sed -e "s/^ITER=.*/ITER= 5/" -e "s/^OUTPUT_FILES=.*/OUTPUT_FILES= (RESTART)/" inv_NACA0012.cfg > primal.cfg
+mpirun -np 2 --oversubscribe SU2_CFD primal.cfg > log.primal 2>&1 || { tail -30 log.primal; exit 1; }
+grep -q "Establishing MPI communication patterns." log.primal
+test "$(grep -c "Release 8.6.0" log.primal)" = 1
+test -s restart_flow.dat
+cp restart_flow.dat solution_flow.dat
+sed -e "s/^MATH_PROBLEM=.*/MATH_PROBLEM= DISCRETE_ADJOINT/" -e "s/^ITER=.*/ITER= 3/" \
+    -e "s/^OUTPUT_FILES=.*/OUTPUT_FILES= (RESTART)/" inv_NACA0012.cfg > adjoint.cfg
+mpirun -np 2 --oversubscribe SU2_CFD_AD adjoint.cfg > log.adjoint 2>&1 || { tail -30 log.adjoint; exit 1; }
+set -- restart_adj_*.dat; test -s "$1"  # restart_adj_<objective>.dat, non-empty
+# The drivers: on PATH, run by their own shebang, and finding SU2_RUN with none set.
+test "$(python3 -c "import os; print(os.environ[\"SU2_RUN\"])")" = /opt/su2/bin
+discrete_adjoint.py --help > /dev/null
+python3 -c "from SU2.run import interface"
+'
+echo "SU2 ok: two ranks, primal and discrete adjoint, drivers without SU2_RUN set"
+rm -rf /tmp/gate-su2
+
 echo "== installs are refused, other pip use passes"
 if pip install anything 2> /dev/null; then echo "pip install was not refused"; exit 1; fi
 pip --version > /dev/null
