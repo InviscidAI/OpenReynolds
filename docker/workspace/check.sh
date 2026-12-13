@@ -314,7 +314,9 @@ cat > bar.inp <<'INP'
 U
 *END STEP
 INP
-ccx -v 2>&1 | grep -q "Version 2.21"
+# `ccx -v` prints its version and exits non-zero; only the words are read.
+ccx_version="$(ccx -v 2>&1 || true)"
+grep -q "Version 2.21" <<< "$ccx_version" || { echo "$ccx_version"; exit 1; }
 ccx bar > log.ccx 2>&1 || { cat log.ccx; exit 1; }
 test -s bar.dat || { cat log.ccx; exit 1; }
 python3 - <<'PY'
