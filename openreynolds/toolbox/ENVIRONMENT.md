@@ -122,8 +122,10 @@ banner unless copying a complete known-good file.
   external aerodynamics and on shape sensitivities: the discrete adjoint gives the
   gradient of drag or lift with respect to every surface node in one extra solve.
   Runs in parallel with the same `mpirun` (`mpirun -np 4 SU2_CFD case.cfg`).
-  `discrete_adjoint.py` runs the primal, the adjoint and `SU2_DOT_AD` in one go and
-  writes the surface sensitivities; its Python drivers are on PATH and find the
+  `discrete_adjoint.py -f case.cfg -n 4` runs the primal, the adjoint and `SU2_DOT_AD`
+  in one go and writes the sensitivities; the projection step needs `DEFINITION_DV` in
+  the config, and without `-n` it runs on one rank. `shape_optimization.py` is on PATH
+  too but its optimisers need scipy, which is not installed (see Python, above). The Python drivers find the
   binaries through `SU2_RUN`, which Python sets for itself (`/opt/su2/bin`), and
   `import SU2` works from any script. A working case:
   `/opt/su2/examples/quickstart/` (inviscid NACA 0012, config and mesh). SU2 reads its

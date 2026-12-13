@@ -5,8 +5,8 @@
 # From source, not the release zip, for two reasons, both measured on the v8.6.0 zip:
 #   * the zip's SU2_CFD is static and carries its own MPI, not OpenFOAM's Open MPI, so
 #     the `mpirun` on PATH would start N one-rank runs instead of one N-rank run;
-#   * the zip has no SU2_CFD_AD, the discrete adjoint that SU2's shape optimisation
-#     (discrete_adjoint.py, shape_optimization.py) is built on.
+#   * the zip has no SU2_CFD_AD, the discrete adjoint behind SU2's shape
+#     sensitivities (discrete_adjoint.py).
 # So: against the system Open MPI (the one OpenFOAM's runParallel uses), with
 # automatic differentiation on, which adds SU2_CFD_AD beside SU2_CFD.
 set -euo pipefail

@@ -106,6 +106,11 @@ def test_the_default_image_is_the_one_this_repository_builds():
     assert DEFAULT_IMAGE == f"ghcr.io/inviscidai/reynolds-workspace:{version}"
     workflow = (REPO / ".github/workflows/workspace-image.yml").read_text()
     assert f'VERSION: "{version}"' in workflow
+    # SU2 is compiled in a stage of its own against this base's Open MPI and run in the
+    # image built on it: the two FROM lines are one base, or it links one MPI and runs
+    # with another.
+    images = {line.split()[1] for line in dockerfile.splitlines() if line.startswith("FROM ")}
+    assert images == {base.split()[1]}, images
 
 
 def test_the_cad_wheels_are_pinned_exactly_and_the_image_checks_them():

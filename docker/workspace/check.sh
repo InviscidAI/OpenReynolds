@@ -360,7 +360,7 @@ cp restart_flow.dat solution_flow.dat
 sed -e "s/^MATH_PROBLEM=.*/MATH_PROBLEM= DISCRETE_ADJOINT/" -e "s/^ITER=.*/ITER= 3/" \
     -e "s/^OUTPUT_FILES=.*/OUTPUT_FILES= (RESTART)/" inv_NACA0012.cfg > adjoint.cfg
 mpirun -np 2 --oversubscribe SU2_CFD_AD adjoint.cfg > log.adjoint 2>&1 || { tail -30 log.adjoint; exit 1; }
-ls restart_adj*.dat > /dev/null
+set -- restart_adj_*.dat; test -s "$1"  # restart_adj_<objective>.dat, non-empty
 # The drivers: on PATH, run by their own shebang, and finding SU2_RUN with none set.
 test "$(python3 -c "import os; print(os.environ[\"SU2_RUN\"])")" = /opt/su2/bin
 discrete_adjoint.py --help > /dev/null
