@@ -291,6 +291,8 @@ cat > bar.inp <<'INP'
 6,1,0,1
 7,1,1,1
 8,0,1,1
+*NSET,NSET=NTOP
+5,6,7,8
 *ELEMENT,TYPE=C3D8,ELSET=EALL
 1,1,2,3,4,5,6,7,8
 *MATERIAL,NAME=STEEL
@@ -310,7 +312,7 @@ cat > bar.inp <<'INP'
 6,3,250.
 7,3,250.
 8,3,250.
-*NODE PRINT,NSET=NALL
+*NODE PRINT,NSET=NTOP
 U
 *END STEP
 INP
@@ -318,7 +320,8 @@ INP
 ccx_version="$(ccx -v 2>&1 || true)"
 grep -q "Version 2.21" <<< "$ccx_version" || { echo "$ccx_version"; exit 1; }
 ccx bar > log.ccx 2>&1 || { cat log.ccx; exit 1; }
-test -s bar.dat || { cat log.ccx; exit 1; }
+# ccx finishes "Job finished" past a card it could not read, so a warning is a failure.
+if grep -q "WARNING" log.ccx || ! test -s bar.dat; then cat log.ccx; exit 1; fi
 python3 - <<'PY'
 rows = {}
 for line in open("/tmp/gate-ccx/bar.dat"):
