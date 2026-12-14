@@ -371,7 +371,7 @@ def face_spacing(mesh: dict, patch: str) -> float:
 def nearest(
     query: np.ndarray, ref: np.ndarray, ref_val: np.ndarray, cell: float
 ) -> tuple[np.ndarray, np.ndarray]:
-    """Per-face nearest-neighbour lookup by voxel hash (scipy is only build123d's unpinned dependency).
+    """Per-face nearest-neighbour lookup by voxel hash (scipy is not pinned by the image).
 
     Reference and query are the same wall meshed twice, so the two face-centre
     clouds sit on top of one another and a bucket of side ~`cell` always contains

@@ -148,7 +148,7 @@ def test_the_prompt_says_a_study_has_a_directory_of_its_own():
 OPENFOAM_PROMPT_SHA256 = "620b0fc33c20a8b20258190cc08a9d9431d7b4b1c87dc7e25da62dbd28606364"
 """The OpenFOAM prompt, pinned. It is the cache prefix of every OpenFOAM study, so it
 moves only on purpose: not for a second solver (Felix mode left it byte-identical),
-when the "searchable" claim with no search tool behind it came out (#27), and last
+when the "searchable" claim with no search tool behind it came out (#27), then
 when it came to say that no cost in money is told to the user (plans are sold as
 studies; `job_start` lost `estimate_usd` in the same change, so the prefix moved
 anyway), and last when it stopped saying scipy was missing: it is in the image, as

@@ -127,7 +127,7 @@ banner unless copying a complete known-good file.
   `discrete_adjoint.py -f case.cfg -n 4` runs the primal, the adjoint and `SU2_DOT_AD`
   in one go and writes the sensitivities; the projection step needs `DEFINITION_DV` in
   the config, and without `-n` it runs on one rank. `shape_optimization.py` is on PATH
-  too, and its optimisers (scipy's SLSQP and the rest) run. The Python drivers find the
+  too, and the scipy optimisers it calls (SLSQP, CG, BFGS, Powell) are installed. The Python drivers find the
   binaries through `SU2_RUN`, which Python sets for itself (`/opt/su2/bin`), and
   `import SU2` works from any script. A working case:
   `/opt/su2/examples/quickstart/` (inviscid NACA 0012, config and mesh). SU2 reads its

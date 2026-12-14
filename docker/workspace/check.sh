@@ -93,11 +93,12 @@ print(f"vtk-osmesa={vtk}")
 # Not pinned here: build123d brings them. ENVIRONMENT.md and the system prompt tell the
 # agent both are installed (scipy's optimisers are what SU2's shape_optimization.py
 # runs on), so a build123d that stopped bringing either fails here, not in a study.
-import scipy.optimize, sklearn
-print(f"scipy={version('scipy')} scikit-learn={version('scikit-learn')}")
-assert abs(scipy.optimize.minimize(lambda x: (x[0] - 3) ** 2, [0.0]).x[0] - 3) < 1e-4
 if wrong:
     raise SystemExit("the pins and the image disagree: " + "; ".join(wrong))
+import scipy.optimize, sklearn
+print(f"scipy={version('scipy')} scikit-learn={version('scikit-learn')}")
+found = scipy.optimize.minimize(lambda x: (x[0] - 3) ** 2, [0.0]).x[0]
+assert abs(found - 3) < 1e-4, f"scipy.optimize.minimize found {found}, not 3"
 PY
 
 echo "== renders and animations, offline"

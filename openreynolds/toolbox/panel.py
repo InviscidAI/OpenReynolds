@@ -365,7 +365,7 @@ def solve(geom: dict, alpha_deg: float, coeff: dict | None = None,
     and the Kutta condition, which here is the Hess-Smith form -- equal and opposite
     tangential velocity on the two panels meeting at the trailing edge, so the trailing
     edge is not a singularity and the circulation is determined rather than chosen.
-    `numpy.linalg.solve` on a dense (N+1) system; scipy is only build123d's unpinned dependency and is not
+    `numpy.linalg.solve` on a dense (N+1) system; scipy is not pinned by the image and is not
     wanted for a few hundred unknowns.
 
     Cl and Cm come from integrating Cp over the panels, which is the same arithmetic a
