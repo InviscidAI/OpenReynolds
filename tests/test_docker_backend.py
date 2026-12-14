@@ -122,7 +122,8 @@ def test_su2_is_built_for_a_named_cpu_and_checked_for_avx512():
     assert '-Dcpu-arch="$CPU_ARCH"' in script
     target = re.search(r"^CPU_ARCH=(\S+)$", script, re.M).group(1)
     assert target != "native" and target.startswith("x86-64")
-    assert "objdump -d" in script and "%zmm" in script
+    assert "objdump -d" in script and "%zmm" in script and "%k[0-7]" in script
+    assert "for f in /opt/su2/bin/*" in script, "every SU2 executable is checked, not one"
 
 
 def test_the_cad_wheels_are_pinned_exactly_and_the_image_checks_them():

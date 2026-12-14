@@ -13,9 +13,10 @@
 # For a named CPU, not this one: SU2's `cpu-arch` defaults to `native`, so the first
 # build compiled for whichever CI runner it landed on, and on another runner the cached
 # SU2_CFD died at its first instruction (SIGILL, OpenReynolds#334's image build). The
-# image runs on hosts we do not pick -- other EC2 families, people's own machines,
-# Rosetta on a Mac -- so x86-64-v3 (AVX2: Haswell and Zen and later, every current EC2
-# x86 type) and no AVX-512, which the check below holds the binaries to.
+# image runs on hosts we do not pick -- other EC2 families, people's own machines -- so
+# x86-64-v3 (AVX2: Haswell and Zen and later, every current EC2 x86 type) and no
+# AVX-512, which the check below holds the binaries to. On a Mac that means Rosetta on
+# macOS 15 or later; older macOS, or Docker emulating with QEMU, has no AVX2.
 CPU_ARCH=x86-64-v3
 set -euo pipefail
 TAG=v8.6.0
@@ -39,9 +40,12 @@ if ldd /opt/su2/bin/SU2_CFD /opt/su2/bin/SU2_CFD_AD | grep "not found"; then exi
 # Nothing past the target: an AVX-512 register anywhere in the solvers means some flag
 # still says `native` (the build machine's CPU can always run its own binary, so no
 # run here could show it).
-for b in SU2_CFD SU2_CFD_AD; do
-    n="$(objdump -d --no-show-raw-insn "/opt/su2/bin/$b" | grep -c '%zmm' || true)"
-    test "$n" = 0 || { echo "$b uses AVX-512 ($n instructions on %zmm): built past $CPU_ARCH"; exit 1; }
+# Every executable, since all of them were (the deform and projection drivers run the
+# others); %zmm, plus the registers only AVX-512 has on ymm/xmm (16-31) and its masks.
+for f in /opt/su2/bin/*; do
+    [ -f "$f" ] && [ "$(head -c4 "$f" | tail -c3)" = ELF ] || continue
+    n="$(objdump -d --no-show-raw-insn "$f" | grep -cE '%zmm|%[xy]mm(1[6-9]|2[0-9]|3[01])\b|%k[0-7]\b' || true)"
+    test "$n" = 0 || { echo "$f uses AVX-512 ($n instructions): built past $CPU_ARCH"; exit 1; }
 done
 # A working case to start from, as HiSA keeps ONERA M6: the inviscid NACA 0012 from
 # SU2's own QuickStart (config and its 10k-element mesh, ~1 MB).
