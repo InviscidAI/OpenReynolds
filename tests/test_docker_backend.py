@@ -113,6 +113,18 @@ def test_the_default_image_is_the_one_this_repository_builds():
     assert images == {base.split()[1]}, images
 
 
+def test_su2_is_built_for_a_named_cpu_and_checked_for_avx512():
+    """SU2's `cpu-arch` defaults to `native`: the published SU2_CFD carried 87,390
+    AVX-512 instructions from the runner that built it and died with SIGILL on one
+    without (OpenReynolds#334). The target is named, and the build disassembles the
+    solvers for what a run on the build machine could never show."""
+    script = (REPO / "docker/workspace/build-su2.sh").read_text(encoding="utf-8")
+    assert '-Dcpu-arch="$CPU_ARCH"' in script
+    target = re.search(r"^CPU_ARCH=(\S+)$", script, re.M).group(1)
+    assert target != "native" and target.startswith("x86-64")
+    assert "objdump -d" in script and "%zmm" in script
+
+
 def test_the_cad_wheels_are_pinned_exactly_and_the_image_checks_them():
     """`build123d>=0.9` floated to 0.13.0 and its OCP moved the API this repo's CAD
     code calls, so a floor here is a reproducibility defect, and a pin nothing asserts

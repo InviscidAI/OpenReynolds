@@ -74,6 +74,12 @@ All notable changes to this project are recorded here. The format follows
 
 ### Fixed
 
+- **SU2 no longer crashes on CPUs without AVX-512.** SU2's build defaults to
+  `-march=native`, so the published `SU2_CFD` was compiled for the CI runner that built it
+  (87,390 AVX-512 instructions) and died with "Illegal instruction" on AMD and older
+  Intel CPUs. It is now built for `x86-64-v3` (AVX2), and the image build fails if the
+  solvers contain any AVX-512 instruction.
+
 - `progress_report.py` says when a run has ended. A steady solve that met its residual
   controls at iteration 119 of 400 was reported at 30% with "about 2 s left (281 iterations
   to go)"; the report now carries `log_digest`'s own sentence on how the log ended

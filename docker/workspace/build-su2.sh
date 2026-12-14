@@ -9,6 +9,14 @@
 #     sensitivities (discrete_adjoint.py).
 # So: against the system Open MPI (the one OpenFOAM's runParallel uses), with
 # automatic differentiation on, which adds SU2_CFD_AD beside SU2_CFD.
+#
+# For a named CPU, not this one: SU2's `cpu-arch` defaults to `native`, so the first
+# build compiled for whichever CI runner it landed on, and on another runner the cached
+# SU2_CFD died at its first instruction (SIGILL, OpenReynolds#334's image build). The
+# image runs on hosts we do not pick -- other EC2 families, people's own machines,
+# Rosetta on a Mac -- so x86-64-v3 (AVX2: Haswell and Zen and later, every current EC2
+# x86 type) and no AVX-512, which the check below holds the binaries to.
+CPU_ARCH=x86-64-v3
 set -euo pipefail
 TAG=v8.6.0
 COMMIT=${SU2_COMMIT:?}
@@ -17,7 +25,8 @@ cd /tmp/su2
 test "$(git rev-parse HEAD)" = "$COMMIT"
 # meson.py fetches the pinned submodules (CoDiPack, MeDiPack, meson, ninja) itself.
 ./meson.py setup build --prefix=/opt/su2 --buildtype=release \
-    -Denable-autodiff=true -Dwith-mpi=enabled -Dwith-omp=false -Denable-pywrapper=false
+    -Denable-autodiff=true -Dwith-mpi=enabled -Dwith-omp=false -Denable-pywrapper=false \
+    -Dcpu-arch="$CPU_ARCH"
 ./ninja -C build -j "${SU2_JOBS:-$(nproc)}" install
 for b in SU2_CFD SU2_CFD_AD SU2_DEF SU2_DOT_AD SU2_SOL SU2_GEO; do
     test -x "/opt/su2/bin/$b" || { echo "missing /opt/su2/bin/$b"; ls /opt/su2/bin; exit 1; }
@@ -27,6 +36,13 @@ lib="$(ldd /opt/su2/bin/SU2_CFD | awk '/libmpi\.so/ {print $3}')"
 test -n "$lib" || { echo "SU2_CFD links no libmpi"; exit 1; }
 dpkg -S "$(readlink -f "$lib")" | grep -q openmpi || { echo "SU2_CFD links $lib, not Open MPI's"; exit 1; }
 if ldd /opt/su2/bin/SU2_CFD /opt/su2/bin/SU2_CFD_AD | grep "not found"; then exit 1; fi
+# Nothing past the target: an AVX-512 register anywhere in the solvers means some flag
+# still says `native` (the build machine's CPU can always run its own binary, so no
+# run here could show it).
+for b in SU2_CFD SU2_CFD_AD; do
+    n="$(objdump -d --no-show-raw-insn "/opt/su2/bin/$b" | grep -c '%zmm' || true)"
+    test "$n" = 0 || { echo "$b uses AVX-512 ($n instructions on %zmm): built past $CPU_ARCH"; exit 1; }
+done
 # A working case to start from, as HiSA keeps ONERA M6: the inviscid NACA 0012 from
 # SU2's own QuickStart (config and its 10k-element mesh, ~1 MB).
 mkdir -p /opt/su2/examples/quickstart
