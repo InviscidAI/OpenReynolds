@@ -32,8 +32,8 @@ the cycle count and the prominence are all printed rather than only a verdict, a
 `--from` exists: the settling section says where the transient ends, and the second
 call takes the spectrum of what is left.
 
-`numpy.fft` only: scipy is not on the image (`ENVIRONMENT.md`), so there is no
-`scipy.signal.welch` to call and this is the thirty lines that replace it.
+`numpy.fft` only: scipy is on the image only as build123d's unpinned dependency, so nothing here
+leans on `scipy.signal.welch`, and this is the thirty lines that replace it.
 
 on the time axis, which is the incident this script was rewritten by
 

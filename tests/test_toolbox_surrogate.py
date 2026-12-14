@@ -474,7 +474,7 @@ def test_the_maximum_is_reported_when_asked_for(surrogate, sweep_csv, capsys):
 
 
 def test_the_script_names_no_statistics_library(surrogate):
-    """scipy is not on the image and sklearn cannot be added, so the fit is numpy."""
+    """scipy and sklearn are only build123d's unpinned dependencies, so the fit is numpy."""
     text = (TOOLBOX / "surrogate.py").read_text(encoding="utf-8")
     for absent in ("import scipy", "import sklearn", "from scipy", "from sklearn"):
         assert absent not in text

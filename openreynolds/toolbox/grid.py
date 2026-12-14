@@ -224,7 +224,7 @@ def _order_residual(p: float, r21: float, r32: float, ratio: float) -> float:
 def solve_order(r21: float, r32: float, ratio: float) -> float | None:
     """The observed order of convergence, by bracketing and bisection.
 
-    scipy is not on the image, so this is written out. It is also the better tool for
+    scipy is only build123d's unpinned dependency, so this is written out. It is also the better tool for
     the job than a root finder would be: a scan for a sign change over the whole
     plausible range cannot be walked off a cliff by a bad initial guess the way
     Newton's method on a logarithmic residual can, and a triplet with no root in the

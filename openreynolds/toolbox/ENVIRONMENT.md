@@ -100,7 +100,9 @@ One interpreter, and `python3` in a shell is it — the one the renderers use. I
   against is in `benchmarks/lbm/` and `benchmarks/sph/`. `advise.py` lists them beside
   the image's applications for the class of case it reads. `cht_wall.py` is the newest and the one with no solved result yet: a two-region conjugate wall, two `blockMesh` blocks carrying the cell-zone names `fluid` and `solid`, `splitMeshRegions -cellZones -overwrite`, `checkMesh -allRegions` and a picture per region, with the per-region properties copied off `$FOAM_TUTORIALS` rather than invented and the exact series-conduction answer printed for whatever runs it.
 
-Not installed: **scipy**, **PyMuPDF/`fitz`**. For PDFs use the poppler tools below, not `fitz`.
+Also installed, as build123d's dependencies (the image build checks both import): **scipy** 1.18 and
+**scikit-learn** 1.9. Not installed: **shapely**, **PyMuPDF/`fitz`**. For PDFs use the poppler tools below,
+not `fitz`.
 
 ## OpenFOAM dictionaries
 
@@ -125,7 +127,7 @@ banner unless copying a complete known-good file.
   `discrete_adjoint.py -f case.cfg -n 4` runs the primal, the adjoint and `SU2_DOT_AD`
   in one go and writes the sensitivities; the projection step needs `DEFINITION_DV` in
   the config, and without `-n` it runs on one rank. `shape_optimization.py` is on PATH
-  too but its optimisers need scipy, which is not installed (see Python, above). The Python drivers find the
+  too, and its optimisers (scipy's SLSQP and the rest) run. The Python drivers find the
   binaries through `SU2_RUN`, which Python sets for itself (`/opt/su2/bin`), and
   `import SU2` works from any script. A working case:
   `/opt/su2/examples/quickstart/` (inviscid NACA 0012, config and mesh). SU2 reads its

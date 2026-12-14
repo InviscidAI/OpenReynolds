@@ -802,7 +802,7 @@ def test_the_porous_mesh_has_the_cellzone_the_model_names(tmp_path):
 def test_the_template_imports_only_the_standard_library_and_gmsh(template):
     """The same allowlist `test_toolbox_templates.py` applies to every template,
     asserted here as well because these two are tempted by it: a curve fit wants numpy
-    and scipy, and numpy is on the instance while scipy is not -- and neither belongs in
+    and scipy, both on the instance -- and neither belongs in
     a template, which is copied into a case directory and has to run as a single file.
     `statistics.linear_regression` is the standard library's own answer."""
     allowed = set(sys.stdlib_module_names) | {"gmsh", "__future__"}

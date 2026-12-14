@@ -424,7 +424,7 @@ def solve_temperature(target: float, fractions: dict[str, float],
     """The root of `mixture_energy(T) = target`, by bisection.
 
     Bisection rather than Newton because the JANAF fit is piecewise at `Tcommon` and its
-    derivative jumps there, and because scipy is not on the image and is not wanted
+    derivative jumps there, and because scipy is only build123d's unpinned dependency and is not wanted
     (`tests/test_toolbox.py`). The bracket is the narrowest interval every species'
     fit is valid over, so a root outside it is reported as such rather than returned
     from an extrapolated polynomial: `janafThermo::limit` would clamp T there and the

@@ -74,6 +74,12 @@ All notable changes to this project are recorded here. The format follows
 
 ### Fixed
 
+- **The agent is no longer told scipy is missing.** The system prompt and
+  `ENVIRONMENT.md` said scipy was not installed; scipy 1.18 and scikit-learn 1.9 are
+  in the image as build123d's dependencies, and import on a hosted workspace as the
+  solver user. Both now say so (shapely and `fitz` stay listed as absent), and the image
+  build checks that both import and that `scipy.optimize` runs.
+
 - `progress_report.py` says when a run has ended. A steady solve that met its residual
   controls at iteration 119 of 400 was reported at 30% with "about 2 s left (281 iterations
   to go)"; the report now carries `log_digest`'s own sentence on how the log ended
