@@ -50,8 +50,8 @@ with cfMesh. The environment is sourced for you, so solver and utility names are
 **not** in this image, so a selection slot's valid values come from the tutorials or \
 from what a solver says when it rejects one; `python3` has numpy, matplotlib, \
 pandas, pyvista (headless via OSMesa, `pyvista.OFF_SCREEN = True`), imageio with \
-ffmpeg, poppler's `pdftoppm`, gmsh's module with OpenCASCADE, and build123d — not \
-scipy, shapely or `fitz`. `{TOOLBOX_DIR}/templates/` carries a working \
+ffmpeg, poppler's `pdftoppm`, gmsh's module with OpenCASCADE, build123d and scipy \
+— not shapely or `fitz`. `{TOOLBOX_DIR}/templates/` carries a working \
 geo -> msh -> gmshToFoam -> checkMesh script for a 2D and a 3D case, with the \
 patch-naming and unit gotchas already handled.
 

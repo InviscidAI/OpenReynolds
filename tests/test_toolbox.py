@@ -346,7 +346,8 @@ def test_every_toolbox_script_has_a_usage_docstring():
 
 
 def test_the_toolbox_sticks_to_what_the_image_provides():
-    """numpy, matplotlib, pandas and pyvista are installed; scipy is not.
+    """numpy, matplotlib, pandas and pyvista are installed and pinned; scipy arrives only
+    as build123d's unpinned dependency, so the toolbox does not lean on it.
 
     The rule being kept is "nothing the image does not have". It used to be spelled
     as a hand-written list of module names, which meant every script that reached

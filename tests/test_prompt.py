@@ -145,13 +145,14 @@ def test_the_prompt_says_a_study_has_a_directory_of_its_own():
 
 # -- Felix mode (docs/felix-mode-acceptance.md, A2) ------------------------------
 
-OPENFOAM_PROMPT_SHA256 = "d2cf06ebd4b51b96d0ee8ddcb8981d84f45c50635975ab9496dfa7ca8ec8ca82"
+OPENFOAM_PROMPT_SHA256 = "620b0fc33c20a8b20258190cc08a9d9431d7b4b1c87dc7e25da62dbd28606364"
 """The OpenFOAM prompt, pinned. It is the cache prefix of every OpenFOAM study, so it
 moves only on purpose: not for a second solver (Felix mode left it byte-identical),
-when the "searchable" claim with no search tool behind it came out (#27), and last
+when the "searchable" claim with no search tool behind it came out (#27), then
 when it came to say that no cost in money is told to the user (plans are sold as
 studies; `job_start` lost `estimate_usd` in the same change, so the prefix moved
-anyway)."""
+anyway), and last when it stopped saying scipy was missing: it is in the image, as
+build123d's dependency, and the image build now checks it imports."""
 
 
 def test_neither_prompt_invites_the_model_to_tell_the_user_a_cost():

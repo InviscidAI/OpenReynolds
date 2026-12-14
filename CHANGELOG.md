@@ -74,6 +74,11 @@ All notable changes to this project are recorded here. The format follows
 
 ### Fixed
 
+- **The agent is no longer told scipy is missing.** The system prompt and
+  `ENVIRONMENT.md` said scipy was not installed; scipy 1.18 and scikit-learn 1.9 are
+  in the image as build123d's dependencies, and import on a hosted workspace as the
+  solver user. Both now say so (shapely and `fitz` stay listed as absent), and the image
+  build checks that both import and that `scipy.optimize` runs.
 - **SU2 no longer crashes on CPUs without AVX-512.** SU2's build defaults to
   `-march=native`, so the published `SU2_CFD` was compiled for the CI runner that built it
   (87,390 AVX-512 instructions in `SU2_CFD`, and some in every other SU2 binary) and died

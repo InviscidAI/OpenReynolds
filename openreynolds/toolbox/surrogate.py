@@ -60,8 +60,8 @@ number for how well a cubic fits somebody's sweep.
 
 on why a polynomial and not a Gaussian process
 
-scipy is not on the image (`ENVIRONMENT.md`) and sklearn cannot be added, so both
-would be hand-written numpy either way. The polynomial wins on what can be checked: it
+scipy and scikit-learn are on the image only as build123d's unpinned dependencies, so
+nothing here leans on them, and both would be hand-written numpy either way. The polynomial wins on what can be checked: it
 is linear in its coefficients, so the leave-one-out identity above is exact and free,
 while a GP's hyperparameters are themselves fitted and a GP graded with its
 hyperparameters tuned on the full sample has the same lie built back in one level up.
