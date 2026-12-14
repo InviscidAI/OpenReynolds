@@ -16,7 +16,7 @@
 FROM opencfd/openfoam-default:2512@sha256:33fb575aa9980d2bc42fd58c75ae698c489293ba30c991380fe3f899c622f319 AS su2
 ARG DEBIAN_FRONTEND=noninteractive
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
-RUN apt-get update && apt-get install -y --no-install-recommends git pkg-config python3 ca-certificates \
+RUN apt-get update && apt-get install -y --no-install-recommends git pkg-config python3 ca-certificates binutils \
     && rm -rf /var/lib/apt/lists/*
 COPY build-su2.sh /tmp/build-su2.sh
 ARG SU2_COMMIT=7048fd35f56d4bf52e586429d6746a36a10255f8
