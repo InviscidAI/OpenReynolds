@@ -149,7 +149,7 @@ def test_the_index_quotes_the_limits_and_orders_the_table_computes(bfs):
     to what `table` prints from the record, as the finest grid is."""
     text = (TUTORIALS / "README.md").read_text(encoding="utf-8")
     text = text[text.index("cells across the channel     cells"):
-                text.index("Gartling (1990), as others quote him")]
+                text.index("Gartling (1990), Tables II and III")]
     limits = re.search(r"^Richardson limit of the three\s+(.+)$", text, re.M).group(1).split()
     orders = re.search(r"^order observed\s+(.+)$", text, re.M).group(1).split()
     printed = re.findall(r"limit ([\d.]+) \([^)]*\), observed order ([\d.]+)", bfs.table())

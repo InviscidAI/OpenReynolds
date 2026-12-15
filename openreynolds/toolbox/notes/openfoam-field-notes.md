@@ -383,8 +383,9 @@ length is in each of them before comparing with anything. Here the two conventio
 unusually easy to confuse, because the step height and the *inlet* channel height are
 the same 0.5 and only the *downstream* channel height differs, so "Re on the channel
 height" and "Re on the step height" differ by exactly the factor nobody notices.
-`benchmarks/README.md` has this case written out, including that Gartling (1990) itself
-is paywalled and unread and what the normalisation rests on instead.
+`benchmarks/README.md` has this case written out, with the page of Gartling (1990) that
+settles the normalisation: his p. 954 defines `Re = u_avg H / nu` on the downstream
+channel height, and his p. 957 puts the reattachment at "approximately 12 step heights".
 
 **The ONERA M6 round-1 notes** said the upper-surface contour "shows the classic
 lambda-shock herringbone pattern clearly". It does not. The structure in that image is

@@ -174,10 +174,13 @@ def test_every_case_row_states_an_agreement_or_says_it_has_none():
 
 
 def test_an_unread_source_is_named_as_unread_wherever_it_is_quoted():
-    """Two papers in this index could not be read: Gartling (1990) behind the Wiley
-    paywall, and Martin & Moyce (1952), whose publisher returns 403. Both are quoted --
-    there is no way to write these cases without naming them -- so both have to be flagged
-    at every page that quotes them, or a reader takes the figure as established."""
+    """Martin & Moyce (1952) could not be read: its publisher returns 403. It is quoted --
+    there is no way to write the case without naming it -- so it has to be flagged at
+    every page that quotes it, or a reader takes the figure as established.
+
+    Gartling (1990) was in the same position until it was read (#205). It is held to the
+    opposite rule now: a page that quotes him cites the table the numbers come from, so
+    that a reader can check the unit on the page that states it."""
     for page in (INDEX, TEMPLATES_PAGE):
         text = flat(page.read_text(encoding="utf-8")).lower()
         if "martin & moyce" in text:
@@ -186,8 +189,7 @@ def test_an_unread_source_is_named_as_unread_wherever_it_is_quoted():
             assert "1.414" in text, (
                 f"{page.name} does not say what the unverified normalisation is worth")
         if "gartling" in text:
-            assert ("no primary access" in text or "was not read" in text
-                    or "paywall" in text), f"{page.name} quotes Gartling as read"
+            assert "table ii" in text, f"{page.name} quotes Gartling without his table"
 
 
 def test_the_exact_cases_are_labelled_exact_rather_than_merely_close():

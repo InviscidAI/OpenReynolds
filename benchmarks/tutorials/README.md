@@ -93,7 +93,7 @@ directory, beside the prompt whose case it runs again.
 | Hartmann flow, a conducting liquid across a magnetic field, `mhd_hartmann.py` -> `mhdFoam` | `python3 mhd_hartmann.py`, then `mhdFoam`, then `postProcess -func sample`, then `python benchmarks/mhd/grade.py hartmann . --hartmann 5 --mean-velocity 1 --half-height 1` | a transverse field makes the Lorentz force on a fully developed flow a **linear drag**, so the profile is a constant minus a cosh and both forms are **exact**: `u(y)/u_c = (cosh Ha - cosh(Ha y/L))/(cosh Ha - 1)`, normalised on the run's **own** centreline speed so no pressure gradient, flow rate or unit enters the comparison, and `u_c/u_mean = (cosh Ha - 1)/(cosh Ha - sinh Ha/Ha)`, normalised on the **inlet plug** speed, which is 1.233128 at Ha 5 against Poiseuille's 1.5. Derived in [`../mhd/README.md`](../mhd/) from `mhdFoam`'s own two equations, so there is no paper to misquote | the grader, against the closed form and against five wrong profiles, on every pull request. The solve is **not graded on this page**: its first `journey` run diverged on a wall-graded mesh (the Courant number, the stack frame and the Ha^3 cost law are in [`../mhd/README.md`](../mhd/)) and no number is quoted here until a uniform-mesh run has completed |
 | a reacting 0-D reactor, `chem0d.py` -> `chemFoam`, [`../combustion/`](../combustion/) | `python3 chem0d.py write`, then `chemFoam`, then `python3 chem0d.py grade` | **not a flame temperature.** `chemFoam` conserves the mixture's absolute enthalpy at constant pressure, so `sum Y_i(end) Ha_i(T_end) = sum Y_i(0) Ha_i(T0)` is one equation in one unknown over the case's **own** JANAF coefficients, normalised on nothing and exact. The published reference is the thermo **data**, not the temperature: `Ha_i(298.15 K)` is a formation enthalpy, checked species by species against NIST's Chemistry WebBook gas-phase values with their uncertainties. One irreversible step makes no CO, OH, H, O or NO, so the graded value is the complete-combustion one and a real flame is cooler **by an amount this repository does not assert** | the thermo data against NIST, and the arithmetic against a constant-Cp closed form, on every pull request. The solve is **not graded on this page**: it runs in the `journey` job |
 | a conjugate wall, two regions and one interface, `cht_wall.py` | `python3 cht_wall.py`, then `chtMultiRegionSimpleFoam` | with gravity off the fluid cannot convect, so both regions conduct and the steady answer is **exact**: series resistance, `q = dT/(L_f/k_f + L_s/k_s)`, derived and graded in [`../../openreynolds/toolbox/conjugate.py`](../../openreynolds/toolbox/conjugate.py). Normalised on nothing -- kelvin and W/m^2. Gravity off is a modelling choice and not a convenience: a fluid layer with a side-to-side temperature difference convects at any Rayleigh number, so under gravity there is no closed form to grade against | the **two-region mesh**, by `checkMesh -allRegions`, and the arithmetic the solve owes: flux **2944.78527607 W/m^2**, interface **301.84049080 K**. The mesh recipe follows a recorded run against this image rather than being invented (`docs/cad-acceptance/artifacts/desk/T8/build.py`), including that `splitMeshRegions` makes the interface pair itself and that `cellToRegion` and the unsplit mesh must be removed after. **No solved result exists in this repository yet** and no agreement is quoted. The per-region properties are **copied off the image's own tutorial** rather than invented -- `chem0d.py`'s pattern -- including reading the coupled thermal condition verbatim out of the tutorial's `T` field, which is the one entry a guess would most likely get wrong; only `Pr` and `kappa` are patched, with asserted replacements that refuse a file not carrying them. A journey test that solves it is the next item |
-| Gartling's backward-facing step at Re 800, [`bfs_re800.py`](bfs_re800.py) -> `simpleFoam` | `python3 bfs_re800.py write case --cells 80`, then `blockMesh` and `simpleFoam` in it, then `python3 bfs_re800.py measure case` | Gartling (1990): lower-wall reattachment **6.10**, and an upper-wall bubble from **4.85** to **10.48**, all in **downstream channel heights**, at Re 800 on that height with the **mean inlet velocity**. **As others quote him**: the paper is paywalled and was not read (#205) | 80 cells across the channel: **6.05, 4.81 and 10.47**, which is -0.8%, -0.8% and -0.1%. Three grids refined by two converge towards 6.097, 4.854 and 10.476, at observed orders 2.0, 2.0 and 2.8. `python3 bfs_re800.py table` prints the record, and the account is [further down](#the-backward-facing-step-where-the-units-are-the-whole-case) |
+| Gartling's backward-facing step at Re 800, [`bfs_re800.py`](bfs_re800.py) -> `simpleFoam` | `python3 bfs_re800.py write case --cells 80`, then `blockMesh` and `simpleFoam` in it, then `python3 bfs_re800.py measure case` | Gartling (1990): lower-wall reattachment **6.10**, and an upper-wall bubble from **4.85** to **10.48**, all in **downstream channel heights**, at Re 800 on that height with the **mean inlet velocity**. Read from his Tables II and III (p. 960), with the definitions on p. 954 | 80 cells across the channel: **6.05, 4.81 and 10.47**, which is -0.8%, -0.8% and -0.1%. Three grids refined by two converge towards 6.097, 4.854 and 10.476, at observed orders 2.0, 2.0 and 2.8. `python3 bfs_re800.py table` prints the record, and the account is [further down](#the-backward-facing-step-where-the-units-are-the-whole-case) |
 
 ## Tier 3: a prompt, answered by an agent in a workspace
 
@@ -106,7 +106,7 @@ it afterwards.
 |---|---|---|---|
 | `pipe_nu.txt` | an axisymmetric wedge, a scalar transported on a converged flow, and a Nusselt number taken against a mixed-mean reference temperature | the Graetz problem, Nu = `lambda_1^2/2` = **3.6568**, **exact**. `Nu = h D / k` on the **diameter**, with `h = q_wall/(T_wall - T_bulk)` and `T_bulk` the **mixed mean**, not the area average. Re 100 is on the diameter | **3.677 as reported, +0.55%**; 3.628 to 3.654 recomputed four defensible ways. Sub-percent either way, and **the third figure is not established** |
 | `cavity_ra1e5.txt` | buoyancy-driven flow, a graded mesh, and an energy balance across two walls | de Vahl Davis (1983), *Int. J. Numer. Methods Fluids* **3**, 249-264, Table V: **4.509** on the hot wall, **4.519** for the cavity average. `Ra = g beta dT L^3/(nu alpha)` on the **cavity side** `L`; his velocity maxima are non-dimensionalised on **alpha/L**, not `nu/L`, and mixing those up is a factor of Pr | hot wall **4.5335, +0.54%**, and the cold wall agreeing to seven figures, which is a closed energy balance and is free |
-| `bfs_re800.txt` | a separating and reattaching flow, a reattachment length off the wall shear, and which length a benchmark is normalised on | Gartling (1990), *Int. J. Numer. Methods Fluids* **11**, 953-967. **6.1 is in channel heights**, which is 12.2 step heights, and his Re 800 is on the **channel height** with the **mean inlet velocity**. **No primary access**: the paper is paywalled and was not read, and the normalisation rests on reproductions, which are listed below | **6.42 step heights = 3.21 channel heights, about 47% short**, and still climbing when the run stopped. **Not a validation.** It is kept because working out what it should be compared against found the factor of two. The same case run at Re 800 by script, with no agent in it, is the last row of tier 2 |
+| `bfs_re800.txt` | a separating and reattaching flow, a reattachment length off the wall shear, and which length a benchmark is normalised on | Gartling (1990), *Int. J. Numer. Methods Fluids* **11**, 953-967. **6.1 is in channel heights**, which is 12.2 step heights, and his Re 800 is on the **channel height** with the **mean inlet velocity**: his p. 954 defines `Re = u_avg H / nu` with `H` the downstream channel height, and his p. 957 puts the reattachment at "approximately 12 step heights". The reproductions that agree are listed below | **6.42 step heights = 3.21 channel heights, about 47% short**, and still climbing when the run stopped. **Not a validation.** It is kept because working out what it should be compared against found the factor of two. The same case run at Re 800 by script, with no agent in it, is the last row of tier 2 |
 | [`../felix/cavity_re1000.txt`](../felix/) | the Felix solver on the same cavity the LBM row above solves | the same Ghia Tables I and II, the same 34 numbers, the same 2% bound -- and therefore the same normalisation: `Re = u_lid L / nu` on the **cavity side** with the **lid speed**, and both profiles scaled on the lid speed. Importing one table rather than typing two is what makes the comparison between the two solvers mean anything | u RMS **0.448%**, v RMS **1.063%**, and the same caveat: inside Ghia's own 1.46% to 2.20% |
 | [`../felix/cylinder_re20.txt`](../felix/) | drag and lift on a cylinder in a channel | Schafer & Turek (1996) DFG benchmark **2D-1**, Cd 5.5795 with their interval 5.57-5.59, Cl 0.0104-0.0110. Cd is on the **cylinder diameter** and the **mean inlet velocity** | Cd **5.522, -1.04%**: inside the 2% bound, outside the reference interval. Cl **0.0010, reported and not graded**, because lift here is a small difference of two large surface integrals and needs resolution the drag does not |
 | [`../moving_mesh/couette_ami.txt`](../moving_mesh/) | a `cyclicAMI` sliding interface cut through a circular-Couette annulus | the closed form for circular Couette torque, **exact**, and -- better -- conservation of angular momentum, which makes the two wall torques **equal and opposite exactly**, with no paper and no constant | inner-wall torque **+0.43%**; the two torques disagreeing by **-0.911%**, **a failure**, against 0.011% on the same annulus meshed conformally |
@@ -360,11 +360,33 @@ rather than shorter in this range, a correct solve of the run's own case should 
 than 12.2 step heights, not less. The two factors of two do not cancel. The unit error
 manufactured an agreement and the Reynolds error made the real shortfall worse.
 
-**What the normalisation rests on, since it is not read from Gartling.** Gartling (1990),
-*Int. J. Numer. Methods Fluids* **11**, 953-967, is behind the Wiley paywall with no open
-copy, so his own table was never opened. The chain is this, and it is worth following
-because the first attempt at it reached the opposite answer from a search-engine
-paraphrase:
+**What the normalisation rests on: Gartling's own paper.** Gartling (1990), *Int. J.
+Numer. Methods Fluids* **11**, 953-967, says it in three places that do not need
+interpreting:
+
+- **p. 954**: "the downstream channel was defined to have unit height H with a step
+  height and upstream inlet region set equally to H/2", the channel length "was taken as
+  L = 30 H, i.e. the channel extends 60 step heights from the inlet", the inlet is
+  `u(y) = 24 y (0.5 - y)` for `0 <= y <= 0.5` with `u_avg = 1.0`, and "the Reynolds number
+  is defined by `Re = u_avg H / nu`". Figure 1 draws the channel over `-0.5 <= y <= 0.5`.
+- **p. 960, Table II** (lower wall eddy): the length of the recirculation region `L1` is
+  5.81, 6.07, 6.09, 6.10 and 6.10 on meshes A to E. **Table III** (upper wall eddy): the
+  separation point is (4.85, 0.50) and the reattachment point (10.48, 0.50) on meshes C, D
+  and E, and the length of the region `L_u` is 5.63. These are x-coordinates from the step
+  corner, in `H`.
+- **p. 957**, the same points in step heights, in words: "a reattachment point on the
+  lower wall approximately 12 step heights downstream", and an upper-wall eddy "beginning
+  approximately 10 step heights downstream and terminating at 21 step heights".
+
+So 6.10 is in channel heights and is 12.2 step heights, from the paper itself. He locates
+separation and reattachment exactly as `reattach.py` does: "from the wall shear stress;
+interpolation between nodal point shear stress values was used to locate the
+zero-shear-stress point" (p. 959).
+
+The paper was paywalled when this case was first written up, and the normalisation was
+settled from reproductions before it was read (#205). They all agree with it, and the
+chain is kept because the first attempt at it reached the opposite answer from a
+search-engine paraphrase:
 
 - **MFIX-Exa's reproduction of the case states its own units outright**: `rho = 1`,
   `mu = 0.00125`, `H = 1`, "where H is the expanded channel height", the mean velocity
@@ -391,20 +413,20 @@ paraphrase:
   2 x 5.63. The same table lists Gresho et al. (1993), which Gartling co-authored, with
   identical values.
 - The 5.63 is the **upper-wall bubble length**, 10.48 - 4.85, not a rival value for the
-  lower-wall reattachment, which is what made the pair of numbers confusing.
+  lower-wall reattachment, which is what made the pair of numbers confusing. Gartling's
+  Table III lists it as `L_u`, beside the two positions.
 - **And the conventions never cross.** Across the accessible literature, every source
   that normalises on the channel height reports 6.10 and every source that normalises on
   the step height reports 12.2. There is no source anywhere reporting 6.10 in step
   heights or 12.2 in channel heights, so there is no genuine dispute about the value,
   only two self-consistent conventions and a factor of two between them.
 - Armaly's experiment sits where this reading predicts: at the same flow rate it measures
-  about 14 step heights, and a 2D steady computation is expected to underpredict a flow
+  about 14 step heights (Gartling reads Armaly as `L1 ~ 7.2` in `H`, p. 960), and a 2D steady computation is expected to underpredict a flow
   Armaly states is three-dimensional above Re about 400. That puts 12.2 in the right
   place and 6.1 nowhere near it.
 
 **So Gartling's 6.1 is in channel heights and his Re 800 is on the channel height with
-the mean inlet velocity.** The paper is still unread, and that is said here rather than
-implied away.
+the mean inlet velocity**, as his paper says and as every reproduction found.
 
 Two traps for anyone checking this against those sources. Abaqus heads its third column
 "length of the upper separation bubble" and puts 10.48 in it, but 10.48 is the upper
@@ -415,11 +437,9 @@ to 2.5% below everyone else on the value, which looks like numbers read off a fi
 Neither affects the normalisation, and both are the sort of thing that turns into a
 third circulating number if nobody writes it down.
 
-**The unread paper is tracked as issue #205**, which records what would close it and what
-has already been tried: reading Gartling, or Gresho et al. (1993), which he co-authored
-and which carries the same values. The other two things it asked for are below: the case
-run again at Re 800 on the channel height, and his upper-wall bubble, from 4.85 to 10.48
-channel heights, measured on the same solve.
+Issue #205 asked for three things: the paper read, which is above; the case run again
+at Re 800 on the channel height; and his upper-wall bubble, from 4.85 to 10.48 channel
+heights, measured on the same solve. The other two are below.
 
 **The case at Re 800 on the channel height, by script.** [`bfs_re800.py`](bfs_re800.py)
 writes Gartling's case in his own normalisation: channel height 1, the inlet parabola of
@@ -437,7 +457,7 @@ cells across the channel     cells   lower wall,      upper wall,   upper wall,
 
 Richardson limit of the three                6.097           4.854         10.476
 order observed                                 2.0             2.0            2.8
-Gartling (1990), as others quote him          6.10            4.85          10.48
+Gartling (1990), Tables II and III           6.10            4.85          10.48
 ```
 
 Every length is in channel heights; 6.052 of them is 12.10 step heights, against 12.2.
@@ -460,10 +480,11 @@ Three things about this run matter more than the agreement:
   agreeing by a factor of two that flattered, one number would not have been enough.
 - **It is evidence about the normalisation that is not somebody's paraphrase of it.**
   Solved with the Reynolds number on the channel height and read in channel heights, all
-  three of his quoted numbers come back within a percent. That is a reproduction and
-  not a reading: his paper is still unread, and #205 stays open on that one point.
+  three of his numbers come back within a percent. That is a reproduction, and it
+  agrees with what his paper says.
 
-What this run does not have: Gartling's outflow condition (his is traction-free; this is
+What this run does not have: Gartling's outflow condition (his sets the normal stress
+`-P + 2 mu du/dx` to zero, p. 954; this is
 zero-gradient velocity at fixed pressure, 30 heights from the step and about 20 past the
 last reattachment), a fourth grid, or a second convection scheme. `bfs_re800.json` is the
 record, with the iteration count and the residuals each grid stopped at, and

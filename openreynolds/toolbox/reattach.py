@@ -19,14 +19,12 @@ the case was running at Re 1600 on the channel height where Gartling's 800 is on
 same length. So neither of the study's two numbers validated anything, and the 16%
 they disagree by is the part that was real.
 
-The normalisation is not read from Gartling, which is paywalled. It rests on MFIX-Exa's
-reproduction of the case, which states `H = 1, where H is the expanded channel height`
-and `Re = rho u_bar H / mu = 800`, and then matches its own Richardson-extrapolated
-6.097 to "Gartling's reported value of 6.10" with no conversion -- which only works if
-that 6.10 is in the same channel-height units. A published MHD benchmarking table
-corroborates by doubling, listing the Gartling row as `x_r/h = 12.20` and 11.26 with `h`
-the step height, exactly 2 x 6.10 and 2 x 5.63. `benchmarks/README.md` carries the chain
-and what is still missing from it.
+The normalisation is Gartling's own (1990, *Int. J. Numer. Methods Fluids* 11, 953-967):
+p. 954 makes the downstream channel "unit height H with a step height ... equal to H/2"
+and defines `Re = u_avg H / nu`; Table II (p. 960) gives the lower-wall recirculation
+length as 6.10 on his two finest meshes; and p. 957 says the same point in words,
+"approximately 12 step heights downstream". `benchmarks/README.md` carries the reading
+and the reproductions that agree with it.
 
 This is that helper. There is one implementation, it says what it did, and it
 carries its own number into the figure it draws (`claims.py`), so the next step can

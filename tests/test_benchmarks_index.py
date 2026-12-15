@@ -191,12 +191,16 @@ def test_the_step_reattachment_reference_is_not_quoted_in_step_heights():
         "6.1 is quoted as step heights, which is the factor-of-two error")
 
 
-def test_an_unread_primary_source_is_flagged_as_unread():
-    """Gartling (1990) is paywalled and was not read. The brief this directory was built
-    to is explicit that an honest "not established" beats a confident number, so the
-    absence is stated rather than smoothed over."""
-    text = " ".join((TUTORIALS / "README.md").read_text(encoding="utf-8").split()).lower()
-    assert "no primary access" in text or "was not read" in text or "paywall" in text
+def test_the_primary_source_is_cited_by_page():
+    """Gartling (1990) was paywalled and quoted from reproductions until it was read (#205).
+    Now that it has been, the account cites the pages that settle the normalisation -- the
+    definition of Re on p. 954 and the tables on p. 960 -- so the unit is checkable at the
+    source rather than through somebody's paraphrase of it, which is how it first went
+    wrong."""
+    text = " ".join((TUTORIALS / "README.md").read_text(encoding="utf-8").split())
+    assert "p. 954" in text and "Re = u_avg H / nu" in text
+    assert "Table II" in text and "p. 960" in text
+    assert "approximately 12 step heights" in text
 
 
 @pytest.mark.parametrize("case", families())
