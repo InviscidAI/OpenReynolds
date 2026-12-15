@@ -1004,6 +1004,41 @@ def test_a_stream_handed_over_on_purpose_is_refused_too_once_the_mode_is_json(
     assert somewhere.getvalue() == ""
 
 
+# -- what each step spent ------------------------------------------------------
+
+
+def _stepped(ctx, store, provider):
+    from conftest import install_model, message, text_block
+    from openreynolds.loop import Loop
+
+    sink = io.StringIO()
+    loop = Loop(Config(llm_api_key="k", model="claude-opus-5"), ctx, store, JsonView(sink))
+    loop.cfg.provider = provider  # the record the price is read from, not the client
+    install_model(loop, [message([text_block("94,321 cells")], input_tokens=1_000)])
+    loop.say("how many cells?")
+    loop.run()
+    return next(row for row in read(sink) if row["type"] == "step")
+
+
+def test_a_step_says_what_its_request_spent_by_token_class_and_in_dollars(ctx, store):
+    """The token classes used to reach `session.json` only when the session closed,
+    summed over it. A run killed from outside -- a CI job or a benchmark harness at its
+    time limit, the ordinary end of a long solve -- closed nothing, so it recorded no
+    tokens and no cost at all, and the stream said only the context size."""
+    step = _stepped(ctx, store, "anthropic")
+
+    assert step["tokens"] == {"input": 1_000, "cache_read": 0, "cache_write": 0, "output": 10}
+    assert step["cost_usd"] == pytest.approx((1_000 * 5.00 + 10 * 25.00) / 1e6)
+
+
+def test_a_step_on_the_hosted_model_carries_tokens_and_no_dollar_figure(ctx, store):
+    """What the hosted service costs is never shown, and a zero would read as free."""
+    step = _stepped(ctx, store, "reynolds")
+
+    assert step["tokens"]["input"] == 1_000
+    assert step["cost_usd"] is None
+
+
 # -- the README is the reader's only specification -----------------------------
 
 
