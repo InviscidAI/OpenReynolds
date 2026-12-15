@@ -253,6 +253,13 @@ class Cli(click.Group):
     help="Have two independent reviewers read every solved answer (OpenFOAM studies, two "
          "model calls a review). Off by default; OPENREYNOLDS_RESULT_REVIEW=1 keeps it on.",
 )
+@click.option(
+    "--single-model",
+    is_flag=True,
+    help="Make every model call the main agent's, on its model: no side chat, CAD desk, "
+         "reviewers or fallback model. For measuring one model; or "
+         "OPENREYNOLDS_SINGLE_MODEL=1.",
+)
 @click.option("--no-capture", is_flag=True, help="Keep this study's transcript on this machine: no copy on the service to see or resume in the web app. Sharing has its own switch (openreynolds sharing off).")
 @click.option(
     "--local",
@@ -301,6 +308,7 @@ def main(
     mode: str | None,
     solver: str | None,
     review: bool,
+    single_model: bool,
     no_capture: bool,
     local: bool,
     native: bool,
@@ -370,6 +378,8 @@ def main(
         cfg.preferences = study_style.preferences_for(depth.lower(), cfg.preferences)
     if review:
         cfg.result_review = True
+    if single_model or cfg.single_model:
+        cfg.keep_to_one_model()
     if no_capture:
         cfg.capture = False
 
@@ -3273,7 +3283,7 @@ def session(
         # Both build and judge OpenFOAM meshes; a Felix study is offered neither
         # (`tools_for`), so neither is built for one.
         openfoam_tools = ctx.solver != solvers.FELIX
-        if openfoam_tools and not cfg.model_key_missing():
+        if openfoam_tools and not cfg.model_key_missing() and not cfg.single_model:
             with _timed("review"):
                 reviewer = cad.Reviewer(
                     cfg, backend, headers=getattr(loop, "study_headers", None),

@@ -319,3 +319,21 @@ def test_the_missing_key_is_named_in_the_vendors_words(clean_env):
 def test_reynolds_needs_only_the_service_key(clean_env):
     assert Config(foamd_url="https://svc", foamd_api_key="k", provider="reynolds").missing() == []
     assert Config(foamd_url="https://svc", provider="reynolds").missing() == ["FOAMD_API_KEY"]
+
+
+def test_one_model_leaves_no_call_that_is_not_the_main_loops(clean_env, monkeypatch):
+    """Measuring one model took five settings set apart -- the side chat, the CAD desk,
+    its reviewer, the answer reviewers, the fallback chain -- and a run that listed
+    them would quietly have measured two the day a sixth helper arrived.
+    A review asked for in the same environment is still no review."""
+    from openreynolds.llm import fallback_models
+
+    assert fallback_models(Config()), "the default has a chain to turn off"
+    monkeypatch.setenv("OPENREYNOLDS_SINGLE_MODEL", "1")
+    monkeypatch.setenv("OPENREYNOLDS_RESULT_REVIEW", "1")
+
+    cfg = Config.load()
+
+    assert cfg.single_model
+    assert (cfg.desk, cfg.mesh_tool, cfg.cad_review, cfg.result_review) == (False,) * 4
+    assert fallback_models(cfg) == ()
