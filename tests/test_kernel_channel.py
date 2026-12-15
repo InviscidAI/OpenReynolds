@@ -493,3 +493,16 @@ def test_a_long_cell_does_not_spend_the_accounts_rate_limit(hosted):
     # plus a liveness check every 5 s and the reads that gather the result. At 50 ms
     # throughout this was over 160.
     assert spent < 50, f"{spent} requests for one 8 s cell"
+
+
+def test_a_driver_that_dies_without_a_word_is_seen_within_seconds(hosted):
+    """The kernel start asks whether the driver is alive less often now, to spare the
+    rate limit, but not so rarely that a driver that died before it could write
+    `failed.json` (here, told to start in a directory under a plain file) waits out
+    the first full health interval."""
+    hosted.exec("touch plain-file")
+    started = time.monotonic()
+    with pytest.raises(BackendError) as raised:
+        hosted.kernel_start("/work/plain-file/case")
+    assert raised.value.code == "kernel_unavailable"
+    assert time.monotonic() - started < 4.0

@@ -14,8 +14,8 @@ All notable changes to this project are recorded here. The format follows
   an account's rate limit on its own, so a study's other calls were refused and retried
   behind it. A wait now looks every 50 ms for the first second, so a quick cell still
   comes back at once, then backs off to every 2 s; an 8 s cell went from 168 requests
-  to under 50. Kernel start, interrupt and restart wait the same way, and kernel start
-  asks whether the driver is alive every 5 s rather than at every look.
+  to under 50. Kernel start, interrupt and restart wait the same way, and ask whether
+  the driver is alive after a second and then every 5 s, rather than at every look.
 
 - **A solve that is going well wakes the model less often.** One `job_check` wait can
   now hold for up to 30 minutes (was 5), and the tool tells the agent to back off

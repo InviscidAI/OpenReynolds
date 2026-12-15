@@ -77,7 +77,12 @@ POLL_MAX_INTERVAL_S = 2.0
 hosted workspace, and every request counts against the account's rate limit: looking
 every 50 ms for the whole of a long cell was about 180 requests a minute, more than the
 limit on its own, and the rest of the study's calls then waited behind it. At 2 s a
-long cell costs about 30 a minute and comes back at most 2 s late."""
+long cell costs about 40 a minute, liveness checks included, and comes back at most
+2 s late."""
+
+_HEALTH_INTERVAL_S = 5.0
+"""How often a wait re-asks whether the kernel is still there at all. Rarely, because
+the answer is a round trip on a hosted workspace and almost always yes."""
 
 
 class _Backoff:
@@ -96,9 +101,12 @@ class _Backoff:
         pause = self._interval if deadline is None else min(self._interval, deadline - now)
         time.sleep(max(pause, 0.0))
 
-_HEALTH_INTERVAL_S = 5.0
-"""How often a wait re-asks whether the kernel is still there at all. Rarely, because
-the answer is a round trip on a hosted workspace and almost always yes."""
+
+def _first_health_check() -> float:
+    """A `checked` time that puts a wait's first liveness check at the end of its fast
+    phase, then every `_HEALTH_INTERVAL_S`: a driver that died without a word is seen
+    in about a second, not after the first full interval."""
+    return time.monotonic() - _HEALTH_INTERVAL_S + POLL_FAST_S
 
 
 @dataclass(frozen=True)
@@ -183,7 +191,7 @@ class KernelChannel:
     def _await_ready(self) -> None:
         deadline = time.monotonic() + KERNEL_START_TIMEOUT_S
         pause = _Backoff()
-        checked = time.monotonic()
+        checked = _first_health_check()
         while time.monotonic() < deadline:
             if self._size(f"{self._dir}/ready") >= 0:
                 return
@@ -337,12 +345,16 @@ class KernelChannel:
         )
         deadline = time.monotonic() + CONTROL_TIMEOUT_S
         pause = _Backoff()
+        checked = _first_health_check()
         while time.monotonic() < deadline:
             ack = self._read_json(f"ack-{kind}.json")
             if ack and int(ack.get("token", 0)) >= token:
                 return
-            if not self._alive():
-                raise BackendError(f"the kernel is gone; it cannot {kind}", "kernel_gone")
+            now = time.monotonic()
+            if now - checked > _HEALTH_INTERVAL_S:
+                checked = now
+                if not self._alive():
+                    raise BackendError(f"the kernel is gone; it cannot {kind}", "kernel_gone")
             pause.sleep(deadline)
         raise BackendError(f"the kernel did not answer a {kind}", "kernel_stuck")
 
