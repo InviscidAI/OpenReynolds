@@ -124,29 +124,34 @@ def test_a_gmsh_boolean_answers_in_a_session_that_built_a_part_first(tmp_path):
 # -- the OCP 7.x names (#332) --------------------------------------------------
 #
 # The image has OCP 8, where `TopoDS.Solid_s` and `TopTools_ListOfShape` are gone, and
-# an agent writes them from memory anyway. A stand-in OCP 8 package, so this runs on a
-# machine with OCP 7 or none: its `TopoDS` has only the bare downcasts and its
-# `TopTools` has no typedefs. Each check runs in a fresh interpreter, because the hook
-# goes on `sys.meta_path` and stays there.
+# an agent writes them from memory anyway. A stand-in OCP 8, shaped like the wheel so
+# this runs on a machine with OCP 7 or none: an `OCP.OCP` holding everything (the
+# wheel's extension module), an `OCP/__init__` that star-imports it, and thin packages
+# that re-export one submodule each. Its `TopoDS` has only the bare downcasts and its
+# `TopTools` no typedefs. Each check runs in a fresh interpreter, because the hook goes
+# on `sys.meta_path` and stays there.
 
+_SUBMODULES = ("TopoDS", "TopTools", "TColgp", "TColStd", "collections")
 _FAKE_OCP = {
-    "OCP/__init__.py": "",
-    "OCP/TopoDS/__init__.py": (
+    "OCP/__init__.py": "from OCP.OCP import *\n",
+    "OCP/OCP/__init__.py": "from . import " + ", ".join(_SUBMODULES) + "\n",
+    "OCP/OCP/TopoDS.py": (
         "class TopoDS:\n"
         + "".join(f"    {k} = staticmethod(lambda s: ('{k}', s))\n"
                   for k in ("Edge", "Face", "Wire", "Vertex", "Shell", "Solid",
                             "Compound", "CompSolid"))
     ),
-    "OCP/TopTools/__init__.py": "",
-    "OCP/TColgp/__init__.py": "",
-    "OCP/TColStd/__init__.py": "",
-    "OCP/collections/__init__.py": (
+    "OCP/OCP/TopTools.py": "class TopTools_ShapeMapHasher: pass\n",
+    "OCP/OCP/TColgp.py": "",
+    "OCP/OCP/TColStd.py": "",
+    "OCP/OCP/collections.py": (
         "class List_TopoDS_Shape(list): pass\n"
         "class IndexedMap_TopoDS_Shape_TopTools_ShapeMapHasher(dict): pass\n"
         "class IndexedDataMap_TopoDS_Shape_List_TopoDS_Shape_TopTools_ShapeMapHasher(dict): pass\n"
         "class HArray1_gp_Pnt(list): pass\n"
         "class Array1_double(list): pass\n"
     ),
+    **{f"OCP/{name}/__init__.py": f"from ..OCP.{name} import *\n" for name in _SUBMODULES},
 }
 
 
@@ -170,25 +175,39 @@ def _in_a_fresh_python(tmp_path, cells: list[str]) -> str:
     return done.stdout.strip()
 
 
-def test_the_7x_downcasts_and_typedefs_resolve_when_ocp_is_imported_later(tmp_path):
+# Every way an agent reaches the names; three of them never import the `OCP.TopoDS`
+# or `OCP.TopTools` package, so a hook on those alone would miss them.
+_FORMS = {
+    "from OCP.TopoDS import TopoDS\nprint(TopoDS.Solid_s('s'))": "('Solid', 's')",
+    "import OCP.TopoDS\nprint(OCP.TopoDS.TopoDS.Edge_s('e'))": "('Edge', 'e')",
+    "import OCP\nprint(OCP.TopoDS.TopoDS.CompSolid_s('c'),"
+    " OCP.TopTools.TopTools_ListOfShape.__name__)": "('CompSolid', 'c') List_TopoDS_Shape",
+    "from OCP.OCP.TopoDS import TopoDS\nprint(TopoDS.Face_s('f'))": "('Face', 'f')",
+    "from OCP.TopTools import *\nprint(TopTools_IndexedMapOfShape.__name__)":
+        "IndexedMap_TopoDS_Shape_TopTools_ShapeMapHasher",
+    "from OCP.TColgp import TColgp_HArray1OfPnt\nfrom OCP.TColStd import "
+    "TColStd_Array1OfReal\nimport OCP.collections as c\n"
+    "print(TColgp_HArray1OfPnt is c.HArray1_gp_Pnt, TColStd_Array1OfReal is c.Array1_double)":
+        "True True",
+}
+
+
+@pytest.mark.parametrize("cell", list(_FORMS))
+def test_each_way_of_reaching_a_7x_name_works_after_the_setup(tmp_path, cell):
     setup = _driver_scope()["OCP_OLD_NAMES"]
-    out = _in_a_fresh_python(tmp_path, [
-        setup,
-        "from OCP.TopoDS import TopoDS\n"
-        "print(TopoDS.Solid_s('s'), TopoDS.Edge_s('e'), TopoDS.CompSolid_s('c'))\n"
-        "from OCP.TopTools import TopTools_ListOfShape, TopTools_IndexedMapOfShape\n"
-        "from OCP.TColgp import TColgp_HArray1OfPnt\n"
-        "import OCP.TColStd, OCP.collections as c\n"
-        "print(TopTools_ListOfShape is c.List_TopoDS_Shape,"
-        " TColgp_HArray1OfPnt is c.HArray1_gp_Pnt,"
-        " OCP.TColStd.TColStd_Array1OfReal is c.Array1_double)\n",
-    ])
-    assert out.splitlines() == [
-        "('Solid', 's') ('Edge', 'e') ('CompSolid', 'c')", "True True True"]
+    assert _in_a_fresh_python(tmp_path, [setup, cell]) == _FORMS[cell]
 
 
-def test_the_aliases_reach_an_ocp_imported_before_the_setup(tmp_path):
-    """A restart reconnects with OCP possibly already loaded by an earlier cell."""
+@pytest.mark.parametrize("cell", list(_FORMS))
+def test_without_the_setup_the_stand_in_fails_like_ocp_8(tmp_path, cell):
+    """Guard on the test above: the stand-in really lacks the 7.x names."""
+    with pytest.raises(AssertionError, match="AttributeError|ImportError|NameError"):
+        _in_a_fresh_python(tmp_path, [cell])
+
+
+def test_the_aliases_reach_an_ocp_loaded_before_the_setup(tmp_path):
+    """A kernel restart is a new process, so the setup always runs before OCP loads in
+    practice; this covers OCP loaded first anyway, e.g. by an IPython startup file."""
     setup = _driver_scope()["OCP_OLD_NAMES"]
     out = _in_a_fresh_python(tmp_path, [
         "import OCP.TopoDS, OCP.TopTools",
@@ -206,11 +225,10 @@ def test_a_name_that_never_existed_still_fails_and_the_setup_binds_nothing(tmp_p
         setup,
         "print(sorted(set(globals()) - before - {'before'}))\n"
         "import OCP.TopTools\n"
-        "try:\n    OCP.TopTools.TopTools_NoSuchThing\nexcept AttributeError as e:\n"
-        "    print('AttributeError', e)\n",
+        "try:\n    OCP.TopTools.TopTools_NoSuchThing\nexcept AttributeError:\n"
+        "    print('AttributeError')\n",
     ])
-    assert out.splitlines() == [
-        "[]", "AttributeError module 'OCP.TopTools' has no attribute 'TopTools_NoSuchThing'"]
+    assert out.splitlines() == ["[]", "AttributeError"]
 
 
 def test_the_aliases_are_the_names_the_brief_lists():

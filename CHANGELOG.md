@@ -13,8 +13,9 @@ All notable changes to this project are recorded here. The format follows
   that typed them lost a cell and a turn to the `AttributeError` however the brief put
   it (#332). The kernel now aliases the eight `TopoDS` downcasts' `_s` names and the five
   typedefs the brief lists (`TopTools_ListOfShape`, `TColgp_HArray1OfPnt` and the rest,
-  to their `OCP.collections` classes), installed when OCP is first imported so a session
-  that never uses it pays nothing. Where the old name still exists nothing changes, and
+  to their `OCP.collections` classes). They are set on OCP's extension module when
+  `import OCP` first loads it, so every import form sees them, star-imports included,
+  and a session that never uses OCP pays nothing. Where the old name still exists nothing changes, and
   scripts run outside the kernel still need the OCP 8 names.
 - **A running Python cell no longer floods a hosted workspace with requests.** The cell
   channel looked for a cell's answer every 50 ms for as long as the cell ran, and on a

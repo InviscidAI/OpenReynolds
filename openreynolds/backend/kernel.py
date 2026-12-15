@@ -505,66 +505,67 @@ GMSH_FIRST = "try:\n    __import__('gmsh')\nexcept Exception:\n    pass"
 # The OCP 7.x names an agent writes from memory, made to work on OCP 8 (#332). The
 # downcasts lost their `_s` and the `<Kind>Of<T>` typedefs moved to `OCP.collections`;
 # an agent that types the old name loses a cell and a turn to the AttributeError, every
-# time, whatever the brief says. So the old names are aliases here, installed when the
-# module is first imported (importing OCP at kernel start would cost every session the
-# load), and only where the old name is missing: on OCP 7.x nothing changes. Nothing
-# is bound in the session's namespace. The lists are `b123d_api`'s, checked by a test.
+# time, whatever the brief says. So the old names are aliases here, set on the wheel's
+# extension module (`OCP.OCP`) as soon as `import OCP` has loaded it: every way of
+# reaching a name goes through there, and the `OCP.TopTools`-style packages re-export
+# it with `from ..OCP.TopTools import *`, so star-imports and `dir` see the aliases too.
+# OCP is not imported at kernel start (every session would pay for the load), and only
+# missing names are set: on OCP 7.x nothing changes. Nothing is bound in the session's
+# namespace. The lists are `b123d_api`'s, checked by a test.
 OCP_OLD_NAMES = r"""
 def _ocp_old_names(downcasts, renamed):
-    import importlib, importlib.abc, sys
+    import importlib.abc, sys
 
-    def patch(name, module):
-        if name == "OCP.TopoDS":
-            cls = getattr(module, "TopoDS", None)
-            for kind in downcasts if cls is not None else ():
-                if hasattr(cls, kind) and not hasattr(cls, kind + "_s"):
-                    try:
-                        setattr(cls, kind + "_s", getattr(cls, kind))
-                    except Exception:
-                        pass
-        old = renamed.get(name)
-        if old and not hasattr(module, "__getattr__"):
-            def __getattr__(attr):
-                if attr in old:
-                    return getattr(importlib.import_module("OCP.collections"), old[attr])
-                raise AttributeError(f"module {name!r} has no attribute {attr!r}")
-            module.__getattr__ = __getattr__
-
-    names = {"OCP.TopoDS", *renamed}
-
-    class Loader(importlib.abc.Loader):
-        def __init__(self, inner, name):
-            self.inner, self.name = inner, name
-
-        def create_module(self, spec):
-            return self.inner.create_module(spec)
-
-        def exec_module(self, module):
-            self.inner.exec_module(module)
-            patch(self.name, module)
+    def patch():
+        ext = sys.modules.get("OCP.OCP")
+        if ext is None:
+            return
+        cls = getattr(getattr(ext, "TopoDS", None), "TopoDS", None)
+        for kind in downcasts if cls is not None else ():
+            if hasattr(cls, kind) and not hasattr(cls, kind + "_s"):
+                try:
+                    setattr(cls, kind + "_s", getattr(cls, kind))
+                except Exception:
+                    pass
+        collections = getattr(ext, "collections", None)
+        for package, names in renamed.items():
+            # The extension's submodule, and the thin package if it is already loaded
+            # (it copied the submodule's names when it was imported).
+            for module in (getattr(ext, package.split(".")[-1], None),
+                           sys.modules.get(package)):
+                for old, new in names.items():
+                    if (module is not None and not hasattr(module, old)
+                            and hasattr(collections, new)):
+                        try:
+                            setattr(module, old, getattr(collections, new))
+                        except Exception:
+                            pass
 
     class Finder(importlib.abc.MetaPathFinder):
+        ocp_old_names = True
+
         def find_spec(self, fullname, path, target=None):
-            if fullname not in names:
+            if fullname != "OCP":
                 return None
             for finder in sys.meta_path:
                 if finder is self or not hasattr(finder, "find_spec"):
                     continue
                 spec = finder.find_spec(fullname, path, target)
-                if spec is not None:
-                    if spec.loader is not None and hasattr(spec.loader, "exec_module"):
-                        spec.loader = Loader(spec.loader, fullname)
-                    return spec
+                if spec is None:
+                    continue
+                inner = getattr(spec.loader, "exec_module", None)
+                if inner is not None:
+                    def exec_module(module, inner=inner):
+                        inner(module)
+                        patch()
+                    spec.loader.exec_module = exec_module
+                return spec
             return None
 
-    for name in names:
-        if name in sys.modules:
-            patch(name, sys.modules[name])
-    if not any(type(f).__name__ == "Finder" and getattr(f, "ocp_old_names", False)
-               for f in sys.meta_path):
-        finder = Finder()
-        finder.ocp_old_names = True
-        sys.meta_path.insert(0, finder)
+    if "OCP" in sys.modules:
+        patch()
+    elif not any(getattr(f, "ocp_old_names", False) for f in sys.meta_path):
+        sys.meta_path.insert(0, Finder())
 
 try:
     _ocp_old_names(__DOWNCASTS__, __RENAMED__)
