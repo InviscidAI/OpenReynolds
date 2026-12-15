@@ -67,10 +67,13 @@ CONTROL_TIMEOUT_S = 60.0
 """How long an interrupt or a restart is waited on before it is called a failure."""
 
 POLL_INTERVAL_S = 0.05
-"""How often a waiting call first looks for its answer, so a quick cell comes back at once."""
+"""The first pause of a wait, so a quick cell comes back at once. Each later pause is
+1.5 times the last (50, 75, 112, 169 ms ...), so the first second costs about six looks
+rather than twenty. The CAD desk runs short cells back to back, and at twenty a cell a
+study still went over the rate limit (134 requests in its busiest minute on staging)."""
 
-POLL_FAST_S = 1.0
-"""For how long a wait keeps looking that often before it starts to back off."""
+FIRST_HEALTH_CHECK_S = 1.0
+"""When a wait first asks whether the kernel is alive at all."""
 
 POLL_MAX_INTERVAL_S = 2.0
 """The longest a wait goes between looks. Each look is a request to the service on a
@@ -86,27 +89,26 @@ the answer is a round trip on a hosted workspace and almost always yes."""
 
 
 class _Backoff:
-    """The pauses for one wait: `POLL_INTERVAL_S` for `POLL_FAST_S`, then growing by
-    half each time to `POLL_MAX_INTERVAL_S`."""
+    """The pauses for one wait: `POLL_INTERVAL_S`, then each 1.5 times the last, up to
+    `POLL_MAX_INTERVAL_S`."""
 
     def __init__(self) -> None:
-        self._started = time.monotonic()
-        self._interval = POLL_INTERVAL_S
+        self._next = POLL_INTERVAL_S
 
     def sleep(self, deadline: float | None = None) -> None:
         """One pause, never past `deadline`, so a wait still ends on time."""
-        now = time.monotonic()
-        if now - self._started >= POLL_FAST_S:
-            self._interval = min(self._interval * 1.5, POLL_MAX_INTERVAL_S)
-        pause = self._interval if deadline is None else min(self._interval, deadline - now)
+        pause = self._next
+        self._next = min(self._next * 1.5, POLL_MAX_INTERVAL_S)
+        if deadline is not None:
+            pause = min(pause, deadline - time.monotonic())
         time.sleep(max(pause, 0.0))
 
 
 def _first_health_check() -> float:
-    """A `checked` time that puts a wait's first liveness check at the end of its fast
-    phase, then every `_HEALTH_INTERVAL_S`: a driver that died without a word is seen
-    in about a second, not after the first full interval."""
-    return time.monotonic() - _HEALTH_INTERVAL_S + POLL_FAST_S
+    """A `checked` time that puts a wait's first liveness check `FIRST_HEALTH_CHECK_S` in,
+    then every `_HEALTH_INTERVAL_S`: a driver that died without a word is seen in about
+    a second, not after the first full interval."""
+    return time.monotonic() - _HEALTH_INTERVAL_S + FIRST_HEALTH_CHECK_S
 
 
 @dataclass(frozen=True)
