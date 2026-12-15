@@ -51,11 +51,13 @@ class Loopback:
     def __init__(self, local: LocalBackend):
         self.local = local
         self.closed = False
+        self.requests = 0
 
     def close(self) -> None:
         self.closed = True
 
     def request(self, method: str, path: str, **kwargs: Any) -> httpx.Response:
+        self.requests += 1
         params = kwargs.get("params") or {}
         body = kwargs.get("json") or {}
         parts = [p for p in path.split("/") if p]
@@ -466,3 +468,41 @@ def test_a_poll_that_catches_the_cell_finishing_carries_the_whole_of_its_output(
     # loss is not.
     assert "last" in look.stdout
     assert "first" in look.stdout
+
+
+def test_a_long_cell_does_not_spend_the_accounts_rate_limit(hosted):
+    """Each look for a cell's answer is a request to the service, and the service allows
+    an account 120 a minute. A wait that looked every 50 ms made about 180 a minute for
+    the whole of a long cell, and the study's other calls were refused behind it
+    (OpenFoam_Instance#181). It still looks that often at first, so a quick cell is not
+    slowed, then backs off to one look every 2 s."""
+    hosted.exec("mkdir -p case")
+    hosted.kernel_start("/work/case")
+    client = hosted._client
+
+    started = time.monotonic()
+    quick = hosted.kernel_run("print('quick')", 60)
+    assert quick.ok and quick.stdout.strip() == "quick"
+    assert time.monotonic() - started < 1.0, "a quick cell comes back at once"
+
+    before = client.requests
+    slow = hosted.kernel_run("import time\ntime.sleep(8)\nprint('slow')", 60)
+    spent = client.requests - before
+    assert slow.ok and slow.stdout.strip() == "slow"
+    # About 20 looks in the first second, then a few more as the pause grows to 2 s,
+    # plus a liveness check every 5 s and the reads that gather the result. At 50 ms
+    # throughout this was over 160.
+    assert spent < 50, f"{spent} requests for one 8 s cell"
+
+
+def test_a_driver_that_dies_without_a_word_is_seen_within_seconds(hosted):
+    """The kernel start asks whether the driver is alive less often now, to spare the
+    rate limit, but not so rarely that a driver that died before it could write
+    `failed.json` (here, told to start in a directory under a plain file) waits out
+    the first full health interval."""
+    hosted.exec("touch plain-file")
+    started = time.monotonic()
+    with pytest.raises(BackendError) as raised:
+        hosted.kernel_start("/work/plain-file/case")
+    assert raised.value.code == "kernel_unavailable"
+    assert time.monotonic() - started < 4.0

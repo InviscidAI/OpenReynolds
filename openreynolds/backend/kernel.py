@@ -67,11 +67,46 @@ CONTROL_TIMEOUT_S = 60.0
 """How long an interrupt or a restart is waited on before it is called a failure."""
 
 POLL_INTERVAL_S = 0.05
-"""How often a waiting call looks for its answer."""
+"""How often a waiting call first looks for its answer, so a quick cell comes back at once."""
+
+POLL_FAST_S = 1.0
+"""For how long a wait keeps looking that often before it starts to back off."""
+
+POLL_MAX_INTERVAL_S = 2.0
+"""The longest a wait goes between looks. Each look is a request to the service on a
+hosted workspace, and every request counts against the account's rate limit: looking
+every 50 ms for the whole of a long cell was about 180 requests a minute, more than the
+limit on its own, and the rest of the study's calls then waited behind it. At 2 s a
+long cell costs about 40 a minute, liveness checks included, and comes back at most
+2 s late."""
 
 _HEALTH_INTERVAL_S = 5.0
 """How often a wait re-asks whether the kernel is still there at all. Rarely, because
 the answer is a round trip on a hosted workspace and almost always yes."""
+
+
+class _Backoff:
+    """The pauses for one wait: `POLL_INTERVAL_S` for `POLL_FAST_S`, then growing by
+    half each time to `POLL_MAX_INTERVAL_S`."""
+
+    def __init__(self) -> None:
+        self._started = time.monotonic()
+        self._interval = POLL_INTERVAL_S
+
+    def sleep(self, deadline: float | None = None) -> None:
+        """One pause, never past `deadline`, so a wait still ends on time."""
+        now = time.monotonic()
+        if now - self._started >= POLL_FAST_S:
+            self._interval = min(self._interval * 1.5, POLL_MAX_INTERVAL_S)
+        pause = self._interval if deadline is None else min(self._interval, deadline - now)
+        time.sleep(max(pause, 0.0))
+
+
+def _first_health_check() -> float:
+    """A `checked` time that puts a wait's first liveness check at the end of its fast
+    phase, then every `_HEALTH_INTERVAL_S`: a driver that died without a word is seen
+    in about a second, not after the first full interval."""
+    return time.monotonic() - _HEALTH_INTERVAL_S + POLL_FAST_S
 
 
 @dataclass(frozen=True)
@@ -155,6 +190,8 @@ class KernelChannel:
 
     def _await_ready(self) -> None:
         deadline = time.monotonic() + KERNEL_START_TIMEOUT_S
+        pause = _Backoff()
+        checked = _first_health_check()
         while time.monotonic() < deadline:
             if self._size(f"{self._dir}/ready") >= 0:
                 return
@@ -163,9 +200,12 @@ class KernelChannel:
                 self.stop()
                 raise BackendError(str(failed.get("message", "the kernel did not start")),
                                    "kernel_unavailable")
-            if not self._alive():
-                break
-            time.sleep(POLL_INTERVAL_S)
+            now = time.monotonic()
+            if now - checked > _HEALTH_INTERVAL_S:
+                checked = now
+                if not self._alive():
+                    break
+            pause.sleep(deadline)
         note = self._driver_log()
         self.stop()
         raise BackendError(
@@ -231,6 +271,7 @@ class KernelChannel:
 
     def _wait(self, cell: int, deadline: float) -> CellResult:
         checked = time.monotonic()
+        pause = _Backoff()
         while True:
             done = self._read_json(f"done-{cell}.json")
             if done is not None:
@@ -248,7 +289,7 @@ class KernelChannel:
                         "gone and the cell log is what replays it",
                         "kernel_gone",
                     )
-            time.sleep(POLL_INTERVAL_S)
+            pause.sleep(deadline)
 
     def poll(self) -> CellResult:
         """Where the current cell is, and what it has printed since the last look.
@@ -283,10 +324,11 @@ class KernelChannel:
         self._signal("interrupt")
         if self._seq:
             deadline = time.monotonic() + CONTROL_TIMEOUT_S
+            pause = _Backoff()
             while time.monotonic() < deadline:
                 if self._read_json(f"done-{self._seq}.json") is not None:
                     return
-                time.sleep(POLL_INTERVAL_S)
+                pause.sleep(deadline)
 
     def restart(self) -> None:
         """A fresh kernel in the same session. Every binding is gone; the cell log
@@ -302,13 +344,18 @@ class KernelChannel:
             f"{self._dir}/{kind}.json", json.dumps({"token": token}).encode("utf-8")
         )
         deadline = time.monotonic() + CONTROL_TIMEOUT_S
+        pause = _Backoff()
+        checked = _first_health_check()
         while time.monotonic() < deadline:
             ack = self._read_json(f"ack-{kind}.json")
             if ack and int(ack.get("token", 0)) >= token:
                 return
-            if not self._alive():
-                raise BackendError(f"the kernel is gone; it cannot {kind}", "kernel_gone")
-            time.sleep(POLL_INTERVAL_S)
+            now = time.monotonic()
+            if now - checked > _HEALTH_INTERVAL_S:
+                checked = now
+                if not self._alive():
+                    raise BackendError(f"the kernel is gone; it cannot {kind}", "kernel_gone")
+            pause.sleep(deadline)
         raise BackendError(f"the kernel did not answer a {kind}", "kernel_stuck")
 
     # -- reading back ----------------------------------------------------------
