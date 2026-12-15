@@ -303,6 +303,13 @@ class Config:
     (`result_review.py`). Off unless asked for: `--review`, `OPENREYNOLDS_RESULT_REVIEW=1`
     or the config file's `result_review`. Two model calls a review; `review_model` picks
     their model."""
+    single_model: bool = False
+    """Every model request is the main loop's, on the session's model
+    (`OPENREYNOLDS_SINGLE_MODEL=1`, `--single-model`, or the config file's
+    `single_model`): no side chat, no CAD desk, no reviewer of a mesh or an answer, and
+    a declined request is not retried on another model. Getting there took five
+    settings, and a new helper model would quietly have joined a run that was meant to
+    measure one model (`keep_to_one_model`)."""
     mode: str = "auto"
     """How much the person wants to be consulted: `auto`, `partial` or `structured`
     (`modes.py`). `OPENREYNOLDS_MODE` or the config file's `mode`; `--mode` for one
@@ -331,6 +338,18 @@ class Config:
             self.mesher_model = preset.cad_model
         if preset is not None and preset.name == REYNOLDS:
             self._settle_reynolds(asked_window)
+        if self.single_model:
+            self.keep_to_one_model()
+
+    def keep_to_one_model(self) -> None:
+        """Turn off every model call that is not the main loop's (`single_model`).
+
+        Wins over what asked for one: `--review` with `--single-model` is no review.
+        The reviewer behind `mesh_review` has no setting: `cli.session` does not build it.
+        The solver router stays, on the main model; `--solver` settles it instead."""
+        self.single_model = True
+        self.desk = self.mesh_tool = self.cad_review = self.result_review = False
+        self.fallback_models = "off"
 
     def _settle_reynolds(self, asked_window: int) -> None:
         """On `reynolds`, the desk speaks the main model's family, and the window is the
@@ -452,6 +471,8 @@ class Config:
             cad_review=str(pick("OPENREYNOLDS_CAD_REVIEW", "cad_review", "1"))
             .strip().lower() not in ("0", "false", "no", "off"),
             result_review=str(pick("OPENREYNOLDS_RESULT_REVIEW", "result_review", ""))
+            .strip().lower() in ("1", "true", "yes", "on"),
+            single_model=str(pick("OPENREYNOLDS_SINGLE_MODEL", "single_model", ""))
             .strip().lower() in ("1", "true", "yes", "on"),
             foamd_url=pick("FOAMD_URL", "foamd_url", DEFAULT_FOAMD_URL).rstrip("/"),
             foamd_api_key=pick("FOAMD_API_KEY", "foamd_api_key"),
