@@ -22,11 +22,11 @@ of the left boundary is the step face, so the step height is `H/2`. There is no 
 channel; the parabola is imposed at the step. The channel is 30 `H` long. `Re = u_mean H
 / nu = 800` on the **downstream channel height**, so `nu = 1/800`.
 
-That reading of his normalisation is not taken from his paper, which is paywalled and
-was not read (`README.md` beside this file carries what it rests on). What this file adds
-to that chain is a run: on this reading, three numbers of his come back together from
-one solve -- the lower-wall reattachment and both ends of the upper-wall bubble -- which
-one number agreeing could not say.
+That is his normalisation as his paper states it: p. 954 sets the downstream channel to
+unit height `H`, the step to `H/2`, the length to `30 H` and `Re = u_avg H / nu`.
+`README.md` beside this file quotes the pages. What this file adds is a run: on that
+reading, three numbers of his come back together from one solve -- the lower-wall
+reattachment and both ends of the upper-wall bubble.
 
 what is measured, and by what
 
@@ -72,8 +72,9 @@ VISCOSITY = MEAN_VELOCITY * CHANNEL_HEIGHT / REYNOLDS
 
 GARTLING = {"lower_reattachment": 6.10, "upper_separation": 4.85, "upper_reattachment": 10.48}
 """Gartling (1990), *Int. J. Numer. Methods Fluids* **11**, 953-967, in channel heights,
-**as other people quote him**: the Abaqus/CFD sample-problem table gives the row as 6.1,
-4.85, 10.48 and MFIX-Exa gives the first as 6.10. Not read from the paper."""
+read from the paper: Table II (p. 960), the lower-wall recirculation length L1 = 6.10 on
+meshes D and E; Table III, the upper-wall separation point (4.85, 0.50) and reattachment
+point (10.48, 0.50) on meshes C to E. x is measured from the step corner."""
 
 QUANTITIES = (
     ("lower_reattachment", "lower wall, reattachment"),
@@ -269,7 +270,7 @@ def table() -> str:
             f"{g['lower_reattachment']:>9.3f}   {g['upper_separation']:>9.3f}   "
             f"{g['upper_reattachment']:>9.3f}")
     finest = grids[-1]
-    lines += ["", "against Gartling (1990) as quoted, finest grid and Richardson limit:"]
+    lines += ["", "against Gartling (1990), Tables II and III, finest grid and Richardson limit:"]
     for key, label in QUANTITIES:
         quoted = GARTLING[key]
         line = f"  {label:<26} {finest[key]:.3f}  ({_percent(finest[key], quoted)} on {quoted:.2f})"
@@ -309,7 +310,7 @@ def main(argv: list[str] | None = None) -> int:
         else:
             for key, label in QUANTITIES:
                 print(f"{label:<26} {found[key]:.4f} H = {found[key] / STEP_HEIGHT:.4f} step "
-                      f"heights   (Gartling, as quoted: {GARTLING[key]:.2f} H)")
+                      f"heights   (Gartling, Tables II and III: {GARTLING[key]:.2f} H)")
     else:
         print(table())
     return 0

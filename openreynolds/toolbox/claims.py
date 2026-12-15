@@ -19,8 +19,8 @@ an expansion ratio of 2 is 12.2 step heights, and both of these numbers are in s
 heights. So the benchmark could not separate the two scripts, and the thing that
 actually distinguishes them is which crossing of its own list each one took. That is
 the case for carrying the number into the figure rather than for trusting whichever
-number a benchmark appears to bless. (That normalisation is not read from Gartling,
-which is paywalled; `reattach.py` and `benchmarks/README.md` carry what it rests on.)
+number a benchmark appears to bless. (That normalisation is Gartling's own, p. 954 and
+Table II of the 1990 paper; `reattach.py` and `benchmarks/README.md` cite the pages.)
 
 The same shape has happened twice more. The ONERA M6 notes said the upper-surface
 contour "shows the classic lambda-shock herringbone pattern clearly" when the

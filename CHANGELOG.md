@@ -74,6 +74,14 @@ All notable changes to this project are recorded here. The format follows
 
 ### Fixed
 
+- **Gartling (1990) is read, and the backward-facing step cites it by page** (#205).
+  The paper confirms the normalisation the step benchmark already used, which had been
+  settled from reproductions while the paper was paywalled: p. 954 sets the downstream
+  channel to unit height `H` with the step at `H/2` and defines `Re = u_avg H / nu`;
+  Tables II and III (p. 960) give 6.10, 4.85 and 10.48 in `H`; and p. 957 puts the
+  lower-wall reattachment at "approximately 12 step heights". No number changes. The
+  "not read" caveats in `benchmarks/`, `reattach.py`, `claims.py` and the field notes are
+  replaced by the citations, and the tests that required the caveat now require the table.
 - **The agent is no longer told scipy is missing.** The system prompt and
   `ENVIRONMENT.md` said scipy was not installed; scipy 1.18 and scikit-learn 1.9 are
   in the image as build123d's dependencies, and import on a hosted workspace as the
