@@ -20,8 +20,8 @@ same length. So neither of the study's two numbers validated anything, and the 1
 they disagree by is the part that was real.
 
 The normalisation is Gartling's own (1990, *Int. J. Numer. Methods Fluids* 11, 953-967):
-p. 954 makes the downstream channel "unit height H with a step height ... equal to H/2"
-and defines `Re = u_avg H / nu`; Table II (p. 960) gives the lower-wall recirculation
+p. 954 gives the downstream channel "unit height H with a step height and upstream inlet
+region set equally to H/2" and defines `Re = u_avg H / nu`; Table II (p. 960) gives the lower-wall recirculation
 length as 6.10 on his two finest meshes; and p. 957 says the same point in words,
 "approximately 12 step heights downstream". `benchmarks/README.md` carries the reading
 and the reproductions that agree with it.

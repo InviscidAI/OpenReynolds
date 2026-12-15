@@ -483,8 +483,8 @@ Three things about this run matter more than the agreement:
   three of his numbers come back within a percent. That is a reproduction, and it
   agrees with what his paper says.
 
-What this run does not have: Gartling's outflow condition (his sets the normal stress
-`-P + 2 mu du/dx` to zero, p. 954; this is
+What this run does not have: Gartling's outflow condition (his assumes parallel flow, `v = 0`,
+and sets the normal stress `-P + 2 mu du/dx` to zero, p. 954; this is
 zero-gradient velocity at fixed pressure, 30 heights from the step and about 20 past the
 last reattachment), a fourth grid, or a second convection scheme. `bfs_re800.json` is the
 record, with the iteration count and the residuals each grid stopped at, and

@@ -179,9 +179,9 @@ against a paper whose own stated accuracy is 0.3%. Gartling's 6.1 is in channel 
 and had been read here as step heights, which is a factor of two. Both errors flatter the
 result, which is why neither was noticed: a reference that is wrong in the direction of
 agreement is invisible, and the only defence is reading the source rather than the
-secondary citation. Where the source could not be read, as with Gartling, the table above
-says so instead of asserting a figure, and the gap is tracked as issue #205 rather than
-left to be rediscovered.
+secondary citation. Gartling's paper has since been read (#205) and is cited by page in
+[`tutorials/`](tutorials/); where a source could not be read, the table above says so
+instead of asserting a figure.
 
 **And the reference's own uncertainty, which on four of these cases is larger than the
 agreement being claimed.** Ghia's Re 1000 centreline extrema are 1.5% to 2.2% from a later

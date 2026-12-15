@@ -189,7 +189,8 @@ def test_an_unread_source_is_named_as_unread_wherever_it_is_quoted():
             assert "1.414" in text, (
                 f"{page.name} does not say what the unverified normalisation is worth")
         if "gartling" in text:
-            assert "table ii" in text, f"{page.name} quotes Gartling without his table"
+            assert "table ii" in text and "p. 960" in text, (
+                f"{page.name} quotes Gartling without his table and page")
 
 
 def test_the_exact_cases_are_labelled_exact_rather_than_merely_close():
