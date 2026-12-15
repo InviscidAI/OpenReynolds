@@ -510,7 +510,7 @@ GMSH_FIRST = "try:\n    __import__('gmsh')\nexcept Exception:\n    pass"
 # reaching a name goes through there, and the `OCP.TopTools`-style packages re-export
 # it with `from ..OCP.TopTools import *`, so star-imports and `dir` see the aliases too.
 # OCP is not imported at kernel start (every session would pay for the load), and only
-# missing names are set: on OCP 7.x nothing changes. Nothing is bound in the session's
+# missing names are set, so on OCP 7.x, which has the old names, almost nothing does. Nothing is bound in the session's
 # namespace. The lists are `b123d_api`'s, checked by a test.
 OCP_OLD_NAMES = r"""
 def _ocp_old_names(downcasts, renamed):
@@ -544,9 +544,20 @@ def _ocp_old_names(downcasts, renamed):
     class Finder(importlib.abc.MetaPathFinder):
         ocp_old_names = True
 
+        busy = False
+
         def find_spec(self, fullname, path, target=None):
-            if fullname != "OCP":
+            # Re-entrant through a finder that itself walks sys.meta_path: step aside.
+            if fullname != "OCP" or self.busy:
                 return None
+            self.busy = True
+            try:
+                spec = self._find(fullname, path, target)
+            finally:
+                self.busy = False
+            return spec
+
+        def _find(self, fullname, path, target):
             for finder in sys.meta_path:
                 if finder is self or not hasattr(finder, "find_spec"):
                     continue
@@ -557,7 +568,10 @@ def _ocp_old_names(downcasts, renamed):
                 if inner is not None:
                     def exec_module(module, inner=inner):
                         inner(module)
-                        patch()
+                        try:  # a convenience must never fail the user's import
+                            patch()
+                        except Exception:
+                            pass
                     spec.loader.exec_module = exec_module
                 return spec
             return None
