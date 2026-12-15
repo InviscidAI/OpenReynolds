@@ -8,6 +8,13 @@ All notable changes to this project are recorded here. The format follows
 
 ### Changed
 
+- **The Hartmann template holds the viscous number, and resolves the layer again.**
+  `mhd_hartmann.py` diverged at 80 cells across because nothing held `nu*dt/dy^2` at
+  Ha 0, where there is no Alfven wave to limit the step: 8 diverges, with or without a
+  field, and 6 runs. `delta_t_s()` now holds it to 2 and prints it, the mesh is back to
+  eight cells in the Ha 5 layer, and the docstring's account of the failure, which
+  blamed the explicit magnetic stresses, is replaced by the measurements (#249).
+
 - **The Python kernel answers to the OCP 7.x names an agent writes from memory.** On
   the OCP 8 image `TopoDS.Solid_s(...)` and `TopTools_ListOfShape` are gone, and an agent
   that typed them lost a cell and a turn to the `AttributeError` however the brief put

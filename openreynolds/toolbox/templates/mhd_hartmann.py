@@ -195,9 +195,9 @@ With the step held there the mesh can resolve the layer: at Ha 20 the error fall
 **And the cost.** Holding the cells per layer fixed, `dy` falls as `1/Ha`, and both the
 magnetic and the viscous limit then make the step fall as `1/Ha^2` while the cell count
 rises as `Ha`: **the work goes as Ha^3**. Ha 5 with eight cells in the layer is 1,600
-steps on 8,000 cells; Ha 20 with four is 6,400 steps on 16,000 cells, and ran in under
-four minutes on a workspace. The default stays at Ha 5 because the `journey` job runs it
-on every change and Ha 0 beside it, not because Ha 20 does not solve.
+steps on 8,000 cells; Ha 20 with four is 6,400 steps on 16,000 cells, and solves. The
+default stays at Ha 5 because the `journey` job runs it on every change and Ha 0 beside
+it, not because Ha 20 does not solve.
 
 
 GRADED BY
@@ -935,10 +935,10 @@ def summary() -> str:
             f"WARNING: {cells_in_layer():.1f} cells inside the Hartmann layer, below the",
             f"{CELLS_PER_LAYER} this asks for. The layer is L/Ha thick, so raising Ha "
             "thins it and",
-            "CELLS_ACROSS has to go up with it. Note what that costs: the step is capped",
-            "by c_A*dt/dy, c_A rises with Ha and dy falls with it, so the step goes as",
-            "1/Ha^2 and the total work as Ha^3. Ha 20 at this resolution is sixty-four",
-            "times Ha 5.",
+            "CELLS_ACROSS has to go up with it. That is safe, because the step follows",
+            "the mesh (nu*dt/dy^2 and c_A*dt/dy are both held), but it costs: the step",
+            "goes as 1/Ha^2 and the total work as Ha^3. Ha 20 at this resolution is",
+            "sixty-four times Ha 5.",
         ]
     return "\n".join(lines)
 
