@@ -52,7 +52,7 @@ what is asserted at each seam, and not at the end
   The first is the one that decided whether this case solved at all, and reading it
   out of the case's own dictionaries is what would have named the cause of #249 on the
   run that produced it, rather than leaving a SIGFPE to be read backwards;
-* `checkMesh` says the mesh is OK, which on a graded box it has every right to;
+* `checkMesh` says the mesh is OK, which on a uniform box it has every right to;
 * the solver reached `End`, and its own `magnetic flux divergence error` line did not
   grow across the run. That line is `magneticFieldErr.H` reporting
   `deltaT*weightedAverage(mag(div(phiB)))`, and a growing one is the `pB` projection
@@ -321,8 +321,8 @@ def test_block_mesh_built_the_two_dimensional_case_the_template_describes(runs):
 def test_the_template_resolved_the_hartmann_layer_rather_than_straddling_it(runs):
     """The one mesh fact that decides whether the case can be graded at all: the layer
     is `L/Ha` thick, 0.2 m at Ha 5, and the uniform cell has to fit several times inside
-    it. The ESI tutorial's own 40-cell mesh at Ha 20 fits **one**, and grades -1.30%
-    from the closed form for it."""
+    it. The ESI tutorial's own 40-cell mesh at Ha 20 fits **one**, and this template at
+    that cell height grades -1.30% from the closed form."""
     log = runs[5.0]["template"]
     assert "cells in it" in log
     line = next(line for line in log.splitlines() if "cells in it" in line)

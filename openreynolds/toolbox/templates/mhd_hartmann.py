@@ -110,7 +110,7 @@ the profile is a flat core with two thin layers, and the core is moving barely f
 than the average. The flattening IS the physics, and (3) measures it as one number.
 
 The two layers have thickness `L/Ha` (the `cosh` in (2) decays over that length), which
-is what the mesh below is graded for.
+is what the mesh below is sized against.
 
 
 WHAT IS IN THE CASE, AND THE THREE THINGS THAT GO QUIETLY WRONG
@@ -173,8 +173,8 @@ step (2026-12-15):
 
 The first line is the failure #249 was filed on, to the digit, and it is **Ha 0**: no
 field at all. So the magnetic terms are not the cause, and neither is a small cell as
-such -- the second line diverges at Ha 5 with the cell twice as fine as a run at Ha 20
-that solves. The mechanism is not derived here; `mhdFoam` is PISO with no outer
+such -- the second line diverges at Ha 5 on the same 0.0125 cell as the Ha 20 run that
+solves, with four times its step. The mechanism is not derived here; `mhdFoam` is PISO with no outer
 iteration, and a step this many times one cell's diffusion time is outside what that
 loop holds together. The first version of this template, graded toward the walls with
 a 0.00633 m cell and the tutorial's step of 0.005, ran at `nu*dt/dy^2` of about 125 and
@@ -224,7 +224,7 @@ from pathlib import Path
 # reason it is not the ESI tutorial's 20 is cost, not stability -- see WHAT LIMITS THE
 # TIME STEP in the docstring above. CELLS_ACROSS and the time step
 # follow from it, and the printed summary says how many cells landed inside the layer
-# and what the magnetic Courant number came out at.
+# and what the viscous and magnetic numbers came out at.
 
 HARTMANN_NUMBER = 5.0
 HALF_HEIGHT_M = 1.0
@@ -253,9 +253,10 @@ SAMPLE_POINTS = 401      # points in the sampled profile
 END_TIME_S = 2.0         # two viscous times across the half-height, at nu = 1
 WRITE_INTERVAL_S = 0.5   # four written times, so steadiness is checkable from the files
 
-# The two Courant numbers the time step is taken from. Both are explicit limits on
-# EXPLICIT terms, which is the whole reason this template computes its step instead of
-# carrying one: mhdFoam differences the magnetic stresses explicitly.
+# The limits the time step is taken from, which is why this template computes its step
+# instead of carrying one. The magnetic one is an explicit wave's limit: mhdFoam
+# differences the magnetic stresses explicitly. The viscous one is empirical: the
+# viscous term is implicit, and the failure it prevents is PISO's, not a stability bound.
 MAGNETIC_CFL = 0.5       # c_A*dt/dy, the explicit Alfven wave
 VISCOUS_NUMBER = 2.0     # nu*dt/dy^2; 8 diverged and 6 ran, see the docstring's table
 ADVECTIVE_CFL = 0.5      # u*dt/dx, the ordinary one
@@ -309,8 +310,8 @@ def layer_thickness_m() -> float:
 def alfven_speed_m_s() -> float:
     """c_A = B0/sqrt(mu*rho), the speed the explicit magnetic terms carry a wave at.
 
-    One of the two numbers that set the time step (the viscous number is the other), and
-    worth naming rather than leaving inside an expression: the Lorentz terms in `mhdFoam`'s momentum equation and
+    It sets the magnetic limit on the time step (the viscous, advective and ceiling limits
+    are the others), and worth naming rather than leaving inside an expression: the Lorentz terms in `mhdFoam`'s momentum equation and
     the stretching term in its induction equation are both `fvc::` and not `fvm::`, so
     the Alfven wave is advanced explicitly and has an explicit wave's stability limit.
     """
@@ -389,8 +390,8 @@ def block_mesh_dict() -> str:
     0.00633 m cell against the wall. `mhdFoam` diverged on it: the step has to keep
     `nu*dt/dy^2` down on the smallest cell (WHAT LIMITS THE TIME STEP, in the docstring),
     so a graded mesh makes its finest wall cell set the step for the whole channel. A
-    uniform mesh with enough cells in `L/Ha` resolves the layer for a step four or more
-    times longer than the graded one would allow.
+    uniform mesh with four cells in `L/Ha` resolves the Ha 20 layer for a step about four
+    times longer than the graded mesh's seven allowed.
 
     The walls are typed `wall` and not `patch`. `mhdFoam` is laminar and has no wall
     functions to care, but `checkMesh` reports wall patches separately and `noSlip`
