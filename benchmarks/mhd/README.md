@@ -135,76 +135,55 @@ argue about and nothing else.
 
 The Hartmann layer is `L/Ha` thick and the profile's entire departure from a parabola
 lives in it, so resolving it is the one mesh fact that decides whether the case can be
-graded. **The obvious way to do that does not work, and this is the most useful thing
-this case has produced.**
+graded. **This case diverged twice on the way to that, and the first explanation of why
+was wrong** (#249), so the measurements are kept here.
 
-### The graded mesh that diverged
+### What diverged, and why
 
-The ESI tutorial runs Ha 20 on a uniform 40-cell mesh, which puts **one** cell inside
-its `L/Ha = 0.05` layer. One cell cannot resolve the only interesting part of the
-profile, so the first version of this template graded toward the walls: `simpleGrading`
-multi-graded, reciprocal expansion ratios of 10, 80 cells, a 0.00633 m wall cell and
-seven cells inside the layer. That is the right instinct for a boundary layer, and
-`mhdFoam` died on it inside eighty time steps with a SIGFPE in
-`symGaussSeidelSmoother` on the vector equation. From the `journey` job's log:
+The first version graded toward the walls: a 0.00633 m wall cell, seven cells in the Ha 20
+layer, the ESI tutorial's step of 0.005. `mhdFoam` died inside eighty steps with a SIGFPE
+in `symGaussSeidelSmoother` on the vector equation, the Courant number at 23.6. The second,
+uniform at 80 cells across (`dy` 0.025), died the same way at `t` 0.275, Courant 15.1 then
+38.9.
 
-```
-Time = 0.07
-Courant Number mean: 0.4238678571 max: 23.59931818
-```
+Both were blamed on the solver's two explicit magnetic normal stresses
+(`fvc::div(phiB, 2.0*DBU*B)` and `fvc::grad(DBU*magSqr(B))`), which its own `Description`
+block says do not cancel discretely. That was wrong: the second failure was the **Ha 0**
+run, with no field. What both had in common is the **viscous number** `nu*dt/dy^2`: with
+nothing but the 0.005 ceiling holding the step, it was 8 on the 0.025 mesh and about 125 on
+the graded wall cell. Measured with the template on the workspace image on 2026-12-15:
 
-**A Courant number of 23.6 cannot come from the flow.** The advective one on that mesh
-is `u*dt/dx = 1.05*0.005/0.2 = 0.026` everywhere, and 23.6 needs a transverse velocity
-of about 30 m/s. 30 m/s is the **Alfven speed**, `c_A = B0/sqrt(mu*rho) = 20 m/s`, which
-names what was growing. The `pB` projection in the same log was converging cleanly to
-1e-08, so nothing was wrong with the mesh or the properties as such.
+| Ha | `dy` | `dt` | `nu*dt/dy^2` | `c_A*dt/dy` | outcome |
+|---|---|---|---|---|---|
+| 0 | 0.025 | 0.005 | **8** | -- | SIGFPE at `t` 0.275, Courant 15.1 then 38.9 |
+| 5 | 0.0125 | 0.00125 | **8** | 0.5 | SIGFPE at `t` 0.0375 |
+| 0 | 0.025 | 0.00375 | 6 | -- | runs to `t` 2 |
+| 0 | 0.025 | 0.0025 | 4 | -- | runs |
+| 0 | 0.05 | 0.005 | 2 | -- | runs |
+| 20 | 0.05 | 0.00125 | 0.5 | 0.5 | runs, -1.30% (one cell in `L/Ha`) |
+| 20 | 0.025 | 0.000625 | 1 | 0.5 | runs, -0.33% |
+| 20 | 0.0125 | 0.0003125 | 2 | 0.5 | runs, -0.08% |
 
-The solver documents the mechanism without being asked. From `mhdFoam.C`'s own
-`Description` block:
-
-> However, in this formulation discretisation error prevents the normal stresses in UB
-> from cancelling with those from BU, but it is unknown whether this is a serious error.
-
-Both of those stresses are `fvc::` and not `fvm::` -- `fvc::div(phiB, 2.0*DBU*B)` and
-`fvc::grad(DBU*magSqr(B))`. Each is of order `B0^2/(mu*rho*dy)` alone and they are meant
-to cancel; what survives is a spurious **explicit** force that grows as the cell shrinks.
-Grading puts the smallest cells exactly where the field gradient is largest, which is the
-worst place to put them for this scheme. So the fix is not to grade and then fight it: it
-is to keep the mesh uniform and pick Ha so that the uniform cell resolves `L/Ha`.
-
-### The stability bracket, measured and not derived
-
-With `c_A*dt/dy` as the magnetic Courant number:
-
-| mesh | `c_A*dt/dy` | outcome |
-|---|---|---|
-| ESI tutorial, uniform `dy` 0.05 | **2.0** | runs |
-| graded, `dy` 0.00633 at the wall | **15.8** | diverges, SIGFPE at `t` 0.07 |
-
-The limit is somewhere between 2 and 15.8 and nothing here knows where. The template's
-`delta_t_s()` asks for **0.5**, inside the one stable datum by a factor of four, and
-prints what it got, so a future divergence can be compared against this bracket rather
-than guessed at. `tests/test_journey_mhd.py` asserts both that ratio and that the
-reported Courant number stayed below one -- the two checks that would have caught this
-on the run that produced it instead of leaving a stack trace to be read backwards.
+8 diverges with and without a field and 6 runs. The template's `delta_t_s()` now holds
+`nu*dt/dy^2` to 2 beside the magnetic Courant number `c_A*dt/dy` (0.5) and the advective
+one, and prints both. With that, a finer mesh is simply more accurate: Ha 20 converges at
+second order. `tests/test_journey_mhd.py` asserts the viscous number from the case's own
+dictionaries, and its Ha 0 run at `dy` 0.025 is the run that used to fail.
 
 ### And the cost: Ha cubed
 
-Holding cells-per-layer fixed makes `dy` fall as `1/Ha` while `c_A` rises as `Ha`, so the
-step falls as `1/Ha^2` and the cell count rises as `Ha`. **The total work goes as `Ha^3`.**
+Holding cells-per-layer fixed makes `dy` fall as `1/Ha`; both limits then make the step
+fall as `1/Ha^2` while the cell count rises as `Ha`. **The total work goes as `Ha^3`.**
 
-| Ha | `dy` for 8 cells in the layer | cells | steps to 2 s | work |
+| Ha | `dy` | cells in `L/Ha` | cells | steps to 2 s |
 |---|---|---|---|---|
-| 5 | 0.025 | 8,000 | 800 | 1x |
-| 20 | 0.00625 | 32,000 | 12,800 | **64x** |
+| 5 | 0.025 | 8 | 8,000 | 1,600 |
+| 20 | 0.0125 | 4 | 16,000 | 6,400 |
 
-Sixty-four times is more than the whole `journey` job's budget, which is why the graded
-points are **Ha 5 and Ha 0** and not the tutorial's 20. At Ha 5 the layer is 0.2 m, a
-uniform 80-cell mesh puts eight cells in it, and the profile has structure across the
-whole channel rather than a flat core with two thin layers -- so an RMS over a uniformly
-sampled line measures something everywhere. That is a property of this solver's explicit
-magnetic coupling, not of Hartmann flow, and it is the kind of thing that is cheap to
-learn once and expensive to rediscover.
+Ha 20 solves; the graded points are **Ha 5 and Ha 0** because
+the `journey` job runs them on every change: at Ha 5 the layer is 0.2 m, eight cells sit
+in it, and the profile has structure across the whole channel rather than a flat core with
+two thin layers, so an RMS over a uniformly sampled line measures something everywhere.
 
 ### The transport numbers
 
@@ -245,14 +224,6 @@ Measured in the `journey` job of `.github/workflows/tests.yml`, which builds the
 workspace image, runs the template at Ha 5 and Ha 0, solves both, grades both and
 cross-grades them.
 
-**No agreement number is recorded here yet.** The first run of this case diverged, for
-the reason set out above, and the uniform-mesh version has not completed a `journey` job
-at the time of writing. What the section above records is a measurement -- of a failure,
-with the Courant number, the stack frame and the solver's own documentation of the
-mechanism -- and it is kept because the next person to reach for a graded mesh here
-should not have to pay for it again. The agreement columns in
-[`benchmarks/README.md`](../README.md) stay empty until something has solved it, which is
-the same rule that file applies to the flat plate.
 The numbers are printed by `tests/test_journey_mhd.py` on every run of that job
 (`-s` is deliberate: on a green run that log is the evidence), and the agreement it
 measured is recorded in the `mhd` rows of [`benchmarks/README.md`](../README.md).

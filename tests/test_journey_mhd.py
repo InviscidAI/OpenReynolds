@@ -12,7 +12,7 @@ template writes, or that the profile it produces is the right one.
 the case, and why its answer is known exactly
 
 `openreynolds/toolbox/templates/mhd_hartmann.py` as it ships: a channel two half-heights
-across and twenty long, one cell thick in z, graded toward both walls, with a uniform
+across and twenty long, one cell thick in z, uniform across, with a uniform
 magnetic field across it. In a transverse field the Lorentz force on a fully developed
 flow reduces to a linear drag, so the momentum equation is the Poiseuille equation with
 a `-k*u` in it and its solution is a constant minus a cosh. The derivation is in the
@@ -33,26 +33,26 @@ with a centreline 17.8% closer to the mean. A single run agreeing with a cosh is
 statement than two runs 18% apart agreeing with two different formulae, and
 `benchmarks/lbm/` makes the same argument about its one-relaxation-time contrast.
 
-**Ha 20 is not run, and that is measured rather than chosen.** It is the ESI tutorial's
-value and this test did run it, on a mesh graded to resolve its 0.05 L layer. `mhdFoam`
-diverged: a max Courant number of 23.6 inside eighty steps and a SIGFPE in
-`symGaussSeidelSmoother` on the vector equation, because the solver differences its
-magnetic stresses explicitly and the spurious part of them grows as the cell shrinks --
-the solver's own `Description` block says those stresses do not cancel discretely.
-Resolving `L/Ha` forces `dy` down as `1/Ha` while `c_A` rises as `Ha`, so the step falls
-as `1/Ha^2` and the work goes as `Ha^3`: Ha 20 is sixty-four times Ha 5, which is more
-than this whole job's budget. `mhd_hartmann.py`'s docstring and
-`benchmarks/mhd/README.md` carry the evidence and the stability bracket.
+**Ha 20 is not run, for cost and not for stability.** This case used to diverge, and the
+explanation recorded then -- `mhdFoam`'s explicit magnetic stresses growing as the cell
+shrinks -- was wrong: the run that failed was the **Ha 0** one, with no field at all, and
+it failed on the viscous number `nu*dt/dy^2` of 8 that an unlimited step gave on a 0.025
+cell. Measured on 2026-12-15 (#249), 8 diverges with or without a field and 6 runs, so
+the template now holds that number to 2. Ha 20 solves on its mesh, to -0.08% with four
+cells in the layer; it is 6,400 steps on 16,000 cells, which is minutes, and Ha 5 and 0
+are what this job spends them on. `mhd_hartmann.py`'s docstring has the table.
 
 what is asserted at each seam, and not at the end
 
 * `blockMesh` built the mesh the template describes, with its cell count and the two z
   faces `empty` -- a "2D" case that is really a thin 3D one has a different answer
   rather than a failure;
-* the **Courant number stayed below one**, and `c_A*dt/dy` inside the measured bracket.
-  These are the two checks that would have caught the divergence above on the run that
-  produced it, rather than leaving a SIGFPE to be read backwards from a stack trace;
-* `checkMesh` says the mesh is OK, which on a graded box it has every right to;
+* the **Courant number stayed below one**, and the two numbers the step is held by --
+  the viscous `nu*dt/dy^2` and the magnetic `c_A*dt/dy` -- are what the template says.
+  The first is the one that decided whether this case solved at all, and reading it
+  out of the case's own dictionaries is what would have named the cause of #249 on the
+  run that produced it, rather than leaving a SIGFPE to be read backwards;
+* `checkMesh` says the mesh is OK, which on a uniform box it has every right to;
 * the solver reached `End`, and its own `magnetic flux divergence error` line did not
   grow across the run. That line is `magneticFieldErr.H` reporting
   `deltaT*weightedAverage(mag(div(phiB)))`, and a growing one is the `pB` projection
@@ -85,17 +85,11 @@ import numpy as np
 import pytest
 
 
-# The case diverged at dy 0.025 and the skip here recorded that. The mesh is now the ESI
-# tutorial's own cell height, dy 0.05, which is the one size mhdFoam is known to be stable
-# at -- the tutorial runs to endTime 2 there, and it is stable BECAUSE it does not resolve
-# the Hartmann layer (L/Ha is exactly one cell at its Ha of 20). At this template's Ha of 5
-# the layer is 0.2, so four cells still fall inside it: resolved, at a cell the scheme
-# tolerates. dt is the tutorial's 0.005 and the magnetic Courant number 0.5 against its
-# stable 2.0.
-#
-# So the skip is lifted and this job is the test of that, which is what it is for. If it
-# diverges again, the next thing to try is Ha 4 at the same dy (five cells in the layer),
-# and issue #249 carries the arithmetic.
+# This case diverged at dy 0.025 on 2026-11-20 and the mesh was then coarsened to 0.05 on
+# the belief that the cell size was the cause. It was the step: the Ha 0 run had nothing
+# but a 0.005 ceiling holding it, a viscous number of 8. The template now limits
+# nu*dt/dy^2 to 2 and is back at dy 0.025, eight cells in the Ha 5 layer, and this job is
+# the regression test for exactly the run that used to fail (#249).
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[0]
@@ -172,13 +166,17 @@ def half_height(case) -> float:
 
 
 def cell_height(case) -> float:
-    """dy, which is the quantity that governs whether this case solves at all."""
+    """dy, which with the step makes the viscous number that decides whether this case
+    solves at all."""
     return 2.0 * half_height(case) / cells_across(case)
 
 
-# c_A*dt/dy, the ratio the graded mesh got wrong: it ran at 15.8 and diverged, while the
-# ESI tutorial runs at 2.0. `mhd_hartmann.py`'s MAGNETIC_CFL asks for 0.5.
+# c_A*dt/dy. `mhd_hartmann.py`'s MAGNETIC_CFL asks for 0.5; the ESI tutorial runs at 2.0.
 MAGNETIC_COURANT_LIMIT = 0.75
+
+# nu*dt/dy^2. Measured: 8 diverged, with and without a field, and 6 ran (#249).
+# `mhd_hartmann.py`'s VISCOUS_NUMBER asks for 2.
+VISCOUS_NUMBER_LIMIT = 2.5
 
 
 def delta_t(case: Path) -> float:
@@ -323,8 +321,8 @@ def test_block_mesh_built_the_two_dimensional_case_the_template_describes(runs):
 def test_the_template_resolved_the_hartmann_layer_rather_than_straddling_it(runs):
     """The one mesh fact that decides whether the case can be graded at all: the layer
     is `L/Ha` thick, 0.2 m at Ha 5, and the uniform cell has to fit several times inside
-    it. The ESI tutorial's own 40-cell mesh at Ha 20 fits **one**, which is what made
-    the first version of this template reach for grading and diverge."""
+    it. The ESI tutorial's own 40-cell mesh at Ha 20 fits **one**, and this template at
+    that cell height grades -1.30% from the closed form."""
     log = runs[5.0]["template"]
     assert "cells in it" in log
     line = next(line for line in log.splitlines() if "cells in it" in line)
@@ -335,11 +333,11 @@ def test_the_template_resolved_the_hartmann_layer_rather_than_straddling_it(runs
 
 
 def test_the_courant_number_stayed_below_one(runs):
-    """The check that would have caught the graded mesh's divergence on the run that
-    produced it. `CourantNo.H` prints a line per step, and the advective Courant number
-    on this mesh is about 0.015, so anything approaching 1 is not the flow: it is the
-    explicitly differenced magnetic stresses growing. The graded run reached 23.6 before
-    `symGaussSeidelSmoother` took a SIGFPE."""
+    """`CourantNo.H` prints a line per step, and the advective Courant number on this
+    mesh is a few hundredths, so anything approaching 1 is not the flow: it is the
+    solution coming apart. Both divergences of this case showed it first -- 23.6 on
+    the graded mesh, 15 then 39 on the Ha 0 run -- before `symGaussSeidelSmoother`
+    took a SIGFPE."""
     for hartmann, result in runs.items():
         peaks = [float(line.rsplit("max:", 1)[1])
                  for line in result["solve"].splitlines()
@@ -352,8 +350,7 @@ def test_the_courant_number_stayed_below_one(runs):
 
 def test_the_magnetic_courant_number_is_inside_the_measured_bracket(runs):
     """`c_A*dt/dy`, out of the case's own dictionaries rather than the template's
-    constants. 15.8 diverged and the ESI tutorial runs at 2.0, so this is the number to
-    look at first if a run of this ever blows up again."""
+    constants: the explicit Alfven wave's limit. The ESI tutorial runs at 2.0."""
     for hartmann, result in runs.items():
         case = result["case"]
         field = (case / "0" / "B").read_text(encoding="utf-8")
@@ -372,6 +369,21 @@ def test_the_magnetic_courant_number_is_inside_the_measured_bracket(runs):
         print(f"  Ha {hartmann:g}: B0 {applied:g}, c_A {speed:g} m/s, dt "
               f"{delta_t(case):g} s, c_A*dt/dy {ratio:.4f}")
         assert ratio < MAGNETIC_COURANT_LIMIT
+
+
+def test_the_viscous_number_is_inside_the_measured_limit(runs):
+    """`nu*dt/dy^2`, out of the case's own dictionaries. This is the number #249 was
+    about: 8 diverged at Ha 0 and at Ha 5, 6 ran, and nothing else in the case
+    predicted which. So it is the first thing to look at if a run of this blows up."""
+    for hartmann, result in runs.items():
+        case = result["case"]
+        properties = (case / "constant" / "transportProperties").read_text(
+            encoding="utf-8")
+        nu = float(re.search(r"^nu\s+(\S+);", properties, re.M).group(1))
+        number = nu * delta_t(case) / cell_height(case) ** 2
+        print(f"  Ha {hartmann:g}: nu {nu:g}, dt {delta_t(case):g} s, dy "
+              f"{cell_height(case):g} m, nu*dt/dy^2 {number:.4f}")
+        assert number < VISCOUS_NUMBER_LIMIT
 
 
 def test_the_magnetic_flux_error_did_not_grow(runs):
