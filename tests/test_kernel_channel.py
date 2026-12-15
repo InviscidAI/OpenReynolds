@@ -474,8 +474,8 @@ def test_a_long_cell_does_not_spend_the_accounts_rate_limit(hosted):
     """Each look for a cell's answer is a request to the service, and the service allows
     an account 120 a minute. A wait that looked every 50 ms made about 180 a minute for
     the whole of a long cell, and the study's other calls were refused behind it
-    (OpenFoam_Instance#181). It still looks that often at first, so a quick cell is not
-    slowed, then backs off to one look every 2 s."""
+    (OpenFoam_Instance#181). It still looks after 50 ms, so a quick cell is not slowed,
+    then backs off to one look every 2 s."""
     hosted.exec("mkdir -p case")
     hosted.kernel_start("/work/case")
     client = hosted._client
@@ -489,10 +489,31 @@ def test_a_long_cell_does_not_spend_the_accounts_rate_limit(hosted):
     slow = hosted.kernel_run("import time\ntime.sleep(8)\nprint('slow')", 60)
     spent = client.requests - before
     assert slow.ok and slow.stdout.strip() == "slow"
-    # About 20 looks in the first second, then a few more as the pause grows to 2 s,
-    # plus a liveness check every 5 s and the reads that gather the result. At 50 ms
-    # throughout this was over 160.
-    assert spent < 50, f"{spent} requests for one 8 s cell"
+    # A few looks while the pause grows to 2 s, then one every 2 s,
+    # plus a liveness check every 5 s and the reads that gather the result: 20 now,
+    # 38 with a fast first second, and over 160 at 50 ms throughout.
+    assert spent < 30, f"{spent} requests for one 8 s cell"
+
+
+def test_a_run_of_short_cells_does_not_spend_the_accounts_rate_limit(hosted):
+    """The CAD desk runs short cells back to back. Looking every 50 ms for the first
+    second of each made about twenty looks a cell, and a study on staging still reached
+    134 requests in a minute against a limit of 120. The pause now grows from the first
+    look, so the first second is about six."""
+    hosted.exec("mkdir -p case")
+    hosted.kernel_start("/work/case")
+    client = hosted._client
+
+    before = client.requests
+    started = time.monotonic()
+    result = hosted.kernel_run("import time\ntime.sleep(1.0)\nprint('one second')", 60)
+    took = time.monotonic() - started
+    spent = client.requests - before
+    assert result.ok and result.stdout.strip() == "one second"
+    # 13 here: seven looks plus the reads that gather the result. With 50 ms for the
+    # whole first second it was 28.
+    assert spent < 18, f"{spent} requests for one 1 s cell"
+    assert took < 1.6, f"a 1 s cell came back after {took:.2f} s"
 
 
 def test_a_driver_that_dies_without_a_word_is_seen_within_seconds(hosted):
