@@ -655,6 +655,7 @@ down to **0.567**.
 | `--solver auto\|openfoam\|felix` | Which solver the study runs: OpenFOAM on the workspace's CPU cores, or Felix, an incompressible GPU solver whose solves run on cloud GPUs (hosted workspace only). `auto`, the default, chooses it from your first message, by a request of its own before the agent's first turn, and the workspace -- of that solver's kind -- starts only then; the reason is shown to you and told to the agent, and a request that cannot choose leaves the study on OpenFOAM, said so. Fixed for the whole study; a resumed study keeps its solver and ignores a different flag. `OPENREYNOLDS_SOLVER` sets it when the flag is not given. |
 | `--model <id>` / `--effort low\|medium\|high` | The model and reasoning effort for this session; the model is recorded on the study, so a resume carries on on it unless one is named again. `/model` and `/effort` change either mid-study. |
 | `--depth quick\|full\|learn\|beginner` | Opens the session with a standing note, in your voice, about how you want this study run: `quick` is one coarse mesh and the headline numbers, `full` a careful study, `learn` is quick with the reasoning behind each choice said as it goes, `beginner` is quick in plain language with the terms spelled out and the limits of the answer stated. It goes ahead of your own `preferences.md` and gates nothing: the agent decides what to do about it, like anything else you say. The MCP servers and the HTTP adapter take the same four as `depth`. |
+| `--result-file PATH` | When the session ends, how it ended as one JSON object: outcome, study, error, the agent's final message, tokens and cost. See *Driving it from a program*. |
 | `--output-format stream-json` | One JSON object per line on stdout and nothing else. See *Driving it from a program*. In front of `studies`, `dashboard`, `doctor` or `compare` it means their `--json`; in front of any other subcommand it is refused rather than ignored. |
 | `openreynolds login` | Sign in; this machine gets its own service key. `--browser` approves a short code in a browser, which is the device-code flow and the only way in for a Google account. |
 | `openreynolds logout` | Sign this machine out: its service key is revoked on the service and removed from the config, and traces queued to share are deleted unsent. If the service cannot be reached nothing changes; `--here-only` removes the key from this machine regardless. Studies on the service stay. |
@@ -782,6 +783,13 @@ three cases exit code `1` alone cannot tell apart. In between:
 | `approval_done` | The question `id` was answered: `outcome` is `approved`, `declined` or `approved_all`, and `note` carries what the person said. |
 | `error` | An exception escaped the session. `session_end` follows with `crashed`. |
 | `cost` | A trace event (see `OPENREYNOLDS_TRACE`), on the same stream. |
+
+`--result-file PATH` writes the ending as one JSON object when the session ends, with or
+without the stream: `outcome` (the same values as `session_end`), `study`, `error`,
+`final_message` (the last thing the agent said in the study), `tokens` by class for this
+session and `cost_usd` at list (`null` for the hosted model or a model with no rate; every
+token at the main model's rates, as `openreynolds studies` prices a study). A
+run killed from outside writes none, so a missing file is that.
 
 Without `-p` the same flag makes a **conversation**: it reads newline-delimited JSON
 from stdin, one message per line, `{"type": "user", "text": "..."}`. A `prompt` event

@@ -892,6 +892,72 @@ def test_a_workspace_that_cannot_be_reached_ends_the_stream_with_one_object(
     assert rows[0]["study"], "and it names the study that never started"
 
 
+# -- the verdict in a file -----------------------------------------------------
+
+
+class Answering(FakeLoop):
+    """A turn that leaves an answer in the transcript and tokens on the count."""
+
+    token_totals = {"input": 1_000, "output": 10}
+
+    def run(self):
+        self.store.append_message("assistant", "Reattachment at 6.4 step heights.")
+        return super().run()
+
+
+def test_a_result_file_holds_the_ending_the_last_answer_and_what_it_cost(
+    tmp_path, monkeypatch
+):
+    """The verdict was on the stream in pieces -- `outcome` on the last `session_end`,
+    the answer on the last assistant `message` -- so a benchmark harness parsed every
+    line for two of them, and a shell script without the stream had only the exit code."""
+    monkeypatch.setattr(cli.hosted, "reserve", reserved(FakeBackend()))
+    monkeypatch.setattr(cli, "Loop", Answering)
+    monkeypatch.setattr(sys, "stdout", io.StringIO())
+    cfg = a_config(tmp_path)
+    cfg.model = "claude-opus-5"
+    path = tmp_path / "result.json"
+
+    cli.session(cfg, study_id=None, instance_id=None, one_shot="go",
+                output_format="stream-json", result_file=str(path))
+
+    result = json.loads(path.read_text(encoding="utf-8"))
+    assert result["outcome"] == "ok" and result["error"] == ""
+    assert result["study"] == read(sys.stdout)[-1]["study"]
+    assert result["final_message"] == "Reattachment at 6.4 step heights."
+    assert result["tokens"] == {"input": 1_000, "output": 10}
+    assert result["cost_usd"] == pytest.approx((1_000 * 5.00 + 10 * 25.00) / 1e6)
+
+
+def test_a_run_that_never_started_still_leaves_its_result_file(tmp_path, monkeypatch):
+    """Exit code 1 is a missing key, an unreachable service and a crash alike; the
+    file says which, without the stream."""
+    def refuse(*a, **k):
+        raise BackendError("no instance available", code="unavailable", status=503)
+
+    monkeypatch.setattr(cli.hosted, "reserve", refuse)
+    path = tmp_path / "result.json"
+
+    with pytest.raises(SystemExit):
+        cli.session(a_config(tmp_path), study_id=None, instance_id=None, one_shot="go",
+                    result_file=str(path))
+
+    result = json.loads(path.read_text(encoding="utf-8"))
+    assert result["outcome"] == "unreachable"
+    assert "no instance available" in result["error"] and result["study"]
+
+
+def test_a_result_file_in_front_of_a_subcommand_is_refused_rather_than_ignored(tmp_path):
+    """Only a session writes one; accepted and dropped, a script waits for a file that
+    never comes."""
+    path = tmp_path / "result.json"
+
+    result = CliRunner().invoke(cli.main, ["--result-file", str(path), "studies"])
+
+    assert result.exit_code == 2 and "--result-file is for a session" in result.output
+    assert not path.exists()
+
+
 # -- one stream, one clock -----------------------------------------------------
 
 
