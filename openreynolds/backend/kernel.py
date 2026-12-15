@@ -502,6 +502,78 @@ POLL = 0.02
 MAX_IMAGES = 40
 GMSH_FIRST = "try:\n    __import__('gmsh')\nexcept Exception:\n    pass"
 
+# The OCP 7.x names an agent writes from memory, made to work on OCP 8 (#332). The
+# downcasts lost their `_s` and the `<Kind>Of<T>` typedefs moved to `OCP.collections`;
+# an agent that types the old name loses a cell and a turn to the AttributeError, every
+# time, whatever the brief says. So the old names are aliases here, installed when the
+# module is first imported (importing OCP at kernel start would cost every session the
+# load), and only where the old name is missing: on OCP 7.x nothing changes. Nothing
+# is bound in the session's namespace. The lists are `b123d_api`'s, checked by a test.
+OCP_OLD_NAMES = r"""
+def _ocp_old_names(downcasts, renamed):
+    import importlib, importlib.abc, sys
+
+    def patch(name, module):
+        if name == "OCP.TopoDS":
+            cls = getattr(module, "TopoDS", None)
+            for kind in downcasts if cls is not None else ():
+                if hasattr(cls, kind) and not hasattr(cls, kind + "_s"):
+                    try:
+                        setattr(cls, kind + "_s", getattr(cls, kind))
+                    except Exception:
+                        pass
+        old = renamed.get(name)
+        if old and not hasattr(module, "__getattr__"):
+            def __getattr__(attr):
+                if attr in old:
+                    return getattr(importlib.import_module("OCP.collections"), old[attr])
+                raise AttributeError(f"module {name!r} has no attribute {attr!r}")
+            module.__getattr__ = __getattr__
+
+    names = {"OCP.TopoDS", *renamed}
+
+    class Loader(importlib.abc.Loader):
+        def __init__(self, inner, name):
+            self.inner, self.name = inner, name
+
+        def create_module(self, spec):
+            return self.inner.create_module(spec)
+
+        def exec_module(self, module):
+            self.inner.exec_module(module)
+            patch(self.name, module)
+
+    class Finder(importlib.abc.MetaPathFinder):
+        def find_spec(self, fullname, path, target=None):
+            if fullname not in names:
+                return None
+            for finder in sys.meta_path:
+                if finder is self or not hasattr(finder, "find_spec"):
+                    continue
+                spec = finder.find_spec(fullname, path, target)
+                if spec is not None:
+                    if spec.loader is not None and hasattr(spec.loader, "exec_module"):
+                        spec.loader = Loader(spec.loader, fullname)
+                    return spec
+            return None
+
+    for name in names:
+        if name in sys.modules:
+            patch(name, sys.modules[name])
+    if not any(type(f).__name__ == "Finder" and getattr(f, "ocp_old_names", False)
+               for f in sys.meta_path):
+        finder = Finder()
+        finder.ocp_old_names = True
+        sys.meta_path.insert(0, finder)
+
+try:
+    _ocp_old_names(__DOWNCASTS__, __RENAMED__)
+except Exception:
+    pass
+finally:
+    del _ocp_old_names
+"""
+
 
 def put(name, payload):
     """Atomically, because a reader is polling for exactly this file."""
@@ -563,6 +635,7 @@ class Driver:
         # where gmsh isn't installed, and nothing is bound in the session's namespace.
         if sys.platform == "darwin":
             self.silent(GMSH_FIRST)
+        self.silent(OCP_OLD_NAMES)
 
     def silent(self, code):
         msg_id = self.kc.execute(code, silent=True, store_history=False)
@@ -733,6 +806,26 @@ def main():
 if __name__ == "__main__":
     main()
 '''
+
+OCP_OLD_DOWNCASTS = ("Edge", "Face", "Wire", "Vertex", "Shell", "Solid", "Compound",
+                     "CompSolid")
+"""The `TopoDS` downcasts whose 7.x `_s` name the kernel answers to."""
+
+OCP_OLD_TYPEDEFS = {
+    "OCP.TopTools": {
+        "TopTools_ListOfShape": "List_TopoDS_Shape",
+        "TopTools_IndexedMapOfShape": "IndexedMap_TopoDS_Shape_TopTools_ShapeMapHasher",
+        "TopTools_IndexedDataMapOfShapeListOfShape":
+            "IndexedDataMap_TopoDS_Shape_List_TopoDS_Shape_TopTools_ShapeMapHasher",
+    },
+    "OCP.TColgp": {"TColgp_HArray1OfPnt": "HArray1_gp_Pnt"},
+    "OCP.TColStd": {"TColStd_Array1OfReal": "Array1_double"},
+}
+"""The 7.x typedefs the kernel answers to, by module: old name to its `OCP.collections`
+name."""
+
+_DRIVER = _DRIVER.replace("__DOWNCASTS__", repr(OCP_OLD_DOWNCASTS)).replace(
+    "__RENAMED__", repr(OCP_OLD_TYPEDEFS))
 
 
 class KernelHost:

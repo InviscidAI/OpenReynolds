@@ -55,14 +55,14 @@ def _setup_cells(platform: str) -> tuple[list[str], dict]:
 
 def test_gmsh_is_loaded_before_the_first_cell_on_macos():
     ran, scope = _setup_cells("darwin")
-    assert ran == ["%matplotlib inline", scope["GMSH_FIRST"]]
+    assert ran == ["%matplotlib inline", scope["GMSH_FIRST"], scope["OCP_OLD_NAMES"]]
     assert "__import__('gmsh')" in scope["GMSH_FIRST"]
 
 
 def test_no_other_platform_pays_for_the_import():
     """Linux and the image load the two in either order, and gmsh takes its time."""
-    ran, _ = _setup_cells("linux")
-    assert ran == ["%matplotlib inline"]
+    ran, scope = _setup_cells("linux")
+    assert ran == ["%matplotlib inline", scope["OCP_OLD_NAMES"]]
 
 
 def test_the_setup_is_quiet_without_gmsh_and_leaves_no_name_behind(monkeypatch):
@@ -119,3 +119,107 @@ def test_a_gmsh_boolean_answers_in_a_session_that_built_a_part_first(tmp_path):
         assert kept.ok and kept.stdout.strip() == "0.874", "the part outlived the mesh step"
     finally:
         desk.close()
+
+
+# -- the OCP 7.x names (#332) --------------------------------------------------
+#
+# The image has OCP 8, where `TopoDS.Solid_s` and `TopTools_ListOfShape` are gone, and
+# an agent writes them from memory anyway. A stand-in OCP 8 package, so this runs on a
+# machine with OCP 7 or none: its `TopoDS` has only the bare downcasts and its
+# `TopTools` has no typedefs. Each check runs in a fresh interpreter, because the hook
+# goes on `sys.meta_path` and stays there.
+
+_FAKE_OCP = {
+    "OCP/__init__.py": "",
+    "OCP/TopoDS/__init__.py": (
+        "class TopoDS:\n"
+        + "".join(f"    {k} = staticmethod(lambda s: ('{k}', s))\n"
+                  for k in ("Edge", "Face", "Wire", "Vertex", "Shell", "Solid",
+                            "Compound", "CompSolid"))
+    ),
+    "OCP/TopTools/__init__.py": "",
+    "OCP/TColgp/__init__.py": "",
+    "OCP/TColStd/__init__.py": "",
+    "OCP/collections/__init__.py": (
+        "class List_TopoDS_Shape(list): pass\n"
+        "class IndexedMap_TopoDS_Shape_TopTools_ShapeMapHasher(dict): pass\n"
+        "class IndexedDataMap_TopoDS_Shape_List_TopoDS_Shape_TopTools_ShapeMapHasher(dict): pass\n"
+        "class HArray1_gp_Pnt(list): pass\n"
+        "class Array1_double(list): pass\n"
+    ),
+}
+
+
+def _in_a_fresh_python(tmp_path, cells: list[str]) -> str:
+    import subprocess
+
+    for rel, text in _FAKE_OCP.items():
+        path = tmp_path / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+    script = tmp_path / "session.py"
+    script.write_text(
+        "import sys\n"
+        f"sys.path.insert(0, {str(tmp_path)!r})\n"
+        + "".join(f"exec({cell!r}, globals())\n" for cell in cells),
+        encoding="utf-8",
+    )
+    done = subprocess.run([sys.executable, "-I", str(script)], capture_output=True,
+                          text=True, timeout=60)
+    assert done.returncode == 0, done.stderr
+    return done.stdout.strip()
+
+
+def test_the_7x_downcasts_and_typedefs_resolve_when_ocp_is_imported_later(tmp_path):
+    setup = _driver_scope()["OCP_OLD_NAMES"]
+    out = _in_a_fresh_python(tmp_path, [
+        setup,
+        "from OCP.TopoDS import TopoDS\n"
+        "print(TopoDS.Solid_s('s'), TopoDS.Edge_s('e'), TopoDS.CompSolid_s('c'))\n"
+        "from OCP.TopTools import TopTools_ListOfShape, TopTools_IndexedMapOfShape\n"
+        "from OCP.TColgp import TColgp_HArray1OfPnt\n"
+        "import OCP.TColStd, OCP.collections as c\n"
+        "print(TopTools_ListOfShape is c.List_TopoDS_Shape,"
+        " TColgp_HArray1OfPnt is c.HArray1_gp_Pnt,"
+        " OCP.TColStd.TColStd_Array1OfReal is c.Array1_double)\n",
+    ])
+    assert out.splitlines() == [
+        "('Solid', 's') ('Edge', 'e') ('CompSolid', 'c')", "True True True"]
+
+
+def test_the_aliases_reach_an_ocp_imported_before_the_setup(tmp_path):
+    """A restart reconnects with OCP possibly already loaded by an earlier cell."""
+    setup = _driver_scope()["OCP_OLD_NAMES"]
+    out = _in_a_fresh_python(tmp_path, [
+        "import OCP.TopoDS, OCP.TopTools",
+        setup,
+        "from OCP.TopoDS import TopoDS\nfrom OCP.TopTools import TopTools_ListOfShape\n"
+        "print(TopoDS.Face_s('f'), TopTools_ListOfShape.__name__)",
+    ])
+    assert out == "('Face', 'f') List_TopoDS_Shape"
+
+
+def test_a_name_that_never_existed_still_fails_and_the_setup_binds_nothing(tmp_path):
+    setup = _driver_scope()["OCP_OLD_NAMES"]
+    out = _in_a_fresh_python(tmp_path, [
+        "before = set(globals())",
+        setup,
+        "print(sorted(set(globals()) - before - {'before'}))\n"
+        "import OCP.TopTools\n"
+        "try:\n    OCP.TopTools.TopTools_NoSuchThing\nexcept AttributeError as e:\n"
+        "    print('AttributeError', e)\n",
+    ])
+    assert out.splitlines() == [
+        "[]", "AttributeError module 'OCP.TopTools' has no attribute 'TopTools_NoSuchThing'"]
+
+
+def test_the_aliases_are_the_names_the_brief_lists():
+    """`b123d_api` documents the renames; the kernel must alias the same ones."""
+    from openreynolds.toolbox import b123d_api as api
+
+    assert set(kernel_mod.OCP_OLD_DOWNCASTS) == set(api.DOWNCASTS)
+    aliased = {(module, old, new) for module, names in kernel_mod.OCP_OLD_TYPEDEFS.items()
+               for old, new in names.items()}
+    assert aliased == {(gone_module, gone, write)
+                       for write, module, gone, gone_module, _ in api.OCP_RENAMED
+                       if module == "OCP.collections"}
