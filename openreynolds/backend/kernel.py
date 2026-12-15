@@ -502,6 +502,93 @@ POLL = 0.02
 MAX_IMAGES = 40
 GMSH_FIRST = "try:\n    __import__('gmsh')\nexcept Exception:\n    pass"
 
+# The OCP 7.x names an agent writes from memory, made to work on OCP 8 (#332). The
+# downcasts lost their `_s` and the `<Kind>Of<T>` typedefs moved to `OCP.collections`;
+# an agent that types the old name loses a cell and a turn to the AttributeError, every
+# time, whatever the brief says. So the old names are aliases here, set on the wheel's
+# extension module (`OCP.OCP`) as soon as `import OCP` has loaded it: every way of
+# reaching a name goes through there, and the `OCP.TopTools`-style packages re-export
+# it with `from ..OCP.TopTools import *`, so star-imports and `dir` see the aliases too.
+# OCP is not imported at kernel start (every session would pay for the load), and only
+# missing names are set, so on OCP 7.x, which has the old names, almost nothing does. Nothing is bound in the session's
+# namespace. The lists are `b123d_api`'s, checked by a test.
+OCP_OLD_NAMES = r"""
+def _ocp_old_names(downcasts, renamed):
+    import importlib.abc, sys
+
+    def patch():
+        ext = sys.modules.get("OCP.OCP")
+        if ext is None:
+            return
+        cls = getattr(getattr(ext, "TopoDS", None), "TopoDS", None)
+        for kind in downcasts if cls is not None else ():
+            if hasattr(cls, kind) and not hasattr(cls, kind + "_s"):
+                try:
+                    setattr(cls, kind + "_s", getattr(cls, kind))
+                except Exception:
+                    pass
+        collections = getattr(ext, "collections", None)
+        for package, names in renamed.items():
+            # The extension's submodule, and the thin package if it is already loaded
+            # (it copied the submodule's names when it was imported).
+            for module in (getattr(ext, package.split(".")[-1], None),
+                           sys.modules.get(package)):
+                for old, new in names.items():
+                    if (module is not None and not hasattr(module, old)
+                            and hasattr(collections, new)):
+                        try:
+                            setattr(module, old, getattr(collections, new))
+                        except Exception:
+                            pass
+
+    class Finder(importlib.abc.MetaPathFinder):
+        ocp_old_names = True
+
+        busy = False
+
+        def find_spec(self, fullname, path, target=None):
+            # Re-entrant through a finder that itself walks sys.meta_path: step aside.
+            if fullname != "OCP" or self.busy:
+                return None
+            self.busy = True
+            try:
+                spec = self._find(fullname, path, target)
+            finally:
+                self.busy = False
+            return spec
+
+        def _find(self, fullname, path, target):
+            for finder in sys.meta_path:
+                if finder is self or not hasattr(finder, "find_spec"):
+                    continue
+                spec = finder.find_spec(fullname, path, target)
+                if spec is None:
+                    continue
+                inner = getattr(spec.loader, "exec_module", None)
+                if inner is not None:
+                    def exec_module(module, inner=inner):
+                        inner(module)
+                        try:  # a convenience must never fail the user's import
+                            patch()
+                        except Exception:
+                            pass
+                    spec.loader.exec_module = exec_module
+                return spec
+            return None
+
+    if "OCP" in sys.modules:
+        patch()
+    elif not any(getattr(f, "ocp_old_names", False) for f in sys.meta_path):
+        sys.meta_path.insert(0, Finder())
+
+try:
+    _ocp_old_names(__DOWNCASTS__, __RENAMED__)
+except Exception:
+    pass
+finally:
+    del _ocp_old_names
+"""
+
 
 def put(name, payload):
     """Atomically, because a reader is polling for exactly this file."""
@@ -563,6 +650,7 @@ class Driver:
         # where gmsh isn't installed, and nothing is bound in the session's namespace.
         if sys.platform == "darwin":
             self.silent(GMSH_FIRST)
+        self.silent(OCP_OLD_NAMES)
 
     def silent(self, code):
         msg_id = self.kc.execute(code, silent=True, store_history=False)
@@ -733,6 +821,26 @@ def main():
 if __name__ == "__main__":
     main()
 '''
+
+OCP_OLD_DOWNCASTS = ("Edge", "Face", "Wire", "Vertex", "Shell", "Solid", "Compound",
+                     "CompSolid")
+"""The `TopoDS` downcasts whose 7.x `_s` name the kernel answers to."""
+
+OCP_OLD_TYPEDEFS = {
+    "OCP.TopTools": {
+        "TopTools_ListOfShape": "List_TopoDS_Shape",
+        "TopTools_IndexedMapOfShape": "IndexedMap_TopoDS_Shape_TopTools_ShapeMapHasher",
+        "TopTools_IndexedDataMapOfShapeListOfShape":
+            "IndexedDataMap_TopoDS_Shape_List_TopoDS_Shape_TopTools_ShapeMapHasher",
+    },
+    "OCP.TColgp": {"TColgp_HArray1OfPnt": "HArray1_gp_Pnt"},
+    "OCP.TColStd": {"TColStd_Array1OfReal": "Array1_double"},
+}
+"""The 7.x typedefs the kernel answers to, by module: old name to its `OCP.collections`
+name."""
+
+_DRIVER = _DRIVER.replace("__DOWNCASTS__", repr(OCP_OLD_DOWNCASTS)).replace(
+    "__RENAMED__", repr(OCP_OLD_TYPEDEFS))
 
 
 class KernelHost:
