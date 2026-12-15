@@ -100,6 +100,13 @@ All notable changes to this project are recorded here. The format follows
 
 ### Fixed
 
+- **A running `buoyantSimpleFoam` is seen and stopped.** Linux keeps 15 bytes of a
+  process's name, so `ps -eo comm=` and `/proc/<pid>/comm` say `buoyantSimpleFo`, which
+  `stopping.SOLVERS` did not match: the sweep read an instance running it as idle, and
+  `pkill -9 -x buoyantSimpleFoam` is refused by procps for a pattern over 15 characters.
+  `running_solvers` and `own_solvers` now match the 15-byte name and report the whole
+  solver, and `stop --force` signals by the 15 bytes.
+
 - **Gartling (1990) is read, and the backward-facing step cites it by page** (#205).
   The paper confirms the normalisation the step benchmark already used, which had been
   settled from reproductions while the paper was paywalled: p. 954 sets the downstream

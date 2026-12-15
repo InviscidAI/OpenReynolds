@@ -22,6 +22,26 @@ SOLVERS = ("simpleFoam", "pimpleFoam", "interFoam", "icoFoam", "buoyantSimpleFoa
            "potentialFoam", "snappyHexMesh", "blockMesh", "mpirun", "reconstructPar")
 """Processes worth naming when they outlive the job that started them."""
 
+_COMM_MAX = 15
+"""Linux keeps 16 bytes for a process's name, the last for the NUL, so `ps -eo comm=` and
+`/proc/<pid>/comm` cut a longer name at 15 (proc(5), prctl(2)). `buoyantSimpleFoam` is 17
+and shows up as `buoyantSimpleFo`; `pkill -x` matches against the same 15 bytes and
+refuses a longer pattern."""
+
+_SOLVERS_BY_COMM = {name[:_COMM_MAX]: name for name in SOLVERS}
+
+
+def _match_solver(comm: str) -> str | None:
+    """The solver a process name belongs to, or None.
+
+    A name is matched whole, and also as the first 15 bytes of a solver the kernel cut
+    short: that answers with the full solver name, so reports still say
+    `buoyantSimpleFoam`. `buoyantSimpleFoobar` is neither and matches nothing.
+    """
+    if comm in SOLVERS:
+        return comm
+    return _SOLVERS_BY_COMM.get(comm)
+
 SETTLE_S = 3.0
 
 STOP_PASSES = 4
@@ -100,8 +120,8 @@ def running_solvers(backend: Backend) -> list[str]:
         result = backend.exec("ps -eo comm=", timeout_s=30)
     except BackendError:
         return []
-    names = [line.strip() for line in result.output.splitlines()]
-    return [name for name in names if name in SOLVERS]
+    matched = (_match_solver(line.strip()) for line in result.output.splitlines())
+    return [name for name in matched if name]
 
 
 _OWN_PROBE = r"""mine=%s
@@ -149,8 +169,9 @@ def own_solvers(backend: Backend, home: str) -> list[tuple[str, str]]:
     found = []
     for line in result.output.splitlines():
         pid, _, name = line.strip().partition(" ")
-        if pid.isdigit() and name in SOLVERS:
-            found.append((pid, name))
+        solver = _match_solver(name)
+        if pid.isdigit() and solver:
+            found.append((pid, solver))
     return found
 
 
@@ -166,10 +187,13 @@ def _force_kill(backend: Backend, names: list[str], report: StopReport) -> None:
     nothing at all. Sending that to /dev/null and following it with `true` is how a stop
     that stops nothing reports success, which is worse than not having the flag -- the
     user reads "done" and walks away from eight busy cores.
+
+    The pattern is the name as the kernel keeps it, 15 bytes: a longer one matches
+    nothing. A failure is still reported under the whole solver name.
     """
     for name in dict.fromkeys(names):
         try:
-            result = backend.exec(f"pkill -9 -x {shlex.quote(name)}", timeout_s=30)
+            result = backend.exec(f"pkill -9 -x {shlex.quote(name[:_COMM_MAX])}", timeout_s=30)
         except BackendError as exc:
             report.failed.append((name, str(exc)))
             continue
