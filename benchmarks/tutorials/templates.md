@@ -31,7 +31,7 @@ saying so is the point rather than the omission.
 | `rotating.py` | `VESSEL_RADIUS_M`, `ROTOR_RPM` | a solvable `simpleFoam` + MRF case | two exact conservation statements | the mesh only |
 | `porous.py` | `SLAB_THICKNESS_M`, `PRESSURE_DROP_CURVE` | a solvable `porousSimpleFoam` case | **exact by construction** | the coefficients, not the solve |
 | `thermal_stress.py` | `BAR_HEIGHT_M`, `DELTA_T_K` | a solvable `solidDisplacementFoam` case | **exact**, closed form | **yes, in CI** |
-| `mhd_hartmann.py` | `HARTMANN_NUMBER`, `HALF_HEIGHT_M` | a solvable `mhdFoam` case | **exact**, closed form | the grader in CI; the solve's first `journey` run diverged and is recorded |
+| `mhd_hartmann.py` | `HARTMANN_NUMBER`, `HALF_HEIGHT_M` | a solvable `mhdFoam` case | **exact**, closed form | the grader in CI and the solve in the `journey` job |
 
 The stub/solvable split matters and is the first thing to know. `duct2d.py` and
 `body_in_box.py` write a `controlDict`, `fvSchemes` and `fvSolution` that are just enough
@@ -402,7 +402,8 @@ case -- `0/U`, `0/p`, `0/B`, `0/pB`, `constant/transportProperties` and the four
 solved as it stands; it stops short of launching the solver and prints the command.
 
 **Edit two numbers:** `HARTMANN_NUMBER` and `HALF_HEIGHT_M`. The applied field, the
-channel length, the grading, the layer thickness and the printed profile all follow.
+channel length, the time step, the layer thickness and the printed profile all follow.
+At a higher Ha raise `CELLS_ACROSS` too: the step follows the mesh.
 
 **Why this case and not a prettier one.** Its answer is a formula, not a figure in a
 paper. The derivation in the file is taken from `mhdFoam`'s own two equations in the
@@ -426,14 +427,14 @@ is the whole physical content of the case and is visible in one number. The two 
 layers are `L/Ha` thick, so at `Ha = 5` they are 20% of the half-height each and a
 uniform 80-cell mesh puts eight cells in each.
 
-**Why 5 and not the ESI tutorial's 20.** Resolving `L/Ha` forces the cell height down as
-`1/Ha` while the Alfven speed `c_A = B0/sqrt(mu*rho)` rises as `Ha`, and `mhdFoam`
-differences its magnetic stresses explicitly, so the time step is capped by `c_A*dt/dy`
-and falls as `1/Ha^2`. Total work goes as `Ha^3`: Ha 20 is sixty-four times Ha 5. The
-first version of this template graded toward the walls to reach Ha 20 and the solver
-diverged, with a max Courant number of 23.6 and a SIGFPE in `symGaussSeidelSmoother`.
-[`../mhd/README.md`](../mhd/) has the log, the stability bracket and the solver's own
-`Description` block saying those stresses do not cancel discretely.
+**Why 5 and not the ESI tutorial's 20: cost.** The step is held by two numbers, the
+viscous `nu*dt/dy^2` (to 2) and the magnetic Courant number `c_A*dt/dy` (to 0.5).
+Resolving `L/Ha` forces the cell height down as `1/Ha`, so both make the step fall as
+`1/Ha^2`, and the total work goes as `Ha^3`: Ha 20 at the same cells per layer is
+sixty-four times Ha 5. It solves (to -0.08% with four cells in the layer). The viscous
+limit is the one learned by breaking it: without it, the Ha 0 run diverged at a viscous
+number of 8 on a SIGFPE in `symGaussSeidelSmoother`, and 6 ran.
+[`../mhd/README.md`](../mhd/) has the table.
 
 The first form is the better check of the two: dividing a solved profile by **its own**
 centreline value tests the shape without the solver's pressure gradient, its mean

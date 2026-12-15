@@ -87,54 +87,51 @@ scalar equation in one unknown over the case's own JANAF coefficients; it has no
 beside it because that root find already lives in `openreynolds/toolbox/chem0d.py` and a
 second copy would be a second thing to keep agreeing.
 
-**The Hartmann case solves, as of 2026-11-21.** It did not for two rounds: `mhdFoam`
-exited -8 on a SIGFPE inside the vector solve, with the Courant number running 15.1 at
-t = 0.27 and 38.9 one step later. The cause was the mesh, not the time step. `mhdFoam`'s
-two magnetic normal stresses are both `fvc::` and do not cancel discretely, so the
-surviving explicit force is of order `B0^2/(mu*rho*dy)` and **contains no `dt`** -- which
-is why two reductions of the step did not reach it. The ESI tutorial is stable at a
-magnetic Courant number of 2.0 where this case diverged at 0.5, so that ratio is not the
-governing quantity either.
-
-What governs it is `dy`, and the tutorial's own `dy` of 0.05 is the one value `mhdFoam` is
-known to be stable at -- stable **because** at its Ha of 20 the Hartmann layer `L/Ha` is
-exactly one cell, so the tutorial does not resolve the layer at all. This template now
-uses that cell height at Ha 5, where four cells still fall inside the layer: resolved, at
-a size the scheme tolerates. Measured in the `journey` job:
+**The Hartmann case solves, as of 2026-11-21, and at the resolution it was designed for
+since 2026-12-15.** It did not for two rounds: `mhdFoam` exited -8 on a SIGFPE inside the
+vector solve, with the Courant number running 15.1 at t = 0.27 and 38.9 one step later.
+That was blamed on the solver's explicit magnetic stresses and the mesh was coarsened to
+`dy` 0.05 to get round it. The explanation was wrong (#249): the run that failed was the
+**Ha 0** one, with no field, and the cause was the viscous number `nu*dt/dy^2`, 8 with
+nothing but a 0.005 ceiling on the step. Measured: 8 diverges with and without a field,
+6 runs. The template now holds it to 2 and is back at `dy` 0.025, eight cells in the
+Ha 5 layer; `mhd/README.md` has the table. Measured in the `journey` job:
 
 | | |
 |---|---|
-| magnetic Courant `c_A*dt/dy` | **0.5000** at Ha 5, against the tutorial's stable 2.0 |
-| flow Courant, max over 400 reported steps | **0.0589** at Ha 5, **0.0618** at Ha 0 |
-| magnetic flux divergence error | 0 throughout |
-| the fourteen journey tests | all pass, graders included |
+| viscous number `nu*dt/dy^2` | **2.0000** at both Ha |
+| magnetic Courant `c_A*dt/dy` | **0.2500** at Ha 5 |
+| flow Courant, max over 1,600 reported steps | **0.0241** at Ha 5, **0.0255** at Ha 0 |
+| magnetic flux divergence error | below 5e-10 throughout |
+| the fifteen journey tests | all pass, graders included |
 
 **The graded agreement, from the `journey` job's own output** (which runs `-v -s`, so
 nothing is captured):
 
 | | Ha 5 | Ha 0 |
 |---|---|---|
-| centreline `u_c` | 1.228773 m/s against an exact **1.23312791** | 1.498127 against an exact **1.5** |
-| signed difference | **-0.353%** | **-0.125%** |
-| shape RMS, own closed form | **0.001360** | **0.000454** |
-| shape RMS against the WRONG profile | **0.175542** (the Ha 0 parabola) | -- |
+| centreline `u_c` | 1.232008 m/s against an exact **1.23312791** | 1.499531 against an exact **1.5** |
+| signed difference | **-0.091%** | **-0.031%** |
+| shape RMS, own closed form | **0.000332** | **0.000113** |
+| shape RMS against the WRONG profile | **0.175686** (the Ha 0 parabola) | -- |
 | samples | 401 at t = 2 | 401 at t = 2 |
 
 The bounds are `shape_rms < 1.5e-2` and `shape_max < 5.0e-2` of the centreline speed, and
 they are discretisation bounds rather than reference uncertainties because the profile is
-exact. So the measured 0.001360 is **eleven times inside** the bound.
+exact. So the measured 0.000332 is **forty-five times inside** the bound.
 
-**The last row is the one that makes this evidence.** 0.001360 from its own closed form
-against 0.175542 from the wrong one is a separation of **129**, and the wrong profile
+**The last row is the one that makes this evidence.** 0.000332 from its own closed form
+against 0.175686 from the wrong one is a separation of **529**, and the wrong profile
 misses the bound by a factor of twelve. A number this side of the bound cannot be reached
 by the wrong physics, which is what distinguishes a graded case from a solver agreeing
 with itself.
 
-Both signs are **negative**: the centreline sits below the closed form at both Hartmann
-numbers, which is the profile being slightly flatter than the field asks for -- what too
-few cells in the `L/Ha` layer does, and this mesh has four. The journey test used to print
-that difference through `abs()` with a leading `+`, so it read as high when it is low; it
-is signed now, for the reason the sloshing row gives about its own sign.
+Both signs are **negative**: the centreline sits slightly below the closed form at both
+Hartmann numbers. Halving `dy` cut both differences by about a factor of four (from
+-0.353% and -0.125% at `dy` 0.05), which is second-order convergence and says the
+remainder is discretisation. The journey test used to print that difference through
+`abs()` with a leading `+`, so it read as high when it is low; it is signed now, for the
+reason the sloshing row gives about its own sign.
 
 Neither has a fixture under `tests/data/`, for the reason `thermal_stress/` has none: both
 need OpenFOAM to produce one and the `benchmarks` job has none. Their graders are held to
