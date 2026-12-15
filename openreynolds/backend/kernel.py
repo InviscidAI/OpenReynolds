@@ -68,7 +68,7 @@ CONTROL_TIMEOUT_S = 60.0
 
 POLL_INTERVAL_S = 0.05
 """The first pause of a wait, so a quick cell comes back at once. Each later pause is
-half as long again (50, 75, 112, 169 ms ...), so the first second costs about six looks
+1.5 times the last (50, 75, 112, 169 ms ...), so the first second costs about six looks
 rather than twenty. The CAD desk runs short cells back to back, and at twenty a cell a
 study still went over the rate limit (134 requests in its busiest minute on staging)."""
 
@@ -89,7 +89,7 @@ the answer is a round trip on a hosted workspace and almost always yes."""
 
 
 class _Backoff:
-    """The pauses for one wait: `POLL_INTERVAL_S`, then each half as long again, up to
+    """The pauses for one wait: `POLL_INTERVAL_S`, then each 1.5 times the last, up to
     `POLL_MAX_INTERVAL_S`."""
 
     def __init__(self) -> None:

@@ -513,7 +513,8 @@ def test_a_run_of_short_cells_does_not_spend_the_accounts_rate_limit(hosted):
     # 13 here: seven looks plus the reads that gather the result. With 50 ms for the
     # whole first second it was 28.
     assert spent < 18, f"{spent} requests for one 1 s cell"
-    assert took < 1.6, f"a 1 s cell came back after {took:.2f} s"
+    # Back on the look after it finished (1.04 s here; the one after that is 1.6 s).
+    assert took < 2.5, f"a 1 s cell came back after {took:.2f} s"
 
 
 def test_a_driver_that_dies_without_a_word_is_seen_within_seconds(hosted):

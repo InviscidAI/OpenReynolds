@@ -22,7 +22,7 @@ All notable changes to this project are recorded here. The format follows
   hosted workspace each look is a request to the service: about 180 a minute, more than
   an account's rate limit on its own, so a study's other calls were refused and retried
   behind it. A wait now looks after 50 ms, so a quick cell still comes back at once,
-  then makes each pause half as long again, up to 2 s: an 8 s cell went from 168
+  then makes each pause 1.5 times the last, up to 2 s: an 8 s cell went from 168
   requests to 20, and a 1 s cell, the kind the CAD desk runs back to back, from 28 to
   13. Kernel start, interrupt and restart wait the same way, and ask whether
   the driver is alive after a second and then every 5 s, rather than at every look.
