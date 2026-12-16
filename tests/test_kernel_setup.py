@@ -273,7 +273,9 @@ def test_the_aliases_are_the_names_the_brief_lists():
                        if module == "OCP.collections"}
 
 
-def test_a_bnd_box_get_that_works_is_left_alone(tmp_path, monkeypatch):
+@pytest.mark.parametrize("name, corners", [("Bnd_Box", "0.0, 0.0, 0.0, 1.0, 1.0, 1.0"),
+                                           ("Bnd_Box2d", "0.0, 0.0, 1.0, 1.0")])
+def test_a_bnd_box_get_that_works_is_left_alone(tmp_path, monkeypatch, name, corners):
     """On an OCP whose Get converts its value again, the binding's own Get stays."""
     setup = _driver_scope()["OCP_OLD_NAMES"]
     working = _FAKE_OCP["OCP/OCP/Bnd.py"].replace(
@@ -281,8 +283,8 @@ def test_a_bnd_box_get_that_works_is_left_alone(tmp_path, monkeypatch):
         "        return 'own'\n")
     assert working != _FAKE_OCP["OCP/OCP/Bnd.py"]
     monkeypatch.setitem(_FAKE_OCP, "OCP/OCP/Bnd.py", working)
-    out = _in_a_fresh_python(tmp_path, [setup, "from OCP.Bnd import Bnd_Box\nb = Bnd_Box()\n"
-                                               "b.Update(0.0, 0.0, 0.0, 1.0, 1.0, 1.0)\nprint(b.Get())"])
+    out = _in_a_fresh_python(tmp_path, [setup, f"from OCP.Bnd import {name}\nb = {name}()\n"
+                                               f"b.Update({corners})\nprint(b.Get())"])
     assert out == "own"
 
 
@@ -293,3 +295,13 @@ def test_a_bnd_probe_that_fails_otherwise_still_leaves_the_other_aliases(tmp_pat
     out = _in_a_fresh_python(tmp_path, [setup, "from OCP.TopTools import TopTools_ListOfShape\n"
                                                "print(TopTools_ListOfShape.__name__)"])
     assert out == "List_TopoDS_Shape"
+
+
+def test_an_empty_bnd_box2d_still_raises(tmp_path):
+    """Its GetXMin and the rest answer +-1.8e308 on an empty box; 7.x's Get raised,
+    and so does the replacement (OCCT's Standard_ConstructionError; the stand-in has
+    no OCP.Standard, so ValueError here)."""
+    setup = _driver_scope()["OCP_OLD_NAMES"]
+    out = _in_a_fresh_python(tmp_path, [setup, "from OCP.Bnd import Bnd_Box2d\ntry:\n    Bnd_Box2d().Get()\n"
+                                               "except Exception as e:\n    print(type(e).__name__)"])
+    assert out == "ValueError"

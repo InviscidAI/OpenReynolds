@@ -535,6 +535,8 @@ def _ocp_old_names(downcasts, renamed):
         # so on an OCP whose Get works again nothing is replaced; and a probe that fails
         # some other way costs only this, never the aliases below.
         bnd = getattr(ext, "Bnd", None)
+        # What 7.x's Get raised on an empty box, and the 3D one still does.
+        void = getattr(getattr(ext, "Standard", None), "Standard_ConstructionError", ValueError)
         for name, corner in (("Bnd_Box", (0.0, 0.0, 0.0, 1.0, 1.0, 1.0)),
                              ("Bnd_Box2d", (0.0, 0.0, 1.0, 1.0))):
             box = getattr(bnd, name, None)
@@ -554,11 +556,11 @@ def _ocp_old_names(downcasts, renamed):
                         return (lo.X(), lo.Y(), lo.Z(), hi.X(), hi.Y(), hi.Z())
                 else:
                     # Bnd_Box2d has no corners; its GetXMin and the rest include the
-                    # gap as 7.x's Get did, but on an empty box answer +-1.8e308
-                    # where Get raised.
-                    def get(self):
+                    # gap and answer +-1e100 for an open side as 7.x's Get did, but on
+                    # an empty box answer +-1.8e308 where Get raised.
+                    def get(self, void=void):
                         if self.IsVoid():
-                            raise ValueError("Get() of an empty Bnd_Box2d")
+                            raise void("Bnd_Box2d is void")
                         return (self.GetXMin(), self.GetYMin(), self.GetXMax(), self.GetYMax())
                 setattr(box, "Get", get)
                 setattr(box, "_ocp_old_get", True)
