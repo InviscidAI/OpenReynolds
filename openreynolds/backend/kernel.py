@@ -529,25 +529,41 @@ def _ocp_old_names(downcasts, renamed):
                     setattr(cls, kind + "_s", getattr(cls, kind))
                 except Exception:
                     pass
-        # OCP 8's `Bnd_Box.Get()` can't convert its return value (TypeError), and an
-        # agent sizing a domain round a part writes it from memory (#345). Probed on a
-        # box that has a size (an empty one raises anyway), so on an OCP whose Get
-        # works again this replaces nothing.
-        box = getattr(getattr(ext, "Bnd", None), "Bnd_Box", None)
-        if box is not None and not getattr(box, "_ocp_old_get", False):
-            probe = box()
-            probe.Update(0.0, 0.0, 0.0, 1.0, 1.0, 1.0)
+        # OCP 8's `Bnd_Box.Get()` and `Bnd_Box2d.Get()` can't convert their return
+        # value (TypeError), and an agent sizing a domain round a part writes them from
+        # memory (#345). Probed on a box that has a size (an empty one raises anyway),
+        # so on an OCP whose Get works again nothing is replaced; and a probe that fails
+        # some other way costs only this, never the aliases below.
+        bnd = getattr(ext, "Bnd", None)
+        for name, corner in (("Bnd_Box", (0.0, 0.0, 0.0, 1.0, 1.0, 1.0)),
+                             ("Bnd_Box2d", (0.0, 0.0, 1.0, 1.0))):
+            box = getattr(bnd, name, None)
+            if box is None or getattr(box, "_ocp_old_get", False):
+                continue
             try:
-                probe.Get()
-            except TypeError:
-                def get(self):
-                    lo, hi = self.CornerMin(), self.CornerMax()
-                    return (lo.X(), lo.Y(), lo.Z(), hi.X(), hi.Y(), hi.Z())
+                probe = box()
+                probe.Update(*corner)
                 try:
-                    setattr(box, "Get", get)
-                    setattr(box, "_ocp_old_get", True)
-                except Exception:
+                    probe.Get()
+                    continue
+                except TypeError:
                     pass
+                if len(corner) == 6:
+                    def get(self):
+                        lo, hi = self.CornerMin(), self.CornerMax()
+                        return (lo.X(), lo.Y(), lo.Z(), hi.X(), hi.Y(), hi.Z())
+                else:
+                    # Bnd_Box2d has no corners; its GetXMin and the rest include the
+                    # gap as 7.x's Get did, but on an empty box answer +-1.8e308
+                    # where Get raised.
+                    def get(self):
+                        if self.IsVoid():
+                            raise ValueError("Get() of an empty Bnd_Box2d")
+                        return (self.GetXMin(), self.GetYMin(), self.GetXMax(), self.GetYMax())
+                setattr(box, "Get", get)
+                setattr(box, "_ocp_old_get", True)
+            except Exception:
+                pass
         collections = getattr(ext, "collections", None)
         for package, names in renamed.items():
             # The extension's submodule, and the thin package if it is already loaded

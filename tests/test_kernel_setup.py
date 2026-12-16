@@ -157,6 +157,16 @@ _FAKE_OCP = {
         "    def CornerMax(self): return _P(*self.c[3:])\n"
         "    def Get(self):\n"
         "        raise TypeError('Unable to convert function return value to a Python type')\n"
+        "class Bnd_Box2d:\n"
+        "    def __init__(self): self.c = None\n"
+        "    def Update(self, *c): self.c = c\n"
+        "    def IsVoid(self): return self.c is None\n"
+        "    def GetXMin(self): return self.c[0]\n"
+        "    def GetYMin(self): return self.c[1]\n"
+        "    def GetXMax(self): return self.c[2]\n"
+        "    def GetYMax(self): return self.c[3]\n"
+        "    def Get(self):\n"
+        "        raise TypeError('Unable to convert function return value to a Python type')\n"
     ),
     "OCP/OCP/TColStd.py": "",
     "OCP/OCP/collections.py": (
@@ -202,6 +212,8 @@ _FORMS = {
         "IndexedMap_TopoDS_Shape_TopTools_ShapeMapHasher",
     "from OCP.Bnd import Bnd_Box\nb = Bnd_Box()\nb.Update(-1.0, -2.0, -3.0, 4.0, 5.0, 6.0)\nprint(b.Get())":
         "(-1.0, -2.0, -3.0, 4.0, 5.0, 6.0)",
+    "from OCP.Bnd import Bnd_Box2d\nb = Bnd_Box2d()\nb.Update(-1.0, -2.0, 3.0, 4.0)\nprint(b.Get())":
+        "(-1.0, -2.0, 3.0, 4.0)",
     "from OCP.TColgp import TColgp_HArray1OfPnt\nfrom OCP.TColStd import "
     "TColStd_Array1OfReal\nimport OCP.collections as c\n"
     "print(TColgp_HArray1OfPnt is c.HArray1_gp_Pnt, TColStd_Array1OfReal is c.Array1_double)":
@@ -218,7 +230,8 @@ def test_each_way_of_reaching_a_7x_name_works_after_the_setup(tmp_path, cell):
 @pytest.mark.parametrize("cell", list(_FORMS))
 def test_without_the_setup_the_stand_in_fails_like_ocp_8(tmp_path, cell):
     """Guard on the test above: the stand-in really lacks the 7.x names."""
-    with pytest.raises(AssertionError, match="AttributeError|ImportError|NameError|TypeError"):
+    missing = "TypeError: Unable to convert" if "OCP.Bnd" in cell else "AttributeError|ImportError|NameError"
+    with pytest.raises(AssertionError, match=missing):
         _in_a_fresh_python(tmp_path, [cell])
 
 
@@ -227,12 +240,12 @@ def test_the_aliases_reach_an_ocp_loaded_before_the_setup(tmp_path):
     practice; this covers OCP loaded first anyway, e.g. by an IPython startup file."""
     setup = _driver_scope()["OCP_OLD_NAMES"]
     out = _in_a_fresh_python(tmp_path, [
-        "import OCP.TopoDS, OCP.TopTools",
+        "import OCP.TopoDS, OCP.TopTools, OCP.Bnd\nbox = OCP.Bnd.Bnd_Box()\nbox.Update(0.0, 0.0, 0.0, 1.0, 2.0, 3.0)",
         setup,
         "from OCP.TopoDS import TopoDS\nfrom OCP.TopTools import TopTools_ListOfShape\n"
-        "print(TopoDS.Face_s('f'), TopTools_ListOfShape.__name__)",
+        "print(TopoDS.Face_s('f'), TopTools_ListOfShape.__name__, box.Get())",
     ])
-    assert out == "('Face', 'f') List_TopoDS_Shape"
+    assert out == "('Face', 'f') List_TopoDS_Shape (0.0, 0.0, 0.0, 1.0, 2.0, 3.0)"
 
 
 def test_a_name_that_never_existed_still_fails_and_the_setup_binds_nothing(tmp_path):
@@ -271,3 +284,12 @@ def test_a_bnd_box_get_that_works_is_left_alone(tmp_path, monkeypatch):
     out = _in_a_fresh_python(tmp_path, [setup, "from OCP.Bnd import Bnd_Box\nb = Bnd_Box()\n"
                                                "b.Update(0.0, 0.0, 0.0, 1.0, 1.0, 1.0)\nprint(b.Get())"])
     assert out == "own"
+
+
+def test_a_bnd_probe_that_fails_otherwise_still_leaves_the_other_aliases(tmp_path, monkeypatch):
+    """A Get that fails in some way the probe doesn't expect costs only the box."""
+    setup = _driver_scope()["OCP_OLD_NAMES"]
+    monkeypatch.setitem(_FAKE_OCP, "OCP/OCP/Bnd.py", "class Bnd_Box:\n    def __init__(self): raise RuntimeError('no')\n")
+    out = _in_a_fresh_python(tmp_path, [setup, "from OCP.TopTools import TopTools_ListOfShape\n"
+                                               "print(TopTools_ListOfShape.__name__)"])
+    assert out == "List_TopoDS_Shape"
