@@ -18,6 +18,7 @@ from . import ceiling, modes, solvers
 from .approval import choices_for
 from .config import CONTEXT_REFRESH_FRACTION, CONTEXT_WINDOW_TOKENS, Config
 from .llm import BadRequest, Listener, Turn, make_provider, refusal_line
+from .llm.presets import REYNOLDS, priced
 from .prompt import system_prompt
 from .store import Store
 from .tools import TOOLS, ToolContext, describe, dispatch, tools_for
@@ -596,7 +597,7 @@ class Loop:
 
             tool_uses = response.tool_calls
             if not tool_uses:
-                self.view.step(step, time.monotonic() - started, 0)
+                self._step(step, started, 0, response)
                 if response.stop_reason != "max_tokens" and self._reviewed(response.text or ""):
                     continue
                 return response
@@ -639,7 +640,7 @@ class Loop:
                 # makes the loop legible: without it the activity pane is an undivided
                 # column of tool calls, and there is no telling a turn that took three
                 # rounds from one that took thirty.
-                self.view.step(step, time.monotonic() - started, len(tool_uses))
+                self._step(step, started, len(tool_uses), response)
 
                 # Tool results have to come first in this message, but a text block may
                 # follow them. That is how something typed while the model is working
@@ -1071,6 +1072,23 @@ class Loop:
             return
         self.context_tokens = response.context_tokens
         self.view.usage(self.context_tokens, self.context_tokens / self.window)
+
+    def _step(self, number: int, started: float, tool_calls: int, response: Turn) -> None:
+        """Mark the step, telling a view that asks (`JsonView.spent`) what its request cost.
+
+        The totals reach `session.json` only when the session closes, so a run stopped
+        from outside -- a CI timeout, a killed container -- left no usage anywhere.
+        Priced the way `catalog.cost_usd` prices a study: None for the hosted model, an
+        unrecorded provider, or a class without a rate, never a zero that means unknown.
+        Asked for with `getattr` rather than added to `View.step`: an embedder's own view
+        written against the three-argument `step` keeps working."""
+        spent = getattr(self.view, "spent", None)
+        if spent is not None:
+            tokens = dict(response.tokens or {})
+            who = (self.cfg.provider or "").strip().lower()
+            own = bool(who) and who != REYNOLDS
+            spent(tokens, priced(tokens, response.model or self.cfg.model, who) if own else None)
+        self.view.step(number, time.monotonic() - started, tool_calls)
 
     @property
     def needs_refresh(self) -> bool:

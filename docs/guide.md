@@ -765,7 +765,7 @@ three cases exit code `1` alone cannot tell apart. In between:
 | `text` / `thinking` | Model output as it arrives, coalesced to a line rather than a token. |
 | `message` | The whole assistant message once the turn ends, `text` and `thinking` in full. |
 | `tool` / `tool_error` | A tool call, and a tool call that went wrong. |
-| `step` | One round of think-then-act finished: which round, how long, how many calls. |
+| `step` | One round of think-then-act finished: which round, how long, how many calls, and what its model request spent -- `tokens` by class (`input`, `cache_read`, `cache_write`, `output`, and `cache_write_1h` when there is one) and `cost_usd` at list, which is `null` for the hosted model or a model with no rate. Added up, they are the main agent's usage even when the run was stopped before the session could record it; the CAD desk, the reviewers and the solver router are counted only in `session.json`. |
 | `jobs` | Every job and its state, whenever any of it changes. |
 | `progress` | What is running and how far along, when the picture changes. |
 | `stage` / `narration` / `status` | What is happening now, in words. `narration` is made from the job and tool in flight, with no model call. |
