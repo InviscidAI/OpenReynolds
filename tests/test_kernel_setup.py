@@ -131,7 +131,7 @@ def test_a_gmsh_boolean_answers_in_a_session_that_built_a_part_first(tmp_path):
 # `TopTools` no typedefs. Each check runs in a fresh interpreter, because the hook goes
 # on `sys.meta_path` and stays there.
 
-_SUBMODULES = ("TopoDS", "TopTools", "TColgp", "TColStd", "collections")
+_SUBMODULES = ("TopoDS", "TopTools", "TColgp", "TColStd", "collections", "Bnd")
 _FAKE_OCP = {
     "OCP/__init__.py": "from OCP.OCP import *\n",
     "OCP/OCP/__init__.py": "from . import " + ", ".join(_SUBMODULES) + "\n",
@@ -143,6 +143,21 @@ _FAKE_OCP = {
     ),
     "OCP/OCP/TopTools.py": "class TopTools_ShapeMapHasher: pass\n",
     "OCP/OCP/TColgp.py": "",
+    # OCP 8's Bnd_Box: Get() can't convert its return value (#345).
+    "OCP/OCP/Bnd.py": (
+        "class _P:\n"
+        "    def __init__(self, *v): self.v = v\n"
+        "    def X(self): return self.v[0]\n"
+        "    def Y(self): return self.v[1]\n"
+        "    def Z(self): return self.v[2]\n"
+        "class Bnd_Box:\n"
+        "    def __init__(self): self.c = None\n"
+        "    def Update(self, *c): self.c = c\n"
+        "    def CornerMin(self): return _P(*self.c[:3])\n"
+        "    def CornerMax(self): return _P(*self.c[3:])\n"
+        "    def Get(self):\n"
+        "        raise TypeError('Unable to convert function return value to a Python type')\n"
+    ),
     "OCP/OCP/TColStd.py": "",
     "OCP/OCP/collections.py": (
         "class List_TopoDS_Shape(list): pass\n"
@@ -185,6 +200,8 @@ _FORMS = {
     "from OCP.OCP.TopoDS import TopoDS\nprint(TopoDS.Face_s('f'))": "('Face', 'f')",
     "from OCP.TopTools import *\nprint(TopTools_IndexedMapOfShape.__name__)":
         "IndexedMap_TopoDS_Shape_TopTools_ShapeMapHasher",
+    "from OCP.Bnd import Bnd_Box\nb = Bnd_Box()\nb.Update(-1.0, -2.0, -3.0, 4.0, 5.0, 6.0)\nprint(b.Get())":
+        "(-1.0, -2.0, -3.0, 4.0, 5.0, 6.0)",
     "from OCP.TColgp import TColgp_HArray1OfPnt\nfrom OCP.TColStd import "
     "TColStd_Array1OfReal\nimport OCP.collections as c\n"
     "print(TColgp_HArray1OfPnt is c.HArray1_gp_Pnt, TColStd_Array1OfReal is c.Array1_double)":
@@ -201,7 +218,7 @@ def test_each_way_of_reaching_a_7x_name_works_after_the_setup(tmp_path, cell):
 @pytest.mark.parametrize("cell", list(_FORMS))
 def test_without_the_setup_the_stand_in_fails_like_ocp_8(tmp_path, cell):
     """Guard on the test above: the stand-in really lacks the 7.x names."""
-    with pytest.raises(AssertionError, match="AttributeError|ImportError|NameError"):
+    with pytest.raises(AssertionError, match="AttributeError|ImportError|NameError|TypeError"):
         _in_a_fresh_python(tmp_path, [cell])
 
 
@@ -241,3 +258,16 @@ def test_the_aliases_are_the_names_the_brief_lists():
     assert aliased == {(gone_module, gone, write)
                        for write, module, gone, gone_module, _ in api.OCP_RENAMED
                        if module == "OCP.collections"}
+
+
+def test_a_bnd_box_get_that_works_is_left_alone(tmp_path, monkeypatch):
+    """On an OCP whose Get converts its value again, the binding's own Get stays."""
+    setup = _driver_scope()["OCP_OLD_NAMES"]
+    working = _FAKE_OCP["OCP/OCP/Bnd.py"].replace(
+        "        raise TypeError('Unable to convert function return value to a Python type')\n",
+        "        return 'own'\n")
+    assert working != _FAKE_OCP["OCP/OCP/Bnd.py"]
+    monkeypatch.setitem(_FAKE_OCP, "OCP/OCP/Bnd.py", working)
+    out = _in_a_fresh_python(tmp_path, [setup, "from OCP.Bnd import Bnd_Box\nb = Bnd_Box()\n"
+                                               "b.Update(0.0, 0.0, 0.0, 1.0, 1.0, 1.0)\nprint(b.Get())"])
+    assert out == "own"

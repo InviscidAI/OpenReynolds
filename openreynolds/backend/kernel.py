@@ -529,6 +529,25 @@ def _ocp_old_names(downcasts, renamed):
                     setattr(cls, kind + "_s", getattr(cls, kind))
                 except Exception:
                     pass
+        # OCP 8's `Bnd_Box.Get()` can't convert its return value (TypeError), and an
+        # agent sizing a domain round a part writes it from memory (#345). Probed on a
+        # box that has a size (an empty one raises anyway), so on an OCP whose Get
+        # works again this replaces nothing.
+        box = getattr(getattr(ext, "Bnd", None), "Bnd_Box", None)
+        if box is not None and not getattr(box, "_ocp_old_get", False):
+            probe = box()
+            probe.Update(0.0, 0.0, 0.0, 1.0, 1.0, 1.0)
+            try:
+                probe.Get()
+            except TypeError:
+                def get(self):
+                    lo, hi = self.CornerMin(), self.CornerMax()
+                    return (lo.X(), lo.Y(), lo.Z(), hi.X(), hi.Y(), hi.Z())
+                try:
+                    setattr(box, "Get", get)
+                    setattr(box, "_ocp_old_get", True)
+                except Exception:
+                    pass
         collections = getattr(ext, "collections", None)
         for package, names in renamed.items():
             # The extension's submodule, and the thin package if it is already loaded

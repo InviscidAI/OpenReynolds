@@ -24,6 +24,10 @@ All notable changes to this project are recorded here. The format follows
   `import OCP` first loads it, so every import form sees them, star-imports included,
   and a session that never uses OCP pays nothing. Only missing names are added, and
   scripts run outside the kernel still need the OCP 8 names.
+  `Bnd_Box.Get()`, which on OCP 8 raises `TypeError: Unable to convert function return
+  value`, now returns the 7.x tuple `(xmin, ymin, zmin, xmax, ymax, zmax)` from
+  `CornerMin()` and `CornerMax()`; it is replaced only where a probe shows it raising
+  (#345).
 - **A running Python cell no longer floods a hosted workspace with requests.** The cell
   channel looked for a cell's answer every 50 ms for as long as the cell ran, and on a
   hosted workspace each look is a request to the service: about 180 a minute, more than
