@@ -630,6 +630,36 @@ the deployment story does not say so anywhere.
 
 ## 23. `animate.py` draws its scalar bar on top of the flow, and a comment says it does not
 
+**RESOLVED (unreleased, 2026-12-17).** The picture is now fitted into the window above
+the strip the bar owns, instead of being fitted to the whole window with the bar
+repositioned inside it, so the two cannot share a row. `camera_setup(..., bar=True)`
+shrinks the fit by the share of the window the picture is allowed (0.9 of the height,
+above a 0.02 gap) and moves the camera down the up-axis by what puts the picture's
+centre in the middle of that share. The share is built from `BAR_POSITION_Y`,
+`BAR_HEIGHT` and `BAR_GAP`, which `render_frame` also draws the bar with, so the two
+cannot drift apart. `--bare` passes `bar=False` and its camera is unchanged to the last
+bit: a rendered bare frame is byte-identical to the one this change replaced.
+
+**The fix this entry proposed does not work on its own, which is worth recording.** A
+scalar bar is positioned in the renderer's own viewport coordinates, so shrinking the
+renderer viewport to the top 88% moves the bar up with it: with the viewport at
+`[0, 0.12, 1, 1]` the bar's ink landed at window y 0.14, on the flow again. The camera
+is what has to move.
+
+**The guard is arithmetic, as this entry asked.**
+`tests/test_toolbox_animate.py::test_the_picture_never_reaches_into_the_strip_the_bar_owns`
+holds `fitted_band()` and `bar_band()` apart over six shapes and seven window aspects
+(1:1, 4:3, 16:9, portrait, 640x481, 1x1 and 4000:3), for all three slice normals. The
+bands agree with rendered pixels: over fourteen cases (a cavity, a 4:1 wake, a 1:10
+plume, a 1 mm case, padding 0 and 0.5, x- and y-normal slices, and four window shapes)
+the algebra predicts the picture's top and bottom row to within 1 px, and the bar's ink
+stays inside `bar_band()`.
+
+**One more thing the frames needed.** A frames directory half drawn before this change
+holds PNGs with the labels over the flow, and `frames.json` could not tell them from new
+ones. It records `bar_layout` now, and a non-bare sidecar that cannot say where the bar
+was drawn is a sequence to redraw. A bare one is not, because it has no bar to place.
+
 **What happened.** Every non-`--bare` frame from `animate.py` puts the colour bar's title
 and tick labels over the bottom of the picture. On the `cavity` tutorial at
 `--field velocity` the numbers `0.00 0.250 0.500 0.750 1.00` and the title `U_mag` sit on
