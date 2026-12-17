@@ -204,7 +204,8 @@ def test_nothing_recorded_means_sample_them(animate):
 
 def SETTINGS(**overrides):
     base = {"field": "vorticity", "component": "z", "normal": "z", "cmap": "RdBu_r",
-            "streamlines": 0, "size": [1000, 750], "bare": False}
+            "streamlines": 0, "size": [1000, 750], "bare": False,
+            "bar_layout": "reserved"}
     base.update(overrides)
     return base
 
@@ -228,10 +229,30 @@ def test_a_setting_that_changes_the_picture_ends_the_sequence(animate, changed):
 
 def test_a_sidecar_missing_a_setting_is_not_a_disagreement(animate):
     """No previous run, or one written before a setting was recorded: an existing
-    sequence is not redrawn just because the sidecar is older than the check."""
+    sequence is not redrawn just because the sidecar is older than the check.
+
+    `bar_layout` is the one exception and it has its own test below, because its
+    silence is the only one that is itself a defect."""
     assert animate.same_render({}, SETTINGS()) is True
     assert animate.same_render(None, SETTINGS()) is True
-    assert animate.same_render({"field": "vorticity"}, SETTINGS()) is True
+    assert animate.same_render({"field": "vorticity", "bar_layout": "reserved"},
+                               SETTINGS()) is True
+
+
+def test_a_sequence_drawn_before_the_bar_had_its_strip_is_redrawn(animate):
+    """Every non-bare frame written before the strip existed has the tick labels over
+    the flow. Keeping those PNGs beside new ones would leave one animation whose
+    pictures disagree about where the scale is, so a sidecar that cannot say where the
+    bar was drawn is a sequence to redraw -- the one case where a missing key is the
+    disagreement rather than the absence of one.
+
+    A bare frame has no bar to place, so a sequence of them is not redrawn for a
+    layout it does not use, and a directory of bare panels keeps its frames."""
+    old = {"field": "vorticity", "component": "z", "normal": "z", "cmap": "RdBu_r",
+           "streamlines": 0, "size": [1000, 750], "bare": False}
+    assert animate.same_render(old, SETTINGS()) is False
+    assert animate.same_render(dict(old, bare=True), SETTINGS(bare=True)) is True
+    assert animate.same_render(dict(old, bar_layout="reserved"), SETTINGS()) is True
 
 
 def test_streamline_counts_compare_as_numbers(animate):
@@ -441,6 +462,87 @@ def test_an_x_normal_slice_is_drawn_the_right_way_up(animate):
 def test_a_flat_slice_does_not_divide_by_zero(animate):
     camera = animate.camera_setup((0, 0, 0, 0, 0, 0), "z")
     assert camera["parallel_scale"] > 0
+
+
+SHAPES = [
+    (0, 1, 0, 1, 0, 0),            # a square cavity
+    (0, 10, 0, 1, 0, 0),           # a wide wake, fitted by its width
+    (0, 1, 0, 10, 0, 0),           # a tall plume, fitted by its height
+    (-3, 3, -0.5, 0.5, 0, 2),      # off-centre and negative
+    (0, 1e-3, 0, 1e-3, 0, 0),      # a case 1 mm across
+    (0, 0, 0, 0, 0, 0),            # nothing at all
+]
+
+WINDOWS = [(1000, 750), (900, 900), (1600, 900), (600, 900), (640, 481), (1, 1),
+           (4000, 3)]
+
+
+@pytest.mark.parametrize("window", WINDOWS)
+@pytest.mark.parametrize("normal", ["x", "y", "z"])
+@pytest.mark.parametrize("bounds", SHAPES)
+def test_the_picture_never_reaches_into_the_strip_the_bar_owns(animate, bounds, normal, window):
+    """The defect: every non-bare frame put the bar's title and tick labels on top of
+    the bottom of the flow. `position_y=0.02` moved the bar out of the middle of a
+    full-bleed picture and left it on the data, and no test could see it, because the
+    overlap is only visible in a rendered PNG.
+
+    This is the same claim in the units the two sides are decided in: the lowest row
+    the picture reaches is above the highest row the bar reaches, with the gap the
+    layout asks for between them. Swept over the shapes a study actually produces --
+    the fit is height-limited in a cavity and width-limited in a wake, and the overlap
+    only showed in the first -- and over window shapes from 1:1 to 4000:3, because
+    the aspect is the one thing the fit depends on.
+    """
+    low, high = animate.fitted_band(bounds, normal, window=window, bar=True)
+    bar_high = animate.bar_band()[1]
+    assert bar_high <= low - animate.BAR_GAP + 1e-12, (
+        f"the picture reaches down to {low:.4f} and the bar starts at {bar_high:.4f}")
+    assert 0.0 <= low and high <= 1.0, "the picture left the window"
+
+
+def test_the_bar_band_is_the_strip_render_frame_draws_into(animate):
+    """Two places, one set of numbers. The bar is drawn by `render_frame` at
+    `position_y`/`height`, and the picture is fitted out of `bar_band()`, which is
+    built from the same two constants. The defect this guards was exactly a number
+    typed in the drawing call and nowhere else."""
+    tree = ast.parse((TOOLBOX / "animate.py").read_text(encoding="utf-8"))
+    func = next(node for node in ast.walk(tree)
+                if isinstance(node, ast.FunctionDef) and node.name == "render_frame")
+    call = next(node for node in ast.walk(func)
+                if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+                and node.func.attr == "add_scalar_bar")
+    keywords = {keyword.arg: keyword.value for keyword in call.keywords}
+    assert keywords["position_y"].id == "BAR_POSITION_Y"
+    assert keywords["height"].id == "BAR_HEIGHT"
+    assert animate.bar_band() == (animate.BAR_POSITION_Y,
+                                 animate.BAR_POSITION_Y + animate.BAR_HEIGHT)
+
+
+def test_a_bare_frame_is_fitted_exactly_as_it_was(animate):
+    """A `--bare` frame becomes one panel of a composite, so a frame that moved is a
+    panel that no longer lines up with the other one. The strip is reserved only when
+    a bar is drawn: with no bar the camera is the one this function returned before
+    the strip existed, to the last bit."""
+    camera = animate.camera_setup((0, 1, 0, 1, 0, 0), "z", window=(1000, 750),
+                                  padding=0.05)
+    assert camera["position"] == pytest.approx((0.5, 0.5, 2.8284271247461903))
+    assert camera["focal_point"] == pytest.approx((0.5, 0.5, 0.0))
+    assert camera["up"] == (0, 1, 0)
+    assert camera["parallel_scale"] == pytest.approx(0.525)
+
+
+def test_a_bare_frame_and_a_bar_frame_differ_only_in_the_fit(animate):
+    """The strip costs the picture a tenth of its height and moves its centre up by a
+    twentieth of the window, and it changes nothing else: same direction, same centre
+    line across the flow, same distance from the camera to what it is looking at.
+    """
+    bare = animate.camera_setup((0, 1, 0, 1, 0, 0), "z")
+    barred = animate.camera_setup((0, 1, 0, 1, 0, 0), "z", bar=True)
+    assert barred["up"] == bare["up"]
+    assert barred["focal_point"][0] == pytest.approx(bare["focal_point"][0])
+    assert barred["parallel_scale"] == pytest.approx(
+        bare["parallel_scale"] / (1.0 - animate.picture_band(True)[0]))
+    assert barred["focal_point"][1] < bare["focal_point"][1], "the camera did not move down"
 
 
 # -- fields --------------------------------------------------------------------

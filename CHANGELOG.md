@@ -103,6 +103,21 @@ All notable changes to this project are recorded here. The format follows
 
 ### Fixed
 
+- **The scalar bar sits in its own strip instead of on top of the flow** (#23). Every
+  non-bare frame drew `U_mag` and its tick labels over the bottom of the picture:
+  `add_scalar_bar(position_y=0.02, height=0.06)` took the bar out of the middle of a
+  full-bleed frame and left it on the data, under a comment saying it was under the
+  picture. The picture is now fitted into the window above the strip the bar owns, so
+  the two cannot share a row: `camera_setup(..., bar=True)` shrinks the fit by the share
+  the picture is allowed and moves the camera down the up-axis by what puts the
+  picture's centre in the middle of that share. The share is built from
+  `BAR_POSITION_Y`, `BAR_HEIGHT` and `BAR_GAP`, which `render_frame` draws the bar with,
+  so the two cannot drift apart. The guard is arithmetic on `fitted_band()` and
+  `bar_band()` over six shapes and seven window aspects rather than a pixel diff.
+  `--bare` frames pass `bar=False` and are fitted and rendered exactly as they were, byte
+  for byte. A frames directory drawn before this is redrawn: `frames.json` records
+  `bar_layout` now, and a non-bare sidecar that cannot say where the bar was drawn is a
+  sequence whose pictures disagree about where the scale is.
 - **Gartling (1990) is read, and the backward-facing step cites it by page** (#205).
   The paper confirms the normalisation the step benchmark already used, which had been
   settled from reproductions while the paper was paywalled: p. 954 sets the downstream
