@@ -395,10 +395,28 @@ def test_mesh_by_products_in_0_travel_with_the_mesh(tmp_path):
     root = tmp_path / "files"
     case = _study(root)
     (case / "0" / "cellLevel").write_bytes(_per_cell(3 * 1024 * 1024))
-    (case / "0" / "nonOrthoAngle").write_text("internalField uniform 0;\n")
+    for name in ("aspectRatio", "face_skewness", "Cx", "pointLevel.gz"):
+        (case / "0" / name).write_text("internalField nonuniform List<scalar>\n")
+    (case / "0" / "C").write_bytes(_per_cell(3 * 1024 * 1024))  # may be a concentration
     latest = casebundle._latest_time_dirs(root)
-    assert casebundle.classify(case / "0" / "cellLevel", root, latest) == "mesh"
-    assert casebundle.classify(case / "0" / "nonOrthoAngle", root, latest) == "mesh"
+    for name in ("cellLevel", "aspectRatio", "face_skewness", "Cx", "pointLevel.gz"):
+        assert casebundle.classify(case / "0" / name, root, latest) == "mesh", name
+    assert casebundle.classify(case / "0" / "C", root, latest) == "initial"
+    stray = case / "constant" / "boundaryData" / "inlet" / "0"
+    stray.mkdir(parents=True)
+    (stray / "cellLevel").write_text("x\n")
+    assert casebundle.classify(stray / "cellLevel", root, latest) == "definition"
+
+
+def test_a_mapped_field_travels_while_the_mesh_by_products_do_not(tmp_path):
+    root = tmp_path / "files"
+    root.mkdir()
+    case = _fan(root)
+    (case / "0" / "cellLevel").write_bytes(_per_cell(8 * 1024 * 1024))
+    blob, report = casebundle.build(root, budget_mb=4, study_id="s1")
+    assert "initial" in report.included and "mesh" in report.skipped, report
+    names = _names(blob)
+    assert "fan_000Pa/0/U" in names and "fan_000Pa/0/cellLevel" not in names
 
 
 def test_a_mid_size_field_in_0_stays_definition(tmp_path):

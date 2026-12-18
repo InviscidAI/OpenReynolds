@@ -116,14 +116,16 @@ DEFINITION_DIRS = {"system", "0", "0.orig"}
 
 INITIAL_DIRS = {"0", "0.orig"}
 
-MESH_FIELDS = {"cellLevel", "pointLevel", "cellDist", "cellDecomposition",
-               "cellVolume", "cellAspectRatio", "cellDeterminant", "cellShapes",
-               "cellZone", "cellRegion", "faceWeight", "faceZone", "minPyrVolume",
-               "minTetVolume", "nonOrthoAngle", "skewness", "wallDistance", "cellCentres"}
-"""What `snappyHexMesh` (`writeFlags (scalarLevels)`), `checkMesh -writeFields`,
-`decomposePar -cellDist` and `writeCellCentres` write into `0/`: per cell, as large as
-any field, and rebuilt with the mesh, so they travel with `mesh`, not as `definition`
-or `initial`."""
+MESH_FIELDS = {"cellLevel", "pointLevel", "cellDist", "cellVolume", "cellVolumeRatio",
+               "aspectRatio", "cellAspectRatio", "cellDeterminant", "cellShapes", "cellZone",
+               "cellRegion", "faceWeight", "faceZone", "minPyrVolume", "minTetVolume",
+               "nonOrthoAngle", "skewness", "wallDistance", "Cx", "Cy", "Cz"}
+"""What `snappyHexMesh` (`writeFlags (scalarLevels)`), `checkMesh -writeFields` /
+`-writeAllFields`, `decomposePar -cellDist` and `writeCellCentres` write into a case's
+`0/`: per cell, as large as any field, and rebuilt with the mesh, so they travel with
+`mesh`, not as `definition` or `initial`. `checkMesh -writeAllSurfaceFields` adds the
+same names prefixed `face_`. Not `C` or `V`, which `writeCellCentres` and
+`writeCellVolumes` also write: a person may well call a concentration `C`."""
 
 INITIAL_FIELD_BYTES = 2 * 1024 * 1024
 """Past this, a field in a case's `0/` or `0.orig/` whose `internalField` is
@@ -303,8 +305,7 @@ def classify(path: Path, root: Path, latest: set[Path],
         return "samples" if _per_time(path, {} if counts is None else counts) else "record"
     if suffix == ".md" or ".reynolds" in parts:
         return "notes"
-    if len(parts) >= 2 and parts[-2] in INITIAL_DIRS and (
-            name[:-3] if name.endswith(".gz") else name) in MESH_FIELDS:
+    if _mesh_by_product(path, parts):
         return "mesh"
     if _per_cell_initial(path, parts):
         return "initial"
@@ -338,13 +339,26 @@ def classify(path: Path, root: Path, latest: set[Path],
     return None
 
 
+def _in_case_initial_dir(path: Path, parts: tuple[str, ...]) -> bool:
+    """Whether `path` sits directly in a case's own `0/` or `0.orig/`: not in
+    `constant/boundaryData/<patch>/0`, not in `0/include/`."""
+    return (len(parts) >= 2 and parts[-2] in INITIAL_DIRS
+            and (path.parent.parent / "system").is_dir())
+
+
+def _mesh_by_product(path: Path, parts: tuple[str, ...]) -> bool:
+    """A `MESH_FIELDS` file, `.gz` or not, in a case's own `0/` or `0.orig/`."""
+    if not _in_case_initial_dir(path, parts):
+        return False
+    name = path.name[:-3] if path.name.lower().endswith(".gz") else path.name
+    return name in MESH_FIELDS or name.removeprefix("face_") in MESH_FIELDS
+
+
 def _per_cell_initial(path: Path, parts: tuple[str, ...]) -> bool:
     """Whether `path` is a large field in a case's own `0/` or `0.orig/` whose
     `internalField` is `nonuniform` (`INITIAL_FIELD_BYTES`)."""
-    if len(parts) < 2 or parts[-2] not in INITIAL_DIRS:
+    if not _in_case_initial_dir(path, parts):
         return False
-    if not (path.parent.parent / "system").is_dir():
-        return False  # a `0/` that is not a case's, e.g. constant/boundaryData/inlet/0
     try:
         if path.stat().st_size <= INITIAL_FIELD_BYTES:
             return False
