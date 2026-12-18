@@ -1115,10 +1115,29 @@ def quality_histograms(measures: dict[str, np.ndarray], out: Path, title: str = 
 NORMALS = {"x": (1, 0, 0), "y": (0, 1, 0), "z": (0, 0, 1)}
 
 
+def plain_text() -> None:
+    """Draw every label with FreeType and never with VTK's MathText.
+
+    A colour bar titled `|U|` (any vector's magnitude) was handed to MathText, and on
+    the image's VTK 9.3.1 that starts VTK's embedded Python interpreter, which replaces
+    `sys.stdout` and `sys.stderr` with its own capture for the rest of the process.
+    Everything printed after the first such picture went nowhere while the run still
+    exited 0: `results.py --preset duct-flow` printed one of its six pictures and not
+    its summary, and `render.py --fields U p` neither path. No label here is meant as
+    TeX, so nothing is lost by not detecting it."""
+    import vtkmodules.vtkRenderingFreeType  # noqa: F401  (registers the text renderer)
+    from vtkmodules.vtkRenderingCore import vtkTextRenderer
+
+    renderer = vtkTextRenderer.GetInstance()
+    if renderer is not None:
+        renderer.SetDefaultBackend(vtkTextRenderer.FreeType)
+
+
 def _pyvista():
     import pyvista as pv
 
     pv.OFF_SCREEN = True
+    plain_text()
     return pv
 
 

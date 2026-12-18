@@ -247,3 +247,53 @@ def test_a_difference_against_a_different_domain_is_refused_before_it_draws(tmp_
 
     assert "elsewhere" in str(refused.value)
     assert not list(tmp_path.glob("*.png"))
+
+
+@pytest.mark.parametrize("script", ["results", "render", "showcase"])
+def test_labels_are_drawn_with_freetype_and_never_mathtext(script):
+    """On the image's VTK 9.3.1 a colour bar titled `|U|` went to MathText, which
+    starts VTK's embedded interpreter and swaps `sys.stdout` for its own capture:
+    `results.py --preset duct-flow` then printed one of six pictures and no summary,
+    and `render.py --fields U p` neither path, both exiting 0. Each script that draws
+    a `|...|` label now sets the backend when it loads pyvista."""
+    import vtkmodules.vtkRenderingFreeType  # noqa: F401
+    from vtkmodules.vtkRenderingCore import vtkTextRenderer
+
+    renderer = vtkTextRenderer.GetInstance()
+    renderer.SetDefaultBackend(vtkTextRenderer.Detect)
+
+    module = load(script)
+    if script != "showcase":  # showcase loads pyvista at import
+        module._pyvista()
+
+    assert renderer.GetDefaultBackend() == vtkTextRenderer.FreeType
+
+
+MAGNITUDE_BAR = """
+import importlib.util, sys
+import numpy as np
+spec = importlib.util.spec_from_file_location("results", sys.argv[1])
+results = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(results)
+pv = results._pyvista()
+mesh = pv.Plane()
+mesh["|U|"] = np.arange(mesh.n_points, dtype=float)
+plotter = pv.Plotter(off_screen=True, window_size=(64, 64))
+plotter.add_mesh(mesh, scalars="|U|")
+plotter.screenshot(None, return_img=True)
+plotter.close()
+print("still printing")
+"""
+
+
+def test_a_magnitude_colour_bar_leaves_stdout_where_it_was():
+    """In a child process, because the takeover is process-wide and would swallow
+    pytest's own capture. This VTK may not route `|U|` to MathText at all (9.7.2 on
+    macOS does not); on the image it is the regression check."""
+    needs_a_renderer()
+
+    done = subprocess.run([sys.executable, "-c", MAGNITUDE_BAR, str(TOOLBOX / "results.py")],
+                          capture_output=True, text=True, timeout=120)
+
+    assert done.returncode == 0, done.stderr[-2000:]
+    assert "still printing" in done.stdout

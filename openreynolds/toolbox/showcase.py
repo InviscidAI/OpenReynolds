@@ -82,6 +82,21 @@ import pyvista as pv
 
 pv.OFF_SCREEN = True
 
+
+def plain_text() -> None:
+    """Labels drawn with FreeType, never MathText: a `|U|` colour bar sent there starts
+    VTK's embedded interpreter, which takes over `sys.stdout` for the rest of the run.
+    See `results.plain_text`."""
+    import vtkmodules.vtkRenderingFreeType  # noqa: F401  (registers the text renderer)
+    from vtkmodules.vtkRenderingCore import vtkTextRenderer
+
+    renderer = vtkTextRenderer.GetInstance()
+    if renderer is not None:
+        renderer.SetDefaultBackend(vtkTextRenderer.FreeType)
+
+
+plain_text()
+
 BACKGROUND = "#0b0e12"
 """Near-black with a little blue in it. A pure black ground makes an isosurface look
 cut out; this one lets the edges sit."""
