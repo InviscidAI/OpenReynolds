@@ -364,7 +364,7 @@ def test_a_compressed_or_orig_field_is_judged_too_and_a_damaged_one_never_fails_
     (root / "system" / "controlDict").write_text("application simpleFoam;\n")
     for d in ("0", "0.orig"):
         (root / d).mkdir()
-    big = _per_cell(1024 * 1024)
+    big = _per_cell(3 * 1024 * 1024)
     with gzip.open(root / "0" / "U.gz", "wb", compresslevel=1) as f:
         f.write(big)
     (root / "0.orig" / "U").write_bytes(big)
@@ -387,3 +387,25 @@ def test_the_starting_state_goes_before_the_geometry(tmp_path):
     _, report = casebundle.build(root, budget_mb=4, study_id="s1")
     assert report.included[:2] == ["definition", "initial"], report
     assert "geometry" in report.skipped
+
+
+def test_mesh_by_products_in_0_travel_with_the_mesh(tmp_path):
+    """snappyHexMesh's `cellLevel`/`pointLevel` and `checkMesh -writeFields` output are
+    per cell and rebuilt with the mesh; as `initial` they could crowd out a mapped `U`."""
+    root = tmp_path / "files"
+    case = _study(root)
+    (case / "0" / "cellLevel").write_bytes(_per_cell(3 * 1024 * 1024))
+    (case / "0" / "nonOrthoAngle").write_text("internalField uniform 0;\n")
+    latest = casebundle._latest_time_dirs(root)
+    assert casebundle.classify(case / "0" / "cellLevel", root, latest) == "mesh"
+    assert casebundle.classify(case / "0" / "nonOrthoAngle", root, latest) == "mesh"
+
+
+def test_a_mid_size_field_in_0_stays_definition(tmp_path):
+    """Moved out of `definition`, a field can be left out behind a large record; only one
+    big enough to threaten the service's cap is worth that."""
+    root = tmp_path / "files"
+    case = _study(root)
+    (case / "0" / "alpha.water").write_bytes(_per_cell(1024 * 1024))
+    latest = casebundle._latest_time_dirs(root)
+    assert casebundle.classify(case / "0" / "alpha.water", root, latest) == "definition"

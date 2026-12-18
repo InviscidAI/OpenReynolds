@@ -116,14 +116,23 @@ DEFINITION_DIRS = {"system", "0", "0.orig"}
 
 INITIAL_DIRS = {"0", "0.orig"}
 
-INITIAL_FIELD_BYTES = 256 * 1024
+MESH_FIELDS = {"cellLevel", "pointLevel", "cellDist", "cellDecomposition",
+               "cellVolume", "cellAspectRatio", "cellDeterminant", "cellShapes",
+               "cellZone", "cellRegion", "faceWeight", "faceZone", "minPyrVolume",
+               "minTetVolume", "nonOrthoAngle", "skewness", "wallDistance", "cellCentres"}
+"""What `snappyHexMesh` (`writeFlags (scalarLevels)`), `checkMesh -writeFields`,
+`decomposePar -cellDist` and `writeCellCentres` write into `0/`: per cell, as large as
+any field, and rebuilt with the mesh, so they travel with `mesh`, not as `definition`
+or `initial`."""
+
+INITIAL_FIELD_BYTES = 2 * 1024 * 1024
 """Past this, a field in a case's `0/` or `0.orig/` whose `internalField` is
 `nonuniform` travels as its own tier, `initial`, instead of in `definition`.
 
-Low on purpose: it is judged per file, and a sweep of ten runs with five mapped fields
-each, every one just under a higher floor, would put the overflow straight back into
-`definition`. A `.gz` field is judged by its size on disk, which only makes it stay in
-`definition` a little longer.
+High on purpose. `record` comes before `initial` and fills the room it is given, so a
+field moved out of `definition` can be left out where it used to travel; only a field
+large enough to threaten the service's cap on its own is worth that. A `.gz` field is
+judged by its size on disk.
 
 A field written as `uniform`, with its boundary conditions, is a few KB even on a case
 with hundreds of patches; one that `mapFields`, `potentialFoam` or `setFields` wrote out
@@ -294,6 +303,9 @@ def classify(path: Path, root: Path, latest: set[Path],
         return "samples" if _per_time(path, {} if counts is None else counts) else "record"
     if suffix == ".md" or ".reynolds" in parts:
         return "notes"
+    if len(parts) >= 2 and parts[-2] in INITIAL_DIRS and (
+            name[:-3] if name.endswith(".gz") else name) in MESH_FIELDS:
+        return "mesh"
     if _per_cell_initial(path, parts):
         return "initial"
     if name in DEFINITION_NAMES or any(p in DEFINITION_DIRS for p in parts[:-1]):
