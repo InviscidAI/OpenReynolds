@@ -28,10 +28,11 @@ each could be produced again:
 
 | tier | share | rebuildable? |
 |---|---|---|
-| `definition` -- `system/`, `constant/` (not polyMesh, not geometry), `0/`, `0.orig/`, `Allrun`, `Allmesh`, `build.py` | 6.7% | **no** |
+| `definition` -- `system/`, `constant/` (not polyMesh, not geometry), `0/`, `0.orig/` (not `initial`), `Allrun`, `Allmesh`, `build.py` | 6.7% | **no** |
 | `notes` -- `*.md`, `.reynolds/` | small | **no** |
 | `record` -- `log.*`, and the tables in `postProcessing/` (forces, probes, residuals) | 6.4% | **no** |
-| `geometry` -- `*.stl`, `*.obj`, `*.step`, wherever they sit | in `other` | only if the source is kept |
+| `initial` -- a field in `0/` or `0.orig/` written cell by cell (`INITIAL_FIELD_BYTES`) | rare | not always |
+| `geometry` -- `*.stl`, `*.obj`, `*.step`, wherever they sit, and other surface formats in `constant/` | in `other` | only if the source is kept |
 | `mesh` -- `constant/polyMesh` | 47.3% | yes, from `Allmesh` + geometry, at minutes of cost |
 | `fields` -- the latest time directory | 16.8% | only by re-solving |
 | `samples` -- the rest of `postProcessing/`: surfaces, planes and sets, one per write time | | only by re-solving |
@@ -66,6 +67,7 @@ thing worse than an incomplete backup is an incomplete backup that claims to be 
 from __future__ import annotations
 
 import functools
+import gzip
 import io
 import json
 import re
@@ -112,7 +114,52 @@ and refuses to finish a run whose rebuild script is not captured by it, so an
 unlisted name fails the run loudly instead of losing the artifact quietly."""
 DEFINITION_DIRS = {"system", "0", "0.orig"}
 
-TIERS = ("definition", "notes", "record", "geometry", "mesh", "fields", "samples")
+INITIAL_DIRS = {"0", "0.orig"}
+
+MESH_FIELDS = {"cellLevel", "pointLevel", "cellDist", "cellVolume", "cellVolumeRatio",
+               "aspectRatio", "cellAspectRatio", "cellDeterminant", "cellShapes", "cellZone",
+               "cellRegion", "faceWeight", "faceZone", "minPyrVolume", "minTetVolume",
+               "nonOrthoAngle", "skewness", "wallDistance", "Cx", "Cy", "Cz"}
+"""What `snappyHexMesh` (`writeFlags (scalarLevels)`), `checkMesh -writeFields` /
+`-writeAllFields`, `decomposePar -cellDist` and `writeCellCentres` write into a case's
+`0/`: per cell, as large as any field, and rebuilt with the mesh, so they travel with
+`mesh`, not as `definition` or `initial`. `checkMesh -writeAllSurfaceFields` adds the
+same names prefixed `face_`. Not `C` or `V`, which `writeCellCentres` and
+`writeCellVolumes` also write: a person may well call a concentration `C`."""
+
+INITIAL_FIELD_BYTES = 2 * 1024 * 1024
+"""Past this, a field in a case's `0/` or `0.orig/` whose `internalField` is
+`nonuniform` travels as its own tier, `initial`, instead of in `definition`.
+
+High on purpose. `record` comes before `initial` and fills the room it is given, so a
+field moved out of `definition` can be left out where it used to travel; only a field
+large enough to threaten the service's cap on its own is worth that. A `.gz` field is
+judged by its size on disk.
+
+A field written as `uniform`, with its boundary conditions, is a few KB even on a case
+with hundreds of patches; one that `mapFields`, `potentialFoam` or `setFields` wrote out
+cell by cell grows with the mesh. A 3.6 GB study's `0/U`, `k`, `omega` and `nut` came to
+79 MB that way, which put its `definition` tier at 75 MB compressed -- sent regardless,
+because `definition` always is -- and the service's 50 MB cap refused the whole bundle
+(413), so the study got no second copy at all.
+
+`initial` comes right after `record`, ahead of `geometry` and `mesh`, because a per-cell
+starting state is not always reproducible (`setFields` edits `0/` in place, `mapFields`
+reads another case), while the geometry is usually what the person uploaded and the
+mesh is rebuilt from it. It is budgeted and its absence is reported. Only
+the files directly in a case's `0/` are judged, and only by what they say they are:
+`constant/boundaryData/<patch>/0/` (inflow data) and `0/include/` stay `definition`
+whatever their size."""
+
+SURFACE_SUFFIXES = {".vtp", ".vtk", ".ply", ".nas", ".gts", ".tri", ".off", ".stlb",
+                    ".fms", ".ftr"}
+"""Surface formats that sit in `constant/` (`triSurface/`, `geometry/`) beside the STLs
+they were converted from or into. They are geometry, budgeted like an STL, rather than
+`definition`, which travels even when it is oversized: the same fan study held a 35 MB
+`constant/triSurface/air.vtp`. Only in `constant/`, because a `.vtk` elsewhere is
+`foamToVTK` output, a regenerable result that does not travel at all."""
+
+TIERS = ("definition", "notes", "record", "initial", "geometry", "mesh", "fields", "samples")
 """Priority order. Everything before `mesh` is irreplaceable; `mesh`, `fields` and
 `samples` are convenience -- a resume can rebuild the first and re-solve the others."""
 
@@ -258,6 +305,10 @@ def classify(path: Path, root: Path, latest: set[Path],
         return "samples" if _per_time(path, {} if counts is None else counts) else "record"
     if suffix == ".md" or ".reynolds" in parts:
         return "notes"
+    if _mesh_by_product(path, parts):
+        return "mesh"
+    if _per_cell_initial(path, parts):
+        return "initial"
     if name in DEFINITION_NAMES or any(p in DEFINITION_DIRS for p in parts[:-1]):
         return "definition"
     # Before `constant/`, and that order is the whole point. A CAD desk exports one
@@ -266,7 +317,12 @@ def classify(path: Path, root: Path, latest: set[Path],
     # oversized -- so a geometry set would inflate exactly the tier the design
     # guarantees will survive. Here they are `geometry`, where they are budgeted and
     # can be reported as skipped.
-    if suffix in GEOMETRY_SUFFIXES:
+    # `.gz` is looked through: `air.stl.gz` is an STL, and read as `.gz` it was
+    # `definition`, as was any other surface format in `constant/`.
+    surface = Path(name[:-3]).suffix.lower() if suffix == ".gz" else suffix
+    if surface in GEOMETRY_SUFFIXES:
+        return "geometry"
+    if "constant" in parts and surface in SURFACE_SUFFIXES:
         return "geometry"
     if "constant" in parts:
         return "definition"
@@ -281,6 +337,46 @@ def classify(path: Path, root: Path, latest: set[Path],
     if any(_TIME.match(p) for p in parts[:-1]):
         return None  # a superseded time directory
     return None
+
+
+def _in_case_initial_dir(path: Path, parts: tuple[str, ...]) -> bool:
+    """Whether `path` sits directly in a case's own `0/` or `0.orig/`: not in
+    `constant/boundaryData/<patch>/0`, not in `0/include/`."""
+    return (len(parts) >= 2 and parts[-2] in INITIAL_DIRS
+            and (path.parent.parent / "system").is_dir())
+
+
+def _mesh_by_product(path: Path, parts: tuple[str, ...]) -> bool:
+    """A `MESH_FIELDS` file, `.gz` or not, in a case's own `0/` or `0.orig/`."""
+    if not _in_case_initial_dir(path, parts):
+        return False
+    name = path.name[:-3] if path.name.lower().endswith(".gz") else path.name
+    return name in MESH_FIELDS or name.removeprefix("face_") in MESH_FIELDS
+
+
+def _per_cell_initial(path: Path, parts: tuple[str, ...]) -> bool:
+    """Whether `path` is a large field in a case's own `0/` or `0.orig/` whose
+    `internalField` is `nonuniform` (`INITIAL_FIELD_BYTES`)."""
+    if not _in_case_initial_dir(path, parts):
+        return False
+    try:
+        if path.stat().st_size <= INITIAL_FIELD_BYTES:
+            return False
+        opener = gzip.open if path.suffix.lower() == ".gz" else open
+        with opener(path, "rb") as f:
+            head = f.read(64 * 1024)
+    except Exception:  # noqa: BLE001 - a damaged .gz raises zlib.error; this is only a hint
+        return False
+    # The header is text in binary-format files too, and `internalField` comes before
+    # the boundary entries, so it is in the first lines of a field however large.
+    return re.search(rb"internalField\s+nonuniform", head) is not None
+
+
+_LEFT_OUT_MEANS = {
+    "initial": "; they are starting fields (0/ or 0.orig/), so the case will not run "
+               "from this bundle alone",
+}
+"""What a skipped tier costs, where the tier's name does not say it."""
 
 
 COMPRESSLEVEL = 6
@@ -514,7 +610,7 @@ def build(root: Path, budget_mb: int = BUDGET_MB,
                         f"{len(members)} file(s) come to more than {CEILING_MB} MB on "
                         "their own, more than an upload may be" if first else
                         f"{len(members)} file(s) would take the bundle past {budget_mb} MB"
-                    )
+                    ) + _LEFT_OUT_MEANS.get(tier, "")
                     continue
                 members, size = part
             if size > budget and first:
