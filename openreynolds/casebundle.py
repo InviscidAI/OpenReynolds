@@ -28,12 +28,13 @@ each could be produced again:
 
 | tier | share | rebuildable? |
 |---|---|---|
-| `definition` -- `system/`, `constant/` (not polyMesh, not geometry), `0/`, `0.orig/` (not a field written cell by cell), `Allrun`, `Allmesh`, `build.py` | 6.7% | **no** |
+| `definition` -- `system/`, `constant/` (not polyMesh, not geometry), `0/`, `0.orig/`, `Allrun`, `Allmesh`, `build.py` | 6.7% | **no** |
 | `notes` -- `*.md`, `.reynolds/` | small | **no** |
 | `record` -- `log.*`, and the tables in `postProcessing/` (forces, probes, residuals) | 6.4% | **no** |
 | `geometry` -- `*.stl`, `*.obj`, `*.step`, wherever they sit, and other surface formats in `constant/` | in `other` | only if the source is kept |
+| `initial` -- a large field in `0/` written cell by cell (`INITIAL_FIELD_BYTES`) | rare | not always |
 | `mesh` -- `constant/polyMesh` | 47.3% | yes, from `Allmesh` + geometry, at minutes of cost |
-| `fields` -- the latest time directory, and a field in `0/` written cell by cell | 16.8% | only by re-solving |
+| `fields` -- the latest time directory | 16.8% | only by re-solving |
 | `samples` -- the rest of `postProcessing/`: surfaces, planes and sets, one per write time | | only by re-solving |
 
 `record` and `samples` may travel in part (#94). A study's record used to go in or out
@@ -66,6 +67,7 @@ thing worse than an incomplete backup is an incomplete backup that claims to be 
 from __future__ import annotations
 
 import functools
+import gzip
 import io
 import json
 import re
@@ -115,15 +117,22 @@ DEFINITION_DIRS = {"system", "0", "0.orig"}
 INITIAL_DIRS = {"0", "0.orig"}
 
 INITIAL_FIELD_BYTES = 2 * 1024 * 1024
-"""Past this, a file in `0/` or `0.orig/` is a per-cell state, and travels as `fields`.
+"""Past this, a field in a case's `0/` or `0.orig/` whose `internalField` is
+`nonuniform` travels as its own tier, `initial`, instead of in `definition`.
 
 A field written as `uniform`, with its boundary conditions, is a few KB even on a case
 with hundreds of patches; one that `mapFields`, `potentialFoam` or `setFields` wrote out
-cell by cell grows with the mesh. A 3.6 GB fan study's `0/U`, `k`, `omega` and `nut`
-came to 79 MB that way, which put its `definition` tier at 75 MB compressed and got the
-whole bundle refused (413) by the service's 50 MB cap. The script that wrote such a
-field is in `system/`, which still travels as `definition`; the field itself goes with
-the other per-cell results, where it is budgeted and its absence is reported."""
+cell by cell grows with the mesh. A 3.6 GB study's `0/U`, `k`, `omega` and `nut` came to
+79 MB that way, which put its `definition` tier at 75 MB compressed -- sent regardless,
+because `definition` always is -- and the service's 50 MB cap refused the whole bundle
+(413), so the study got no second copy at all.
+
+`initial` sits where those files sat in the priority order, ahead of `mesh`, because a
+per-cell starting state is not always reproducible (`setFields` edits `0/` in place,
+`mapFields` reads another case), but it is budgeted and its absence is reported. Only
+the files directly in a case's `0/` are judged, and only by what they say they are:
+`constant/boundaryData/<patch>/0/` (inflow data) and `0/include/` stay `definition`
+whatever their size."""
 
 SURFACE_SUFFIXES = {".vtp", ".vtk", ".ply", ".nas", ".gts", ".tri", ".off", ".stlb",
                     ".fms", ".ftr"}
@@ -133,7 +142,7 @@ they were converted from or into. They are geometry, budgeted like an STL, rathe
 `constant/triSurface/air.vtp`. Only in `constant/`, because a `.vtk` elsewhere is
 `foamToVTK` output, a regenerable result that does not travel at all."""
 
-TIERS = ("definition", "notes", "record", "geometry", "mesh", "fields", "samples")
+TIERS = ("definition", "notes", "record", "geometry", "initial", "mesh", "fields", "samples")
 """Priority order. Everything before `mesh` is irreplaceable; `mesh`, `fields` and
 `samples` are convenience -- a resume can rebuild the first and re-solve the others."""
 
@@ -279,8 +288,8 @@ def classify(path: Path, root: Path, latest: set[Path],
         return "samples" if _per_time(path, {} if counts is None else counts) else "record"
     if suffix == ".md" or ".reynolds" in parts:
         return "notes"
-    if any(p in INITIAL_DIRS for p in parts[:-1]) and _size_of(path) > INITIAL_FIELD_BYTES:
-        return "fields"
+    if _per_cell_initial(path, parts):
+        return "initial"
     if name in DEFINITION_NAMES or any(p in DEFINITION_DIRS for p in parts[:-1]):
         return "definition"
     # Before `constant/`, and that order is the whole point. A CAD desk exports one
@@ -311,11 +320,31 @@ def classify(path: Path, root: Path, latest: set[Path],
     return None
 
 
-def _size_of(path: Path) -> int:
+def _per_cell_initial(path: Path, parts: tuple[str, ...]) -> bool:
+    """Whether `path` is a large field in a case's own `0/` or `0.orig/` whose
+    `internalField` is `nonuniform` (`INITIAL_FIELD_BYTES`)."""
+    if len(parts) < 2 or parts[-2] not in INITIAL_DIRS:
+        return False
+    if not (path.parent.parent / "system").is_dir():
+        return False  # a `0/` that is not a case's, e.g. constant/boundaryData/inlet/0
     try:
-        return path.stat().st_size
-    except OSError:
-        return 0
+        if path.stat().st_size <= INITIAL_FIELD_BYTES:
+            return False
+        opener = gzip.open if path.suffix.lower() == ".gz" else open
+        with opener(path, "rb") as f:
+            head = f.read(64 * 1024)
+    except (OSError, EOFError, gzip.BadGzipFile):
+        return False
+    # The header is text in binary-format files too, and `internalField` comes before
+    # the boundary entries, so it is in the first lines of a field however large.
+    return re.search(rb"internalField\s+nonuniform", head) is not None
+
+
+_LEFT_OUT_MEANS = {
+    "initial": "; they are starting fields in 0/, so the case will not run from this "
+               "bundle alone",
+}
+"""What a skipped tier costs, where the tier's name does not say it."""
 
 
 COMPRESSLEVEL = 6
@@ -549,7 +578,7 @@ def build(root: Path, budget_mb: int = BUDGET_MB,
                         f"{len(members)} file(s) come to more than {CEILING_MB} MB on "
                         "their own, more than an upload may be" if first else
                         f"{len(members)} file(s) would take the bundle past {budget_mb} MB"
-                    )
+                    ) + _LEFT_OUT_MEANS.get(tier, "")
                     continue
                 members, size = part
             if size > budget and first:

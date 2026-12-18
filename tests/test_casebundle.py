@@ -246,14 +246,20 @@ def test_a_collated_decomposition_does_not_travel(tmp_path):
 # always does, and the service refused the bundle (413), so the study got no second
 # copy at all.
 
+def _per_cell(size):
+    """A field written cell by cell, `size` bytes: the header says so, as a real one
+    does, and the values do not compress."""
+    head = b"FoamFile { class volVectorField; }\ninternalField   nonuniform List<vector>\n"
+    return head + os.urandom(size)
+
+
 def _fan(root):
     case = root / "fan_000Pa"
     (case / "system").mkdir(parents=True)
     (case / "system" / "controlDict").write_text("application simpleFoam;\n")
     (case / "0").mkdir()
     (case / "0" / "p").write_text("internalField uniform 0;\n")
-    big = 3 * 1024 * 1024  # over INITIAL_FIELD_BYTES
-    (case / "0" / "U").write_bytes(os.urandom(big))
+    (case / "0" / "U").write_bytes(_per_cell(3 * 1024 * 1024))
     tri = root / "fan_mesh" / "constant" / "triSurface"
     tri.mkdir(parents=True)
     (tri / "air.vtp").write_bytes(os.urandom(600_000))
@@ -267,7 +273,7 @@ def test_a_field_written_cell_by_cell_in_0_is_not_definition(tmp_path):
     root.mkdir()
     case = _fan(root)
     latest = casebundle._latest_time_dirs(root)
-    assert casebundle.classify(case / "0" / "U", root, latest) == "fields"
+    assert casebundle.classify(case / "0" / "U", root, latest) == "initial"
     assert casebundle.classify(case / "0" / "p", root, latest) == "definition"
 
 
@@ -302,8 +308,46 @@ def test_the_fan_study_sends_its_definition_within_budget(tmp_path):
     blob, report = casebundle.build(root, budget_mb=1, study_id="s1")
     assert blob is not None and report.oversized is False
     assert "definition" in report.included
-    assert {"fields", "geometry"} <= set(report.skipped), report.skipped
+    assert {"initial", "geometry"} <= set(report.skipped), report.skipped
+    assert "will not run from this bundle alone" in report.skipped["initial"]
     names = _names(blob)
     assert "fan_000Pa/system/controlDict" in names and "fan_000Pa/0/p" in names
     assert "fan_000Pa/0/U" not in names
     assert not any(n.endswith((".vtp", ".stl.gz")) for n in names)
+
+
+def test_a_large_0_that_is_not_a_cell_by_cell_field_stays_definition(tmp_path):
+    """Size alone does not move a file: inflow data under `constant/boundaryData/<patch>/0`
+    and an included table in `0/include/` are inputs nothing regenerates, and a large
+    field whose `internalField` is uniform is the case's own definition."""
+    root = tmp_path / "files"
+    case = _study(root)
+    big = _per_cell(3 * 1024 * 1024)
+    inflow = case / "constant" / "boundaryData" / "inlet" / "0"
+    inflow.mkdir(parents=True)
+    (inflow / "U").write_bytes(big)
+    (case / "0" / "include").mkdir()
+    (case / "0" / "include" / "profile").write_bytes(big)
+    (case / "0" / "T").write_bytes(b"internalField uniform 300;\n" + os.urandom(3 * 1024 * 1024))
+    latest = casebundle._latest_time_dirs(root)
+    for path in (inflow / "U", case / "0" / "include" / "profile", case / "0" / "T"):
+        assert casebundle.classify(path, root, latest) == "definition", path
+
+
+def test_moving_the_initial_fields_does_not_trade_the_results_for_the_mesh(tmp_path):
+    """They sat in `definition`, ahead of `mesh`, and still do as `initial`. Put with
+    `fields`, behind `mesh`, the room they freed let the mesh in and pushed both the
+    starting state and the solved latest time out."""
+    root = tmp_path / "files"
+    case = root / "c"
+    (case / "system").mkdir(parents=True)
+    (case / "system" / "controlDict").write_text("application simpleFoam;\n")
+    (case / "0").mkdir()
+    (case / "0" / "U").write_bytes(_per_cell(int(2.5 * 1024 * 1024)))
+    (case / "5").mkdir()
+    (case / "5" / "U").write_bytes(os.urandom(int(1.2 * 1024 * 1024)))
+    (case / "constant" / "polyMesh").mkdir(parents=True)
+    (case / "constant" / "polyMesh" / "points").write_bytes(os.urandom(int(3.3 * 1024 * 1024)))
+    _, report = casebundle.build(root, budget_mb=4, study_id="s1")
+    assert report.included == ["definition", "initial", "fields"], report
+    assert "mesh" in report.skipped
