@@ -266,6 +266,43 @@ def test_a_profile_of_the_wrong_width_is_a_refusal(tmp_path, grade):
         module.grade_hartmann(tmp_path, HARTMANN, MEAN_VELOCITY, HALF_HEIGHT)
 
 
+@pytest.mark.parametrize("scale,sign", [(0.997, "-"), (1.003, "+")])
+def test_a_difference_is_printed_with_the_sign_it_has(tmp_path, grade, scale, sign):
+    """Low is `-` and high is `+`. Both notes formatted `abs()` with a leading `+`, so
+    the solved case's own shortfalls, a flow rate 0.29% under the plug and a centreline
+    0.35% under the closed form, were printed as `+0.29%` and `+0.353%`."""
+    eta, u = perfect()
+    write_profile(tmp_path, eta, scale * u)
+    result = run_grader(tmp_path)
+    by_name = {check["name"]: check for check in result["checks"]}
+    assert result["passed"], "0.3% is inside both bounds, whichever way it goes"
+    assert f"({sign}0." in by_name["flow_rate"]["note"]
+    assert by_name["centreline"]["note"].endswith(f"{sign}0.3%")
+
+
+def test_the_command_the_template_prints_is_one_the_grader_accepts(tmp_path, grade):
+    """`mhd_hartmann.py` ends by printing the grading command, and it left out
+    `--half-height`, which the grader requires: followed as printed, it exited 2."""
+    import shlex
+
+    path = ROOT / "openreynolds" / "toolbox" / "templates" / "mhd_hartmann.py"
+    spec = importlib.util.spec_from_file_location("_template_mhd_hartmann", path)
+    template = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(template)
+
+    words = shlex.split(template.grading_command())
+    assert words[:4] == ["python3", "benchmarks/mhd/grade.py", "hartmann", "."]
+    # And it is this line that the template prints, not a second copy of it.
+    assert "{grading_command()}" in path.read_text(encoding="utf-8")
+
+    eta, u = perfect(hartmann=template.HARTMANN_NUMBER)
+    write_profile(tmp_path, eta, u)
+    proc = subprocess.run([sys.executable, str(GRADER), "hartmann", str(tmp_path), *words[4:]],
+                          text=True, capture_output=True)
+    assert proc.returncode == 0, proc.stdout + proc.stderr
+    assert "PASSED" in proc.stdout
+
+
 def test_the_grader_runs_through_its_own_command_line(tmp_path, grade):
     eta, u = perfect()
     write_profile(tmp_path, eta, u)
