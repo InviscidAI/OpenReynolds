@@ -15,6 +15,7 @@ import pytest
 from shellprobe import Machine, Process
 from openreynolds.backend.base import BackendError, ExecResult, JobStatus
 from openreynolds.stopping import (
+    SOLVERS,
     StopReport,
     own_solvers,
     running_solvers,
@@ -653,3 +654,106 @@ def test_only_a_kill_that_was_not_delivered_is_settled_by_the_shutdown(backend, 
 
     assert settle_after_shutdown(backend, store, report) == []
     assert [r.name for r in store.live_jobs()] == ["solve"]
+
+
+# -- names the kernel cuts short -----------------------------------------------
+
+COMM_MAX = 15
+"""Linux keeps 16 bytes for a process's name, the last for the NUL, so `ps -eo comm=` and
+`/proc/<pid>/comm` both cut a longer one at 15 (proc(5), prctl(2))."""
+
+LONG_SOLVERS = [name for name in SOLVERS if len(name) > COMM_MAX]
+
+
+def test_the_list_has_a_solver_the_kernel_cuts_short():
+    """If this fails the tests below have nothing to protect and can go."""
+    assert "buoyantSimpleFoam" in LONG_SOLVERS
+
+
+def test_every_solver_is_told_apart_by_the_name_the_kernel_keeps():
+    """Two solvers sharing their first 15 bytes could not be told apart by `ps`, and
+    the one that got the other's name would be killed for it."""
+    assert len({name[:COMM_MAX] for name in SOLVERS}) == len(SOLVERS)
+
+
+def test_a_solver_with_a_long_name_is_seen_under_the_name_ps_gives_it(backend):
+    """`buoyantSimpleFoam` is 17 characters; on Linux `ps -eo comm=` prints
+    `buoyantSimpleFo`, which matched nothing, so a running solve read as an idle
+    instance."""
+    processes(backend, "buoyantSimpleFo")
+    assert running_solvers(backend) == ["buoyantSimpleFoam"]
+
+
+def test_a_long_solver_name_is_still_seen_where_the_name_is_not_cut(backend):
+    processes(backend, "buoyantSimpleFoam")
+    assert running_solvers(backend) == ["buoyantSimpleFoam"]
+
+
+@pytest.mark.parametrize("name", ["buoyantSimpleFoobar", "buoyantSimpleF", "simpleFoam2", "xsimpleFoam"])
+def test_a_name_that_only_looks_like_a_solver_is_not_one(backend, name):
+    processes(backend, name)
+    assert running_solvers(backend) == []
+    own(backend, ("101", name))
+    assert own_solvers(backend, "/work/study-test") == []
+
+
+@pytest.mark.parametrize("name", SOLVERS)
+def test_every_solver_is_found_by_the_name_the_kernel_keeps(backend, name):
+    processes(backend, name[:COMM_MAX])
+    assert running_solvers(backend) == [name]
+    own(backend, ("101", name[:COMM_MAX]))
+    assert own_solvers(backend, "/work/study-test") == [("101", name)]
+
+
+def test_own_solvers_sees_a_long_solver_by_its_proc_comm(backend):
+    home = own(backend, ("4242", "buoyantSimpleFo"))
+    assert own_solvers(backend, home) == [("4242", "buoyantSimpleFoam")]
+
+
+def test_a_long_solver_is_killed_by_the_name_pkill_can_match(backend, store):
+    """procps matches `pkill -x` against the 15 bytes the kernel keeps and refuses a
+    longer pattern ("pattern that searches for process name longer than 15 characters
+    will result in zero matches"), so the 17-character name killed nothing."""
+    busy(backend, "buoyantSimpleFo")
+    store.record_job("job-1", cmd="buoyantSimpleFoam", name="solve")
+    backend.jobs["job-1"] = JobStatus(job_id="job-1", status="running", name="solve")
+
+    stop_everything(backend, store, force=True)
+
+    pkills = {cmd for cmd in backend.execs if cmd.startswith("pkill")}
+    assert pkills == {"pkill -9 -x buoyantSimpleFo"}
+
+
+def test_the_pkill_pattern_is_cut_even_where_ps_gives_the_whole_name(backend, store):
+    busy(backend, "buoyantSimpleFoam")
+    store.record_job("job-1", cmd="buoyantSimpleFoam", name="solve")
+    backend.jobs["job-1"] = JobStatus(job_id="job-1", status="running", name="solve")
+
+    stop_everything(backend, store, force=True)
+
+    assert {c for c in backend.execs if c.startswith("pkill")} == {"pkill -9 -x buoyantSimpleFo"}
+
+
+def test_a_failed_kill_of_a_long_solver_names_the_whole_solver(backend, store):
+    busy(backend, "buoyantSimpleFo")
+    backend.exec_results["pkill -9 -x buoyantSimpleFo"] = ExecResult(
+        2, "pkill: boom\n", False, None
+    )
+    store.record_job("job-1", cmd="buoyantSimpleFoam", name="solve")
+    backend.jobs["job-1"] = JobStatus(job_id="job-1", status="running", name="solve")
+
+    report = stop_everything(backend, store, force=True)
+
+    assert {name for name, _why in report.failed} == {"buoyantSimpleFoam"}
+    assert "buoyantSimpleFoam" in report.survivors
+
+
+def test_a_scoped_sweep_kills_a_long_solver_by_pid(backend, store):
+    home = own(backend, ("4242", "buoyantSimpleFo"))
+    store.record_job("job-1", cmd="buoyantSimpleFoam", name="solve")
+    backend.jobs["job-1"] = JobStatus(job_id="job-1", status="running", name="solve")
+
+    stop_everything(backend, store, home=home)
+
+    assert any(c.startswith("kill -9 4242") for c in backend.execs)
+    assert not any(c.startswith("pkill") for c in backend.execs)
