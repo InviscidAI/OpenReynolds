@@ -351,3 +351,39 @@ def test_moving_the_initial_fields_does_not_trade_the_results_for_the_mesh(tmp_p
     _, report = casebundle.build(root, budget_mb=4, study_id="s1")
     assert report.included == ["definition", "initial", "fields"], report
     assert "mesh" in report.skipped
+
+
+def test_a_compressed_or_orig_field_is_judged_too_and_a_damaged_one_never_fails_the_bundle(tmp_path):
+    """`writeCompression on` gives `0/U.gz`; `0.orig/` holds the same per-cell state. A
+    `.gz` whose data is damaged raises zlib.error on read, which once escaped `classify`
+    and left the study with no bundle at all."""
+    import gzip
+    root = tmp_path / "files"
+    root.mkdir()
+    (root / "system").mkdir()  # the case is the mirror's root itself
+    (root / "system" / "controlDict").write_text("application simpleFoam;\n")
+    for d in ("0", "0.orig"):
+        (root / d).mkdir()
+    big = _per_cell(1024 * 1024)
+    with gzip.open(root / "0" / "U.gz", "wb", compresslevel=1) as f:
+        f.write(big)
+    (root / "0.orig" / "U").write_bytes(big)
+    good = gzip.compress(b"x" * 64)
+    (root / "0" / "k.gz").write_bytes(good[:10] + os.urandom(1024 * 1024))
+    latest = casebundle._latest_time_dirs(root)
+    assert casebundle.classify(root / "0" / "U.gz", root, latest) == "initial"
+    assert casebundle.classify(root / "0.orig" / "U", root, latest) == "initial"
+    assert casebundle.classify(root / "0" / "k.gz", root, latest) == "definition"
+    blob, report = casebundle.build(root, study_id="s1")
+    assert blob is not None and report.error is None, report
+
+
+def test_the_starting_state_goes_before_the_geometry(tmp_path):
+    """The geometry is usually what the person uploaded; a mapped or set starting state
+    may exist nowhere else."""
+    root = tmp_path / "files"
+    root.mkdir()
+    _fan(root)
+    _, report = casebundle.build(root, budget_mb=4, study_id="s1")
+    assert report.included[:2] == ["definition", "initial"], report
+    assert "geometry" in report.skipped

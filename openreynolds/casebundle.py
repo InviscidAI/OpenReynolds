@@ -28,11 +28,11 @@ each could be produced again:
 
 | tier | share | rebuildable? |
 |---|---|---|
-| `definition` -- `system/`, `constant/` (not polyMesh, not geometry), `0/`, `0.orig/`, `Allrun`, `Allmesh`, `build.py` | 6.7% | **no** |
+| `definition` -- `system/`, `constant/` (not polyMesh, not geometry), `0/`, `0.orig/` (not `initial`), `Allrun`, `Allmesh`, `build.py` | 6.7% | **no** |
 | `notes` -- `*.md`, `.reynolds/` | small | **no** |
 | `record` -- `log.*`, and the tables in `postProcessing/` (forces, probes, residuals) | 6.4% | **no** |
+| `initial` -- a field in `0/` or `0.orig/` written cell by cell (`INITIAL_FIELD_BYTES`) | rare | not always |
 | `geometry` -- `*.stl`, `*.obj`, `*.step`, wherever they sit, and other surface formats in `constant/` | in `other` | only if the source is kept |
-| `initial` -- a large field in `0/` written cell by cell (`INITIAL_FIELD_BYTES`) | rare | not always |
 | `mesh` -- `constant/polyMesh` | 47.3% | yes, from `Allmesh` + geometry, at minutes of cost |
 | `fields` -- the latest time directory | 16.8% | only by re-solving |
 | `samples` -- the rest of `postProcessing/`: surfaces, planes and sets, one per write time | | only by re-solving |
@@ -116,9 +116,14 @@ DEFINITION_DIRS = {"system", "0", "0.orig"}
 
 INITIAL_DIRS = {"0", "0.orig"}
 
-INITIAL_FIELD_BYTES = 2 * 1024 * 1024
+INITIAL_FIELD_BYTES = 256 * 1024
 """Past this, a field in a case's `0/` or `0.orig/` whose `internalField` is
 `nonuniform` travels as its own tier, `initial`, instead of in `definition`.
+
+Low on purpose: it is judged per file, and a sweep of ten runs with five mapped fields
+each, every one just under a higher floor, would put the overflow straight back into
+`definition`. A `.gz` field is judged by its size on disk, which only makes it stay in
+`definition` a little longer.
 
 A field written as `uniform`, with its boundary conditions, is a few KB even on a case
 with hundreds of patches; one that `mapFields`, `potentialFoam` or `setFields` wrote out
@@ -127,9 +132,10 @@ cell by cell grows with the mesh. A 3.6 GB study's `0/U`, `k`, `omega` and `nut`
 because `definition` always is -- and the service's 50 MB cap refused the whole bundle
 (413), so the study got no second copy at all.
 
-`initial` sits where those files sat in the priority order, ahead of `mesh`, because a
-per-cell starting state is not always reproducible (`setFields` edits `0/` in place,
-`mapFields` reads another case), but it is budgeted and its absence is reported. Only
+`initial` comes right after `record`, ahead of `geometry` and `mesh`, because a per-cell
+starting state is not always reproducible (`setFields` edits `0/` in place, `mapFields`
+reads another case), while the geometry is usually what the person uploaded and the
+mesh is rebuilt from it. It is budgeted and its absence is reported. Only
 the files directly in a case's `0/` are judged, and only by what they say they are:
 `constant/boundaryData/<patch>/0/` (inflow data) and `0/include/` stay `definition`
 whatever their size."""
@@ -142,7 +148,7 @@ they were converted from or into. They are geometry, budgeted like an STL, rathe
 `constant/triSurface/air.vtp`. Only in `constant/`, because a `.vtk` elsewhere is
 `foamToVTK` output, a regenerable result that does not travel at all."""
 
-TIERS = ("definition", "notes", "record", "geometry", "initial", "mesh", "fields", "samples")
+TIERS = ("definition", "notes", "record", "initial", "geometry", "mesh", "fields", "samples")
 """Priority order. Everything before `mesh` is irreplaceable; `mesh`, `fields` and
 `samples` are convenience -- a resume can rebuild the first and re-solve the others."""
 
@@ -333,7 +339,7 @@ def _per_cell_initial(path: Path, parts: tuple[str, ...]) -> bool:
         opener = gzip.open if path.suffix.lower() == ".gz" else open
         with opener(path, "rb") as f:
             head = f.read(64 * 1024)
-    except (OSError, EOFError, gzip.BadGzipFile):
+    except Exception:  # noqa: BLE001 - a damaged .gz raises zlib.error; this is only a hint
         return False
     # The header is text in binary-format files too, and `internalField` comes before
     # the boundary entries, so it is in the first lines of a field however large.
@@ -341,8 +347,8 @@ def _per_cell_initial(path: Path, parts: tuple[str, ...]) -> bool:
 
 
 _LEFT_OUT_MEANS = {
-    "initial": "; they are starting fields in 0/, so the case will not run from this "
-               "bundle alone",
+    "initial": "; they are starting fields (0/ or 0.orig/), so the case will not run "
+               "from this bundle alone",
 }
 """What a skipped tier costs, where the tier's name does not say it."""
 
