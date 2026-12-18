@@ -28,12 +28,12 @@ each could be produced again:
 
 | tier | share | rebuildable? |
 |---|---|---|
-| `definition` -- `system/`, `constant/` (not polyMesh, not geometry), `0/`, `0.orig/`, `Allrun`, `Allmesh`, `build.py` | 6.7% | **no** |
+| `definition` -- `system/`, `constant/` (not polyMesh, not geometry), `0/`, `0.orig/` (not a field written cell by cell), `Allrun`, `Allmesh`, `build.py` | 6.7% | **no** |
 | `notes` -- `*.md`, `.reynolds/` | small | **no** |
 | `record` -- `log.*`, and the tables in `postProcessing/` (forces, probes, residuals) | 6.4% | **no** |
-| `geometry` -- `*.stl`, `*.obj`, `*.step`, wherever they sit | in `other` | only if the source is kept |
+| `geometry` -- `*.stl`, `*.obj`, `*.step`, wherever they sit, and other surface formats in `constant/` | in `other` | only if the source is kept |
 | `mesh` -- `constant/polyMesh` | 47.3% | yes, from `Allmesh` + geometry, at minutes of cost |
-| `fields` -- the latest time directory | 16.8% | only by re-solving |
+| `fields` -- the latest time directory, and a field in `0/` written cell by cell | 16.8% | only by re-solving |
 | `samples` -- the rest of `postProcessing/`: surfaces, planes and sets, one per write time | | only by re-solving |
 
 `record` and `samples` may travel in part (#94). A study's record used to go in or out
@@ -111,6 +111,27 @@ it. That is closed on the other side rather than here: `cad/check.py` imports th
 and refuses to finish a run whose rebuild script is not captured by it, so an
 unlisted name fails the run loudly instead of losing the artifact quietly."""
 DEFINITION_DIRS = {"system", "0", "0.orig"}
+
+INITIAL_DIRS = {"0", "0.orig"}
+
+INITIAL_FIELD_BYTES = 2 * 1024 * 1024
+"""Past this, a file in `0/` or `0.orig/` is a per-cell state, and travels as `fields`.
+
+A field written as `uniform`, with its boundary conditions, is a few KB even on a case
+with hundreds of patches; one that `mapFields`, `potentialFoam` or `setFields` wrote out
+cell by cell grows with the mesh. A 3.6 GB fan study's `0/U`, `k`, `omega` and `nut`
+came to 79 MB that way, which put its `definition` tier at 75 MB compressed and got the
+whole bundle refused (413) by the service's 50 MB cap. The script that wrote such a
+field is in `system/`, which still travels as `definition`; the field itself goes with
+the other per-cell results, where it is budgeted and its absence is reported."""
+
+SURFACE_SUFFIXES = {".vtp", ".vtk", ".ply", ".nas", ".gts", ".tri", ".off", ".stlb",
+                    ".fms", ".ftr"}
+"""Surface formats that sit in `constant/` (`triSurface/`, `geometry/`) beside the STLs
+they were converted from or into. They are geometry, budgeted like an STL, rather than
+`definition`, which travels even when it is oversized: the same fan study held a 35 MB
+`constant/triSurface/air.vtp`. Only in `constant/`, because a `.vtk` elsewhere is
+`foamToVTK` output, a regenerable result that does not travel at all."""
 
 TIERS = ("definition", "notes", "record", "geometry", "mesh", "fields", "samples")
 """Priority order. Everything before `mesh` is irreplaceable; `mesh`, `fields` and
@@ -258,6 +279,8 @@ def classify(path: Path, root: Path, latest: set[Path],
         return "samples" if _per_time(path, {} if counts is None else counts) else "record"
     if suffix == ".md" or ".reynolds" in parts:
         return "notes"
+    if any(p in INITIAL_DIRS for p in parts[:-1]) and _size_of(path) > INITIAL_FIELD_BYTES:
+        return "fields"
     if name in DEFINITION_NAMES or any(p in DEFINITION_DIRS for p in parts[:-1]):
         return "definition"
     # Before `constant/`, and that order is the whole point. A CAD desk exports one
@@ -266,7 +289,12 @@ def classify(path: Path, root: Path, latest: set[Path],
     # oversized -- so a geometry set would inflate exactly the tier the design
     # guarantees will survive. Here they are `geometry`, where they are budgeted and
     # can be reported as skipped.
-    if suffix in GEOMETRY_SUFFIXES:
+    # `.gz` is looked through: `air.stl.gz` is an STL, and read as `.gz` it was
+    # `definition`, as was any other surface format in `constant/`.
+    surface = Path(name[:-3]).suffix.lower() if suffix == ".gz" else suffix
+    if surface in GEOMETRY_SUFFIXES:
+        return "geometry"
+    if "constant" in parts and surface in SURFACE_SUFFIXES:
         return "geometry"
     if "constant" in parts:
         return "definition"
@@ -281,6 +309,13 @@ def classify(path: Path, root: Path, latest: set[Path],
     if any(_TIME.match(p) for p in parts[:-1]):
         return None  # a superseded time directory
     return None
+
+
+def _size_of(path: Path) -> int:
+    try:
+        return path.stat().st_size
+    except OSError:
+        return 0
 
 
 COMPRESSLEVEL = 6

@@ -236,3 +236,74 @@ def test_a_collated_decomposition_does_not_travel(tmp_path):
     # Its `constant/` read as the case definition before, and travelled.
     assert not any("/processors4" in n for n in names), sorted(names)
     assert "cyl/1/U" in names
+
+
+# -- what made a fan study's bundle too big to upload ----------------------------
+#
+# A 3.6 GB study: an snappyHexMesh case with `air.stl`, `air.vtp` and two `.obj` in
+# `constant/triSurface/`, and three runs whose `0/U`, `k`, `omega` and `nut` had been
+# written cell by cell. `definition` came to 75 MB compressed, travelled because it
+# always does, and the service refused the bundle (413), so the study got no second
+# copy at all.
+
+def _fan(root):
+    case = root / "fan_000Pa"
+    (case / "system").mkdir(parents=True)
+    (case / "system" / "controlDict").write_text("application simpleFoam;\n")
+    (case / "0").mkdir()
+    (case / "0" / "p").write_text("internalField uniform 0;\n")
+    big = 3 * 1024 * 1024  # over INITIAL_FIELD_BYTES
+    (case / "0" / "U").write_bytes(os.urandom(big))
+    tri = root / "fan_mesh" / "constant" / "triSurface"
+    tri.mkdir(parents=True)
+    (tri / "air.vtp").write_bytes(os.urandom(600_000))
+    (tri / "air.stl.gz").write_bytes(os.urandom(600_000))
+    (tri / "air.eMesh").write_text("edges\n")
+    return case
+
+
+def test_a_field_written_cell_by_cell_in_0_is_not_definition(tmp_path):
+    root = tmp_path / "files"
+    root.mkdir()
+    case = _fan(root)
+    latest = casebundle._latest_time_dirs(root)
+    assert casebundle.classify(case / "0" / "U", root, latest) == "fields"
+    assert casebundle.classify(case / "0" / "p", root, latest) == "definition"
+
+
+def test_a_surface_in_constant_is_geometry_in_any_format(tmp_path):
+    root = tmp_path / "files"
+    root.mkdir()
+    _fan(root)
+    tri = root / "fan_mesh" / "constant" / "triSurface"
+    latest = casebundle._latest_time_dirs(root)
+    assert casebundle.classify(tri / "air.vtp", root, latest) == "geometry"
+    assert casebundle.classify(tri / "air.stl.gz", root, latest) == "geometry"
+    # A feature-edge file is still the case's own, and small.
+    assert casebundle.classify(tri / "air.eMesh", root, latest) == "definition"
+
+
+def test_a_vtk_outside_constant_still_does_not_travel(tmp_path):
+    """`foamToVTK` writes `VTK/`, a result that can be made again from the fields."""
+    root = tmp_path / "files"
+    case = _study(root)
+    (case / "VTK").mkdir()
+    (case / "VTK" / "cyl_1.vtk").write_bytes(b"vtk")
+    latest = casebundle._latest_time_dirs(root)
+    assert casebundle.classify(case / "VTK" / "cyl_1.vtk", root, latest) is None
+
+
+def test_the_fan_study_sends_its_definition_within_budget(tmp_path):
+    """The per-cell fields and the extra surfaces fall to tiers that are budgeted, so
+    the definition fits, the bundle is not oversized, and what was left out is named."""
+    root = tmp_path / "files"
+    root.mkdir()
+    _fan(root)
+    blob, report = casebundle.build(root, budget_mb=1, study_id="s1")
+    assert blob is not None and report.oversized is False
+    assert "definition" in report.included
+    assert {"fields", "geometry"} <= set(report.skipped), report.skipped
+    names = _names(blob)
+    assert "fan_000Pa/system/controlDict" in names and "fan_000Pa/0/p" in names
+    assert "fan_000Pa/0/U" not in names
+    assert not any(n.endswith((".vtp", ".stl.gz")) for n in names)
