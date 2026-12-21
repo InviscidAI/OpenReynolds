@@ -77,8 +77,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import study_state
 
 NORMALS = {"x": (1, 0, 0), "y": (0, 1, 0), "z": (0, 0, 1)}
-VIEWUP = {"z": (0.0, 1.0, 0.0), "y": (0.0, 0.0, 1.0), "x": (0.0, 0.0, 1.0)}
-"""Which way is up, per slice normal, so the streamwise axis stays horizontal."""
 
 PLANE_AXES = {"x": (1, 2), "y": (0, 2), "z": (0, 1)}
 """Which world axes lie across and up the picture, per slice normal."""
@@ -116,6 +114,30 @@ DEFAULT_SEEDS = 200
 """Streamline seeds when `--streamlines` is given without a number."""
 
 TINY = 1e-12
+
+BAR_POSITION_Y = 0.02
+BAR_HEIGHT = 0.06
+"""Where the scalar bar is drawn, in the window's normalized y: `position_y` to
+`position_y + height`, which is the renderer's own viewport coordinates and, for a
+full-window renderer, the window's. `render_frame` draws it here and `camera_setup`
+keeps the picture out of it, from these two numbers rather than from a copy of them.
+"""
+
+BAR_GAP = 0.02
+"""Blank window left between the top of the bar and the bottom of the picture. The
+tick labels sit on the bar's top edge, so the two bands being merely disjoint is not
+enough to keep the numbers off the flow."""
+
+BAR_LAYOUT = "reserved"
+"""What `frames.json` records under `bar_layout` for a frame that leaves the bar its
+strip."""
+
+BAR_NONE = "none"
+"""The same key for a bare frame, which has no bar to place."""
+
+BAR_UNRESERVED = "over the flow"
+"""What a sidecar written before the strip existed means by its silence: the bar was
+drawn inside a full-bleed picture, on top of the bottom of the flow."""
 
 
 # -- fields ------------------------------------------------------------------------
@@ -363,7 +385,8 @@ def stray_frames(out_dir: Path, plan) -> list[str]:
     return sorted(name for name in names if name not in planned)
 
 
-RENDER_IDENTITY = ("field", "component", "normal", "cmap", "streamlines", "size", "bare")
+RENDER_IDENTITY = ("field", "component", "normal", "cmap", "streamlines", "size", "bare",
+                   "bar_layout")
 """What the PNGs in a frames directory are a picture of.
 
 Every one of these changes what a frame looks like, so a run whose settings differ
@@ -384,9 +407,18 @@ def same_render(sidecar: dict | None, settings: dict) -> bool:
     A key the sidecar does not carry is not a disagreement: an empty dict (no
     previous run, or one written before a setting was recorded) matches, so an
     existing sequence is never redrawn just because the sidecar is older.
+
+    `bar_layout` is the one exception, and it is the reason this function grew a
+    paragraph. A frame drawn before the scalar bar had its own strip has the tick
+    labels over the bottom of the flow, so a non-bare sequence from then is not a
+    continuation of this one however its other settings read, and its silence about
+    the layout is itself the disagreement. A bare frame has no bar to place, so a
+    sequence of them is not redrawn for a layout it does not use.
     """
     recorded = sidecar or {}
     for key in RENDER_IDENTITY:
+        if key == "bar_layout":
+            continue
         if key not in recorded:
             continue
         before, now = recorded[key], settings.get(key)
@@ -399,6 +431,11 @@ def same_render(sidecar: dict | None, settings: dict) -> bool:
             now = [int(v) for v in (now or [])]
         if before != now:
             return False
+    if recorded and not (recorded.get("bare") or settings.get("bare")):
+        before = str(recorded.get("bar_layout") or BAR_UNRESERVED)
+        now = str(settings.get("bar_layout") or BAR_LAYOUT)
+        if before != now:
+            return False
     return True
 
 
@@ -407,7 +444,7 @@ def build_sidecar(plan, *, frames_dir_name: str = "", container: str = "gif",
                   clim=None, case: str = "", reynolds: float | None = None,
                   streamlines: int = 0, normal: str = "z", cmap: str = "",
                   component: str = "", window=(1000, 750), stray=(),
-                  bare: bool = False) -> dict:
+                  bare: bool = False, bar_layout: str = BAR_NONE) -> dict:
     """The contents of `frames.json`: everything the encoding machine needs and
     nothing it has to guess."""
     ready = [row for row in plan if row.get("ready")]
@@ -438,6 +475,10 @@ def build_sidecar(plan, *, frames_dir_name: str = "", container: str = "gif",
         # carries its colour range only here. Frames that do not show their scale
         # are unreadable without it.
         "bare": bool(bare),
+        # Where the bar was drawn, or that there was none. A sequence that mixes the
+        # two has pictures that disagree about where the scale is, which is what
+        # `same_render` reads this for.
+        "bar_layout": bar_layout,
         "case": case,
         "reynolds": float(reynolds) if reynolds is not None else None,
         "encoded_by": "the user's machine; this image has no encoder",
@@ -499,17 +540,34 @@ def frame_label(time_value: float, scalar: str, reynolds: float | None = None,
 # -- the camera --------------------------------------------------------------------
 
 
-def camera_setup(bounds, normal: str, window=(1000, 750), padding: float = 0.05) -> dict:
-    """One parallel-projection camera for the whole sequence, from the slice's
-    bounds.
+def bar_band() -> tuple[float, float]:
+    """The band of the window the scalar bar occupies, 0 at the bottom and 1 at the
+    top: `(position_y, position_y + height)`."""
+    return (BAR_POSITION_Y, BAR_POSITION_Y + BAR_HEIGHT)
 
-    Computed once and set explicitly on every frame rather than re-fitted per
-    frame: a fit that depends on what is in view drifts as the flow develops, and
-    a wake that appears to zoom is a wake nobody can measure off the screen.
+
+def picture_band(bar: bool = True) -> tuple[float, float]:
+    """The band of the window the picture may occupy, 0 at the bottom and 1 at the
+    top: everything there is when nothing else is drawn, and everything above the
+    bar and its gap when the bar is."""
+    if not bar:
+        return (0.0, 1.0)
+    return (bar_band()[1] + BAR_GAP, 1.0)
+
+
+def _fit(bounds, normal: str, window=(1000, 750), padding: float = 0.05,
+         bar: bool = False) -> tuple[float, float]:
+    """`(parallel_scale, rise)`: half the visible height, and how far the picture's
+    centre sits above the camera's focal point in the same units.
+
+    Without a bar this is the plain fit and `rise` is zero. With one, the same fit is
+    shrunk by the share of the window the picture is allowed and moved up by whatever
+    puts its centre in the middle of that share. `camera_setup` applies the pair and
+    `fitted_band` reads it back, so the two cannot disagree about where the picture
+    went.
     """
     low = np.array([float(bounds[0]), float(bounds[2]), float(bounds[4])])
     high = np.array([float(bounds[1]), float(bounds[3]), float(bounds[5])])
-    center = (low + high) / 2.0
     extent = high - low
 
     across, up_axis = PLANE_AXES[normal]
@@ -520,14 +578,69 @@ def camera_setup(bounds, normal: str, window=(1000, 750), padding: float = 0.05)
     # width it needs divided by the window's aspect.
     scale = max(half_height, half_width / aspect) * (1.0 + padding)
 
+    band_low, band_high = picture_band(bar)
+    share = band_high - band_low
+    rise = 0.0
+    if share < 1.0:
+        scale /= share
+        # The focal point is what maps to the middle of the window, so putting the
+        # picture's centre at `mid` means putting the focal point `mid - 0.5` of the
+        # window below it, and the window's half-height is `scale`.
+        rise = ((band_low + band_high) / 2.0 - 0.5) * 2.0 * scale
+    return float(scale), float(rise)
+
+
+def camera_setup(bounds, normal: str, window=(1000, 750), padding: float = 0.05,
+                 bar: bool = False) -> dict:
+    """One parallel-projection camera for the whole sequence, from the slice's
+    bounds.
+
+    Computed once and set explicitly on every frame rather than re-fitted per
+    frame: a fit that depends on what is in view drifts as the flow develops, and
+    a wake that appears to zoom is a wake nobody can measure off the screen.
+
+    `bar` reserves the strip the scalar bar is drawn in, so the flow and the scale
+    cannot occupy the same rows. A `--bare` frame passes nothing and is fitted
+    full-bleed, exactly as every frame was before the strip existed.
+    """
+    low = np.array([float(bounds[0]), float(bounds[2]), float(bounds[4])])
+    high = np.array([float(bounds[1]), float(bounds[3]), float(bounds[5])])
+    center = (low + high) / 2.0
+    extent = high - low
+
+    scale, rise = _fit(bounds, normal, window=window, padding=padding, bar=bar)
     axis = np.array(NORMALS[normal], dtype=float)
+    up = np.array(VIEW_UP[normal], dtype=float)
     distance = max(float(np.linalg.norm(extent)), TINY) * 2.0
+    # `rise` is how far the picture sits above the focal point, so the camera moves
+    # down the up-axis by it and the view direction is untouched.
     return {
-        "position": tuple(float(v) for v in (center + axis * distance)),
-        "focal_point": tuple(float(v) for v in center),
+        "position": tuple(float(v) for v in (center + axis * distance - up * rise)),
+        "focal_point": tuple(float(v) for v in (center - up * rise)),
         "up": VIEW_UP[normal],
         "parallel_scale": float(scale),
     }
+
+
+def fitted_band(bounds, normal: str, window=(1000, 750), padding: float = 0.05,
+                bar: bool = True) -> tuple[float, float]:
+    """The band of the window the slice's own box occupies, 0 at the bottom and 1 at
+    the top, as `camera_setup` fits it.
+
+    This is the guard the defect needs. The overlap cannot be seen by a test that
+    does not render, and a render cannot be a test on a machine with no display, so
+    the claim is made in the units both sides are decided in: `fitted_band()[0] >=
+    bar_band()[1] + BAR_GAP` is "the bar is not over the flow, and neither are its
+    tick labels", exactly.
+    """
+    scale, rise = _fit(bounds, normal, window=window, padding=padding, bar=bar)
+    _, up_axis = PLANE_AXES[normal]
+    low = np.array([float(bounds[0]), float(bounds[2]), float(bounds[4])])
+    high = np.array([float(bounds[1]), float(bounds[3]), float(bounds[5])])
+    half_height = max((high - low)[up_axis] / 2.0, TINY)
+    middle = 0.5 + rise / (2.0 * scale)
+    half = half_height / (2.0 * scale)
+    return (middle - half, middle + half)
 
 
 def seed_stride(n_points: int, count: int) -> int:
@@ -730,26 +843,30 @@ def render_frame(mesh, scalar: str, out: Path, *, normal: str = "z", clim=None,
     plotter.add_mesh(cut, scalars=scalar, clim=clim, cmap=cmap, show_edges=False,
                      show_scalar_bar=False)
     if not bare:
-        # Under the picture, not across it: with a parallel projection filling the frame,
-        # pyvista's default put the tick labels on top of the flow.
+        # Under the picture, not across it. The picture is fitted into everything above
+        # this strip (`camera_setup(..., bar=True)`), so the two cannot share a row.
+        # Repositioning the bar inside a full-bleed picture is what was wrong here
+        # before: `position_y=0.02` took it out of the middle of the frame and left it
+        # on the bottom of the flow.
         plotter.add_scalar_bar(title=scalar, n_labels=5, vertical=False,
-                               position_x=0.15, position_y=0.02, width=0.7, height=0.06,
+                               position_x=0.15, position_y=BAR_POSITION_Y, width=0.7,
+                               height=BAR_HEIGHT,
                                title_font_size=14, label_font_size=12)
     lines = streamlines_over(mesh, cut, streamlines)
     if lines is not None:
         plotter.add_mesh(lines, color="black", line_width=1.0, opacity=0.5)
     plotter.enable_parallel_projection()
-    if camera is not None:
-        plotter.camera.position = camera["position"]
-        plotter.camera.focal_point = camera["focal_point"]
-        plotter.camera.up = camera["up"]
-        plotter.camera.parallel_scale = camera["parallel_scale"]
-    else:
+    if camera is None:
         # With no up vector VTK picks one, and for a z-normal slice it picks +x --
         # every frame of a left-to-right flow comes out a quarter turn round, which
-        # is believed rather than checked. The first frame's camera is then reused
-        # for the rest, so one wrong frame is a wrong animation.
-        plotter.view_vector(NORMALS[normal], viewup=VIEWUP.get(normal, (0.0, 1.0, 0.0)))
+        # is believed rather than checked. The fit is this file's rather than
+        # pyvista's so that a caller who passes no camera still gets the strip
+        # reserved, instead of the bar landing on the flow.
+        camera = camera_setup(cut.bounds, normal, window=window, bar=not bare)
+    plotter.camera.position = camera["position"]
+    plotter.camera.focal_point = camera["focal_point"]
+    plotter.camera.up = camera["up"]
+    plotter.camera.parallel_scale = camera["parallel_scale"]
     if label and not bare:
         plotter.add_text(label, font_size=10, position="upper_left")
 
@@ -855,7 +972,7 @@ def main(argv: list[str] | None = None) -> int:
     settings = {
         "field": field, "component": component, "normal": args.normal, "cmap": cmap,
         "streamlines": int(args.streamlines), "size": [int(window[0]), int(window[1])],
-        "bare": bool(args.bare),
+        "bare": bool(args.bare), "bar_layout": BAR_NONE if args.bare else BAR_LAYOUT,
     }
     previous = read_sidecar(out)
     stale = bool(previous) and not same_render(previous, settings)
@@ -884,7 +1001,7 @@ def main(argv: list[str] | None = None) -> int:
             field=field, scalar=scalar, clim=clim, case=case.name,
             reynolds=reynolds, streamlines=args.streamlines, normal=args.normal, cmap=cmap,
             component=component, window=window, stray=stray_frames(out, plan),
-            bare=args.bare,
+            bare=args.bare, bar_layout=BAR_NONE if args.bare else BAR_LAYOUT,
         )
 
     print(f"{len(plan)} frames -> {out}", flush=True)
@@ -912,7 +1029,7 @@ def main(argv: list[str] | None = None) -> int:
             mesh, scalar = scalar_of(internal_mesh(reader.read()), field, component)
             if camera is None:
                 camera = camera_setup(slice_at(mesh, args.normal).bounds, args.normal,
-                                      window=window, padding=0.05)
+                                      window=window, padding=0.05, bar=not args.bare)
             render_frame(
                 mesh, scalar, row["path"], normal=args.normal, clim=clim, cmap=cmap,
                 camera=camera, streamlines=args.streamlines, window=window, bare=args.bare,
