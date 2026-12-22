@@ -719,6 +719,43 @@ def test_how_a_run_ended_is_the_first_thing_the_digest_says(tmp_path):
     assert "no End line" in log_digest.how_it_ended(cut)[0]
 
 
+def _log_that_goes_nan(path, steps: int = 60, finite: int = 40):
+    """A flat run whose solution becomes `nan` after `finite` steps and keeps going."""
+    lines = []
+    for step in range(1, steps + 1):
+        value = "0.01" if step <= finite else "nan"
+        lines += [
+            f"Time = {step}",
+            "",
+            f"Courant Number mean: {value} max: {value}",
+            f"smoothSolver:  Solving for Ux, Initial residual = {value}, "
+            f"Final residual = {value}, No Iterations 4",
+            f"time step continuity errors : sum local = {value}, global = {value}, "
+            f"cumulative = {value}",
+        ]
+    path.write_text("\n".join([*lines, "End", ""]), encoding="utf-8")
+    return path
+
+
+def test_a_solution_that_became_nan_is_not_read_as_a_plateau(tmp_path):
+    """The patterns matched digits only, so every line of a blown-up solution was
+    skipped and the report described the last finite steps as levelled off, with the
+    last field a usable snapshot."""
+    log_digest = load("log_digest")
+    data = log_digest.digest(_log_that_goes_nan(tmp_path / "log.simpleFoam"))
+
+    assert len(data["residuals"]["Ux"]) == 60
+    said = log_digest.report(data, tmp_path / "log.simpleFoam", None)
+    assert "diverging" in said
+    assert "levelled off" not in said
+    assert "no longer finite" in said
+
+
+def test_preflight_fails_a_log_whose_residuals_became_nan(tmp_path):
+    data = load("log_digest").digest(_log_that_goes_nan(tmp_path / "log.simpleFoam"))
+    assert load("preflight").residual_verdict(data)["status"] == "fail"
+
+
 # -- what the residuals did, said in words that depend on why ------------------------
 
 
