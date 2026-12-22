@@ -103,6 +103,11 @@ All notable changes to this project are recorded here. The format follows
 
 ### Fixed
 
+- **A solution that became `nan` is no longer reported as a plateau.** `log_digest.py`
+  read digits only, so the residual, continuity and Courant lines of a run that blew up
+  without stopping were skipped, and the report called the last finite steps levelled off
+  and the last field a usable snapshot. They are read now, so the digest says the run is
+  diverging and preflight's residual check fails it.
 - **Gartling (1990) is read, and the backward-facing step cites it by page** (#205).
   The paper confirms the normalisation the step benchmark already used, which had been
   settled from reproductions while the paper was paywalled: p. 954 sets the downstream

@@ -23,14 +23,19 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
+NUMBER = r"([+-]?(?:nan|inf)|[0-9.eE+-]+)"
+"""A number as a solver prints it, `nan` and `inf` included. A pattern of digits alone
+skipped every line of a solution that had blown up without stopping the solver, so the
+last finite residuals were read as the end of the run, and as a plateau worth showing."""
+
 SOLVING = re.compile(
-    r"Solving for (\S+?),\s*Initial residual = ([0-9.eE+-]+),"
-    r"\s*Final residual = ([0-9.eE+-]+),\s*No Iterations (\d+)"
+    rf"Solving for (\S+?),\s*Initial residual = {NUMBER},"
+    rf"\s*Final residual = {NUMBER},\s*No Iterations (\d+)"
 )
 TIME = re.compile(r"^Time = ([0-9.eE+-]+)\s*$")
 CONTINUITY = re.compile(
-    r"time step continuity errors : sum local = ([0-9.eE+-]+), "
-    r"global = ([0-9.eE+-]+), cumulative = ([0-9.eE+-]+)"
+    rf"time step continuity errors : sum local = {NUMBER}, "
+    rf"global = {NUMBER}, cumulative = {NUMBER}"
 )
 BOUNDING = re.compile(r"^bounding (\S+),")
 BOUNDING_VALUES = re.compile(
@@ -40,7 +45,7 @@ BOUNDING_VALUES = re.compile(
 against its mean. A count alone cannot tell a k that dips to -1e-3 in a few cells of a
 converged run (mean 0.09, on 90% of 1500 steps, measured on the ground-effect section
 2026-09-22) from an omega being held at zero across the domain."""
-COURANT = re.compile(r"Courant Number mean: ([0-9.eE+-]+) max: ([0-9.eE+-]+)")
+COURANT = re.compile(rf"Courant Number mean: {NUMBER} max: {NUMBER}")
 EXEC_TIME = re.compile(r"ExecutionTime = ([0-9.eE+-]+) s")
 FATAL = re.compile(r"^--> FOAM FATAL (ERROR|IO ERROR)")
 CONVERGED = re.compile(r"solution converged in (\d+) iterations")
@@ -364,7 +369,8 @@ def report(data, log: Path, png: Path | None) -> str:
             # A *growing* cumulative error is a documented failure signature, and keeping
             # only the most recent value made exactly that impossible to see.
             first, last = series[0][1], series[-1][1]
-            trend = ("growing" if abs(last) > abs(first) * 2
+            trend = ("no longer finite" if not math.isfinite(last)
+                     else "growing" if abs(last) > abs(first) * 2
                      else "shrinking" if abs(last) * 2 < abs(first) else "steady")
             lines.append(f"cumulative over the run: {first:.4e} -> {last:.4e}  ({trend})")
 
