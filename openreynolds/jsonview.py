@@ -97,6 +97,7 @@ class JsonView(View):
         self._thinking: list[str] = []
         self._thought = 0
         self._progress_key: tuple = ()
+        self._spent: dict[str, Any] = {"tokens": {}, "cost_usd": None}
 
     # -- the wire --------------------------------------------------------------
 
@@ -254,8 +255,14 @@ class JsonView(View):
     def stage(self, text: str) -> None:
         self.emit("stage", text=text)
 
+    def spent(self, tokens: dict[str, int], cost_usd: float | None) -> None:
+        """What the step about to be marked spent on its model request (`Loop._step`)."""
+        self._spent = {"tokens": dict(tokens), "cost_usd": cost_usd}
+
     def step(self, number: int, seconds: float, tool_calls: int) -> None:
-        self.emit("step", number=number, seconds=round(seconds, 3), tool_calls=tool_calls)
+        self.emit("step", number=number, seconds=round(seconds, 3), tool_calls=tool_calls,
+                  **self._spent)
+        self._spent = {"tokens": {}, "cost_usd": None}
 
     def interjection(self, text: str) -> None:
         self.emit("interjection", text=text)
