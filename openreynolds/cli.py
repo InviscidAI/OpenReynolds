@@ -38,7 +38,9 @@ from . import cad, commands, images, switch
 from . import ceiling, convergence, modes, result_review, solvers, study_style
 from .compare import TOL as COMPARE_TOL, compare as compare_studies
 from .approval import Approver
-from .llm.presets import EFFORTS, context_window_for, desk_model_for, models_for, serves, successor
+from .llm.presets import (
+    EFFORTS, context_window_for, desk_model_for, models_for, priced, serves, successor,
+)
 from .config import (
     ACCOUNT_PAGE_URL, Config, ConfigUnreadable, config_path, forget_service_key, model_chosen,
     stored_service_key,
@@ -193,6 +195,30 @@ def _terminal_json(outcome: str, error: str, study_id: str = "") -> None:
     )
 
 
+def _write_result(path: str | None, outcome: str, study_id: str = "", error: str = "",
+                  said: str = "", tokens: dict[str, int] | None = None,
+                  cost_usd: float | None = None) -> None:
+    """`--result-file`: how the run ended, as one JSON object to read once.
+
+    The same facts are on the stream -- the last `session_end`, the last assistant
+    `message` -- so a harness that wanted the verdict parsed every line for them, and a
+    shell script had the exit code alone, which says 1 for a missing key, a refused
+    workspace and a crash alike. Written at every ending the stream has a `session_end`
+    for. One that cannot be written is said and changes nothing: the run is over.
+    Replaced whole, so a reader watching for it never reads half of one."""
+    if not path:
+        return
+    result = {"outcome": outcome, "study": study_id, "error": error, "final_message": said,
+              "tokens": dict(tokens or {}), "cost_usd": cost_usd}
+    try:
+        partial = Path(f"{path}.partial")
+        partial.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
+        os.replace(partial, path)
+    except OSError as exc:
+        console.print(f"[yellow]--result-file {escape(path)} was not written: "
+                      f"{escape(str(exc))}[/]")
+
+
 class Cli(click.Group):
     """The command group, with one refusal it makes on every command's behalf.
 
@@ -269,6 +295,13 @@ class Cli(click.Group):
          "names it), and where there is none, the toolbox's own numpy solvers -- so a "
          "laptop with nothing installed can still solve. Or OPENREYNOLDS_LOCAL=native.",
 )
+@click.option(
+    "--result-file",
+    type=click.Path(dir_okay=False),
+    default=None,
+    help="When the session ends, write how it ended to this file as JSON: outcome, "
+         "study, error, the agent's final message, tokens and cost_usd.",
+)
 @click.option("--plain", is_flag=True, help="Plain streaming terminal instead of the interface.")
 @click.option(
     "--keep-alive",
@@ -308,6 +341,7 @@ def main(
     keep_alive: bool,
     max_wait: float,
     output_format: str,
+    result_file: str | None,
 ) -> None:
     """A CFD agent with a real OpenFOAM workspace."""
     if local or native:
@@ -333,6 +367,8 @@ def main(
                     "through their own --json."
                 )
             ctx.obj = {"output_format": output_format}
+        if result_file:
+            ctx.fail("--result-file is for a session; a subcommand writes no result file.")
         return
 
     if output_format == "stream-json":
@@ -382,6 +418,7 @@ def main(
         )
         if output_format == "stream-json":
             _terminal_json("config", f"missing configuration: {', '.join(missing)}")
+        _write_result(result_file, "config", error=f"missing configuration: {', '.join(missing)}")
         raise SystemExit(1)
 
     outcome = session(
@@ -396,6 +433,7 @@ def main(
         mode_explicit=mode_explicit,
         model_explicit=model_explicit,
         solver=solver,
+        result_file=result_file,
     )
     code = ONE_SHOT_EXIT_CODES.get(outcome or "ok", 0)
     if code:
@@ -2735,8 +2773,11 @@ def session(
     sharing: bool | str | None = None,
     mirror_kept: Kept | None = None,
     mirror_room: Callable[[int], int] | None = None,
+    result_file: str | None = None,
 ) -> str | None:
     """Run one study to its end.
+
+    `result_file` names where its ending is written as JSON (`_write_result`).
 
     `sharing` says whether this session's trace may be shared (`sharing.py`), when the
     machine shares at all. None means only OpenReynolds' own interfaces: the terminal,
@@ -2933,6 +2974,8 @@ def session(
         if streaming_json:
             _terminal_json("config", "felix needs the hosted workspace service",
                            store.session.study_id)
+        _write_result(result_file, "config", store.session.study_id,
+                      "felix needs the hosted workspace service")
         raise SystemExit(2)
     # Recorded as soon as it is known: with the record written below, before the
     # header goes out; for a study still choosing, `null` until its first message has
@@ -3007,6 +3050,7 @@ def session(
             console.print(f"[red]The workspace was refused:[/] {exc}")
             if streaming_json:
                 _terminal_json("refused", str(exc), store.session.study_id)
+            _write_result(result_file, "refused", store.session.study_id, str(exc))
             raise SystemExit(ONE_SHOT_EXIT_CODES["refused"]) from exc
         if local:
             console.print(f"[red]Could not start the local workspace:[/] {exc.message}")
@@ -3014,6 +3058,7 @@ def session(
             console.print(f"[red]Could not reach the workspace service:[/] {exc}")
         if streaming_json:
             _terminal_json("unreachable", str(exc), store.session.study_id)
+        _write_result(result_file, "unreachable", store.session.study_id, str(exc))
         raise SystemExit(1) from exc
 
     if pending is None and local_kind != "native" and getattr(backend, "was_already_running", False):
@@ -3490,6 +3535,7 @@ def session(
 
     force_exit = False
     stream: JsonView | None = None
+    crash = ""
     try:
         if interface is not None:
             force_exit = bool(interface(drive))
@@ -3517,8 +3563,9 @@ def session(
         # the paid service from the stream recorded the run as successful and did not
         # retry, while the teardown decision that costs money had already been taken.
         outcome = outcome or "crashed"
+        crash = f"{type(exc).__name__}: {exc}"
         if stream is not None:
-            stream.emit("error", message=f"{type(exc).__name__}: {exc}")
+            stream.emit("error", message=crash)
         raise
     finally:
         # First, and before anything that needs the network: what this session spent
@@ -3603,6 +3650,16 @@ def session(
                         _close_sharing(cfg, shared["recorder"], web=trace_source == "web")
         with _timed("close.backend_close"):
             backend.close()
+        if result_file:
+            tokens = getattr(shared.get("loop"), "token_totals", None) or {}
+            who = (cfg.provider or "").strip().lower()
+            said = [row.get("content") for row in store.recent_messages(20, roles=("assistant",))]
+            # Priced as `catalog.cost_usd` prices a study: no figure for the hosted model,
+            # and every token at the main model's rates, exact under `--single-model`.
+            _write_result(result_file, outcome or "ok", store.session.study_id, crash,
+                          next((s for s in reversed(said) if isinstance(s, str) and s.strip()), ""),
+                          tokens,
+                          priced(tokens, cfg.model, who) if who and who != REYNOLDS else None)
         if stream is not None:
             # Last, and after the teardown that costs money has been decided: a reader
             # that stops at `session_end` has seen everything. The exit code says the
