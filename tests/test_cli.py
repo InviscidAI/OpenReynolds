@@ -3224,3 +3224,17 @@ def test_the_solver_split_itself_still_holds():
 def test_no_pycache_rides_along():
     refs = _staged_for(cli.solvers.FELIX) / "references"
     assert not (refs / "__pycache__").exists()
+
+
+def test_single_model_on_the_command_line_wins_over_review(monkeypatch):
+    """`--review` is two more models reading the answer; a run asked to use one model
+    is not reviewed by them."""
+    monkeypatch.setattr(Config, "load", classmethod(lambda cls: full_config()))
+    seen = {}
+    monkeypatch.setattr(cli, "session", lambda cfg, **kw: seen.update(cfg=cfg) or "ok")
+
+    result = CliRunner().invoke(cli.main, ["-p", "go", "--review", "--single-model"])
+
+    assert result.exit_code == 0, result.output
+    assert seen["cfg"].single_model and not seen["cfg"].result_review
+    assert not seen["cfg"].mesh_tool and not seen["cfg"].desk
