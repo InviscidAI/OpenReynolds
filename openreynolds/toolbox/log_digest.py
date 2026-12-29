@@ -42,7 +42,8 @@ converged run (mean 0.09, on 90% of 1500 steps, measured on the ground-effect se
 2026-09-22) from an omega being held at zero across the domain."""
 COURANT = re.compile(r"Courant Number mean: ([0-9.eE+-]+) max: ([0-9.eE+-]+)")
 EXEC_TIME = re.compile(r"ExecutionTime = ([0-9.eE+-]+) s")
-FATAL = re.compile(r"^--> FOAM FATAL (ERROR|IO ERROR)")
+FATAL = re.compile(r"--> FOAM FATAL (ERROR|IO ERROR)")
+"""Unanchored: in a parallel run every line of the error starts with its rank, `[1] --> FOAM ...`."""
 CONVERGED = re.compile(r"solution converged in (\d+) iterations")
 END = re.compile(r"^End\s*$")
 
@@ -116,7 +117,7 @@ def digest(path: Path):
             # How the run ended is the first thing anybody asks and nothing here read
             # it: a solve that died at iteration 37 printed a normal-looking table
             # headed "time steps parsed: 37", indistinguishable from one that finished.
-            if FATAL.match(line):
+            if FATAL.search(line):
                 fatal = line.strip()
                 continue
             match = CONVERGED.search(line)
