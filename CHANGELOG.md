@@ -141,6 +141,11 @@ All notable changes to this project are recorded here. The format follows
 - With `--review`, an answer given while a job was still listed is what the reviewers read,
   and not only the short turn that followed when the job's notice arrived.
 
+- A parallel solve that dies reads as a failed run. `log_digest` looked for `--> FOAM FATAL` at
+  the start of a line, and under MPI OpenFOAM puts the rank there (`[1] --> FOAM FATAL ERROR`).
+  A two-rank `icoFoam` that died at t = 0.2 of 0.5 was "stopped at 0.2 of a requested 0.5" and
+  passed `openreynolds verify`'s `solution` check, while the same crash on one rank failed it.
+
 ## [0.6.0] - 2026-12-01
 
 ### Added

@@ -115,6 +115,17 @@ def test_mass_that_does_not_close_fails(verify, tmp_path):
     assert status(verify.verify([case], "Cd"), "conservation") == verify.FAIL
 
 
+@pytest.mark.parametrize("rank", ["", "[1] ", "[3] [2] "])
+def test_a_crashed_run_is_not_a_solution_on_any_number_of_ranks(verify, tmp_path, rank):
+    """Under MPI, OpenFOAM starts every line of the error with the rank that wrote it. A
+    two-rank icoFoam that died at t = 0.2 of 0.5 passed `solution`; its serial twin failed."""
+    case = case_with(tmp_path, "a", 4000, flat(1.4))
+    log = case / "log.simpleFoam"
+    log.write_text(log.read_text().replace(
+        "End\n", f"{rank}--> FOAM FATAL ERROR: (openfoam-2512)\n{rank}value (0.2) greater than upper bound (0.2)\n"))
+    assert status(verify.verify([case], "Cd"), "solution") == verify.FAIL
+
+
 def test_a_mesh_checkmesh_fails_is_a_failure_and_aspect_ratio_alone_is_not(verify, tmp_path):
     case = case_with(tmp_path, "a", 4000, flat(1.4))
     log = case / "log.checkMesh"
