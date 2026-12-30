@@ -886,6 +886,22 @@ def test_real_shedding_under_noise_still_counts(score, tmp_path):
     assert out["metrics"]["St"] == pytest.approx(0.2, rel=0.02)
 
 
+def test_lift_rms_weights_time_on_both_sides_of_the_shedding_floor(score, tmp_path):
+    """The fine steps cover only the first quarter of the averaging window.
+    Counting rows instead of seconds can flip the convergence verdict either way.
+    Each interval spans an integer number of cycles, so its mean square is A**2/2.
+    """
+    for early, late, verdict in [(0.005, 0.018, "ok"), (0.020, 0.005, "unconverged")]:
+        case = tmp_path / verdict
+        mesh(case)
+        shedding(case, cl=lambda tc: (early if tc < 30 else late) * math.sin(2 * math.pi * 0.2 * tc))
+        log(case, levelled(), name="log.pimpleFoam")
+        out = score.score(case, TRANSIENT_LOCK)
+        expected = math.sqrt((early**2 + 3 * late**2) / 8)
+        assert out["shedding"]["lift_rms"] == pytest.approx(expected, rel=0.005)
+        assert out["label"] == verdict, out["detail"]
+
+
 def test_the_lift_rms_floor_is_the_locks_to_set(score, tmp_path):
     case = tmp_path / "weak"
     mesh(case)
