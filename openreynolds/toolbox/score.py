@@ -351,8 +351,8 @@ def transient_of(lock: dict) -> dict | None:
             "min_lift_rms": float(floor)}
 
 
-def shedding_frequency(times, values) -> float | None:
-    """The dominant frequency of a signal, from its upward crossings of its own mean.
+def shedding_frequency(t, x, rms: float) -> float | None:
+    """The frequency from upward zero crossings of the time-centred lift x at times t.
 
     A Schmitt trigger rather than a bare sign change: a crossing counts only when the
     signal climbs from below `-HYSTERESIS` x its rms fluctuation to above `+HYSTERESIS`
@@ -360,12 +360,6 @@ def shedding_frequency(times, values) -> float | None:
     crossings rather than an FFT because the adjustable time step writes uneven rows and
     a crossing needs no resampling. None under two crossings -- no period is measured.
     """
-    import numpy as np
-
-    t = np.asarray(times, dtype=float)
-    x = np.asarray(values, dtype=float)
-    x = x - np.mean(x)
-    rms = float(np.sqrt(np.mean(x * x))) if x.size else 0.0
     if rms <= 1e-9:
         return None
     level = HYSTERESIS * rms
@@ -429,12 +423,14 @@ def transient_force_metrics(case: Path, window: dict) -> tuple[dict, int, dict]:
     if "Cd" in out:
         cd = results.column(history, "Cd")[keep]
         out["Cd_rms"] = float(np.sqrt(mean((cd - out["Cd"]) ** 2)))
-    if "Cl" in columns:
-        cl = results.column(history, "Cl")[keep]
-        rms = float(np.std(cl))
+    if "Cl" in out:
+        # The same time weights as Cd_rms: a smaller step in part of the
+        # window must not give that part more say in the shedding verdict.
+        fluctuation = results.column(history, "Cl")[keep] - out["Cl"]
+        rms = float(np.sqrt(mean(fluctuation ** 2)))
         shed["lift_rms"] = rms
         floor = window.get("min_lift_rms", MIN_LIFT_RMS)
-        frequency = shedding_frequency(tw, cl) if rms >= floor else None
+        frequency = shedding_frequency(tw, fluctuation, rms) if rms >= floor else None
         strouhal = frequency * window["convective_s"] if frequency else None
         if rms < floor:
             shed["why"] = (f"the lift's rms fluctuation {rms:.3g} is under {floor:g}: "
